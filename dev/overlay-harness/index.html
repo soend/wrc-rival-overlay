@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rival tower harness</title>
+<!--
+  Development only, never served by the plugin. Frames the real overlay page over a game-like background
+  and feeds it the test tower from test-tower.json, which the core's tests keep up to date.
+
+  Serve the repo root over HTTP so the page can fetch the JSON, for example:
+    python3 -m http.server 8000
+  then open http://localhost:8000/dev/overlay-harness/
+
+  Address options: ?step=N shows one step and stops, ?bg=dark|light|day picks the background,
+  ?controls=0 hides the control bar. window.harness.show(state) draws any state, for checks by hand.
+-->
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font: 14px system-ui, sans-serif; }
+#scene { position: absolute; inset: 0; }
+#scene.day { background: url(gameplay.jpg) center / cover; }
+#scene.dark { background: url(gameplay.jpg) center / cover; filter: brightness(0.3) saturate(0.6); }
+#scene.light {
+  background:
+    radial-gradient(ellipse 70% 18% at 40% 80%, #b9bec4 0%, rgba(185,190,196,0) 70%),
+    linear-gradient(to bottom, #e6ecf2 0%, #f8fafc 50%, #e2e7eb 60%, #fdfdfe 64%, #eef1f4 100%);
+}
+#overlay { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; }
+#bar {
+  position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 2;
+  display: flex; gap: 6px; align-items: center; padding: 6px 8px;
+  background: #fff; color: #111; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+}
+#bar button { font: inherit; padding: 4px 9px; border: 1px solid #bbb; border-radius: 5px; background: #f3f3f3; cursor: pointer; }
+#bar button.on { background: #111; color: #fff; border-color: #111; }
+#bar[hidden] { display: none; }
+#bar span { margin: 0 4px 0 8px; color: #666; }
+</style>
+</head>
+<body>
+<div id="scene"></div>
+<iframe id="overlay" title="Overlay page"></iframe>
+<div id="bar"></div>
+<script>
+"use strict";
+const query = new URLSearchParams(location.search);
+const frame = document.getElementById("overlay");
+const scene = document.getElementById("scene");
+const bar = document.getElementById("bar");
+let steps = [];
+let index = 0;
+let timer = null;
+let background = query.get("bg") || "dark";
+
+function show(state) {
+  frame.contentWindow.postMessage({ type: "overlay-state", state: state }, "*");
+}
+
+function go(i) {
+  index = (i + steps.length) % steps.length;
+  show(steps[index].state);
+  render();
+}
+
+function play() {
+  clearTimeout(timer);
+  timer = setTimeout(function () { go(index + 1); play(); }, steps[index].durationMs);
+  render();
+}
+
+function pause() {
+  clearTimeout(timer);
+  timer = null;
+  render();
+}
+
+function label(step) {
+  const s = step.state;
+  if (s.phase === "running") return "Split " + s.stage.splitsDone;
+  if (s.phase === "before-first-split") return "Before split 1";
+  return s.phase.charAt(0).toUpperCase() + s.phase.slice(1);
+}
+
+function button(text, on, action) {
+  const b = document.createElement("button");
+  b.textContent = text;
+  if (on) b.className = "on";
+  b.onclick = action;
+  return b;
+}
+
+function render() {
+  scene.className = background;
+  if (query.get("controls") === "0") { bar.hidden = true; return; }
+  const parts = [document.createElement("span")];
+  parts[0].textContent = "Step";
+  steps.forEach(function (s, i) { parts.push(button(label(s), i === index, function () { pause(); go(i); })); });
+  parts.push(button(timer ? "Pause" : "Play", false, function () { timer ? pause() : play(); }));
+  const bg = document.createElement("span");
+  bg.textContent = "Background";
+  parts.push(bg);
+  ["dark", "light", "day"].forEach(function (b) { parts.push(button(b, b === background, function () { background = b; render(); })); });
+  bar.replaceChildren.apply(bar, parts);
+}
+
+window.harness = { show: show, go: go, get steps() { return steps; } };
+
+window.addEventListener("message", function (e) {
+  if (e.source !== frame.contentWindow || !e.data || e.data.type !== "overlay-ready") return;
+  fetch("test-tower.json").then(function (r) { return r.json(); }).then(function (loaded) {
+    steps = loaded;
+    if (query.has("step")) {
+      go(Number(query.get("step")));
+    } else {
+      go(0);
+      play();
+    }
+    document.documentElement.dataset.ready = "1";
+  });
+});
+
+render();
+frame.src = "../../src/WrcRivalOverlay.Core/Overlay/overlay.html?harness";
+</script>
+</body>
+</html>

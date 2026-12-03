@@ -1,0 +1,571 @@
+{
+ "next": "next-cursor",
+ "previous": null,
+ "totalEntrantCount": 4778,
+ "isPlayerInLeaderboard": false,
+ "percentile": 0,
+ "entries": [
+  {
+   "platform": 2,
+   "ssid": "1000000000001",
+   "displayName": "Player1",
+   "rank": 1,
+   "leaderboardId": null,
+   "wrcPlayerId": null,
+   "time": "00:03:39.6080000",
+   "differenceToFirst": "00:00:00",
+   "nationalityID": 28,
+   "assistFlags": [
+    0
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:03:39.6080000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 126,
+   "vehicle": "Toyota GR Yaris Rally1 HYBRID (2024)",
+   "vehicleClassID": 19,
+   "vehicleClass": "WRC",
+   "splits": [
+    "00:01:08.6480000",
+    "00:00:43.8610000",
+    "00:00:59.6310000",
+    "00:00:47.4680000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 128,
+   "ssid": "1000000000002",
+   "displayName": "Player2",
+   "rank": 2,
+   "leaderboardId": "TIME_TRIAL_R98_VC19_DRY",
+   "wrcPlayerId": "player2",
+   "time": "00:03:40.1800000",
+   "differenceToFirst": "00:00:00.5720000",
+   "nationalityID": 50,
+   "assistFlags": [
+    0
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:03:40.1800000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 126,
+   "vehicle": "Toyota GR Yaris Rally1 HYBRID (2024)",
+   "vehicleClassID": 19,
+   "vehicleClass": "WRC",
+   "splits": [
+    "00:01:09.4090000",
+    "00:00:43.6730000",
+    "00:00:59.1480000",
+    "00:00:47.9500000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 128,
+   "ssid": "1000000000003",
+   "displayName": "Player3",
+   "rank": 3,
+   "leaderboardId": "TIME_TRIAL_R98_VC19_DRY",
+   "wrcPlayerId": "player3",
+   "time": "00:03:40.7350000",
+   "differenceToFirst": "00:00:01.1270000",
+   "nationalityID": 19,
+   "assistFlags": [
+    0
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:03:40.7350000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 126,
+   "vehicle": "Toyota GR Yaris Rally1 HYBRID (2024)",
+   "vehicleClassID": 19,
+   "vehicleClass": "WRC",
+   "splits": [
+    "00:01:09.0450000",
+    "00:00:43.4920000",
+    "00:00:59.6690000",
+    "00:00:48.5290000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 128,
+   "ssid": "1000000000004",
+   "displayName": "Player4",
+   "rank": 4,
+   "leaderboardId": "TIME_TRIAL_R98_VC19_DRY",
+   "wrcPlayerId": "player4",
+   "time": "00:03:44.5770000",
+   "differenceToFirst": "00:00:04.9690000",
+   "nationalityID": 28,
+   "assistFlags": [
+    0
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:03:44.5770000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 126,
+   "vehicle": "Toyota GR Yaris Rally1 HYBRID (2024)",
+   "vehicleClassID": 19,
+   "vehicleClass": "WRC",
+   "splits": [
+    "00:01:12.5640000",
+    "00:00:44.6050000",
+    "00:00:59.4620000",
+    "00:00:47.9460000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 128,
+   "ssid": "1000000000005",
+   "displayName": "Player5",
+   "rank": 5,
+   "leaderboardId": "TIME_TRIAL_R98_VC19_DRY",
+   "wrcPlayerId": "player5",
+   "time": "00:03:44.7510000",
+   "differenceToFirst": "00:00:05.1430000",
+   "nationalityID": 43,
+   "assistFlags": [
+    0
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:03:44.7510000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 105,
+   "vehicle": "Toyota GR Yaris Rally1 HYBRID (2023)",
+   "vehicleClassID": 19,
+   "vehicleClass": "WRC",
+   "splits": [
+    "00:01:11.3930000",
+    "00:00:44.6000000",
+    "00:00:59.6470000",
+    "00:00:49.1110000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 128,
+   "ssid": "1000000000006",
+   "displayName": "Player6",
+   "rank": 6,
+   "leaderboardId": "TIME_TRIAL_R98_VC19_DRY",
+   "wrcPlayerId": "player6",
+   "time": "00:03:46.0680000",
+   "differenceToFirst": "00:00:06.4600000",
+   "nationalityID": 28,
+   "assistFlags": [
+    0
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:03:46.0680000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 103,
+   "vehicle": "Ford Puma Rally1 HYBRID (2023)",
+   "vehicleClassID": 19,
+   "vehicleClass": "WRC",
+   "splits": [
+    "00:01:09.9890000",
+    "00:00:45.9680000",
+    "00:01:01.1680000",
+    "00:00:48.9430000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 128,
+   "ssid": "1000000000007",
+   "displayName": "Player7",
+   "rank": 7,
+   "leaderboardId": "TIME_TRIAL_R98_VC19_DRY",
+   "wrcPlayerId": "player7",
+   "time": "00:03:46.1380000",
+   "differenceToFirst": "00:00:06.5300000",
+   "nationalityID": 28,
+   "assistFlags": [
+    0
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:03:46.1380000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 125,
+   "vehicle": "Hyundai i20 N Rally1 HYBRID (2024)",
+   "vehicleClassID": 19,
+   "vehicleClass": "WRC",
+   "splits": [
+    "00:01:11.4430000",
+    "00:00:44.8670000",
+    "00:01:00.5230000",
+    "00:00:49.3050000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 128,
+   "ssid": "1000000000008",
+   "displayName": "Player8",
+   "rank": 8,
+   "leaderboardId": "TIME_TRIAL_R98_VC19_DRY",
+   "wrcPlayerId": "player8",
+   "time": "00:03:46.4190000",
+   "differenceToFirst": "00:00:06.8110000",
+   "nationalityID": 18,
+   "assistFlags": [
+    0
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:03:46.4190000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 104,
+   "vehicle": "Hyundai i20 N Rally1 HYBRID (2023)",
+   "vehicleClassID": 19,
+   "vehicleClass": "WRC",
+   "splits": [
+    "00:01:11.8910000",
+    "00:00:44.4770000",
+    "00:01:00.6850000",
+    "00:00:49.3660000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 128,
+   "ssid": "1000000000009",
+   "displayName": "Player9",
+   "rank": 9,
+   "leaderboardId": "TIME_TRIAL_R98_VC19_DRY",
+   "wrcPlayerId": "player9",
+   "time": "00:03:46.4790000",
+   "differenceToFirst": "00:00:06.8710000",
+   "nationalityID": 38,
+   "assistFlags": [
+    0
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:03:46.4790000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 103,
+   "vehicle": "Ford Puma Rally1 HYBRID (2023)",
+   "vehicleClassID": 19,
+   "vehicleClass": "WRC",
+   "splits": [
+    "00:01:11.9450000",
+    "00:00:45.2430000",
+    "00:00:59.8580000",
+    "00:00:49.4330000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 2,
+   "ssid": "1000000000010",
+   "displayName": "Player10",
+   "rank": 10,
+   "leaderboardId": "TIME_TRIAL_R98_VC19_DRY",
+   "wrcPlayerId": "player10",
+   "time": "00:03:46.6430000",
+   "differenceToFirst": "00:00:07.0350000",
+   "nationalityID": 28,
+   "assistFlags": [
+    0
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:03:46.6430000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 105,
+   "vehicle": "Toyota GR Yaris Rally1 HYBRID (2023)",
+   "vehicleClassID": 19,
+   "vehicleClass": "WRC",
+   "splits": [
+    "00:01:10.7920000",
+    "00:00:44.5570000",
+    "00:01:00.9790000",
+    "00:00:50.3150000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 128,
+   "ssid": "1000000000011",
+   "displayName": "Player11",
+   "rank": 11,
+   "leaderboardId": "TIME_TRIAL_R98_VC19_DRY",
+   "wrcPlayerId": "player11",
+   "time": "00:03:47.6740000",
+   "differenceToFirst": "00:00:08.0660000",
+   "nationalityID": 37,
+   "assistFlags": [
+    0
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:03:47.6740000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 105,
+   "vehicle": "Toyota GR Yaris Rally1 HYBRID (2023)",
+   "vehicleClassID": 19,
+   "vehicleClass": "WRC",
+   "splits": [
+    "00:01:12.3170000",
+    "00:00:45.5300000",
+    "00:01:00.6040000",
+    "00:00:49.2230000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 128,
+   "ssid": "1000000000012",
+   "displayName": "Player12",
+   "rank": 12,
+   "leaderboardId": "TIME_TRIAL_R98_VC19_DRY",
+   "wrcPlayerId": "player12",
+   "time": "00:03:47.9400000",
+   "differenceToFirst": "00:00:08.3320000",
+   "nationalityID": 28,
+   "assistFlags": [
+    0
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:03:47.9400000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 105,
+   "vehicle": "Toyota GR Yaris Rally1 HYBRID (2023)",
+   "vehicleClassID": 19,
+   "vehicleClass": "WRC",
+   "splits": [
+    "00:01:12.1840000",
+    "00:00:44.9580000",
+    "00:01:00.7060000",
+    "00:00:50.0920000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 128,
+   "ssid": "1000000000013",
+   "displayName": "Player13",
+   "rank": 13,
+   "leaderboardId": "TIME_TRIAL_R98_VC19_DRY",
+   "wrcPlayerId": "player13",
+   "time": "00:03:48.3950000",
+   "differenceToFirst": "00:00:08.7870000",
+   "nationalityID": 25,
+   "assistFlags": [
+    0
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:03:48.3950000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 124,
+   "vehicle": "Ford Puma Rally1 HYBRID (2024)",
+   "vehicleClassID": 19,
+   "vehicleClass": "WRC",
+   "splits": [
+    "00:01:11.8270000",
+    "00:00:44.8680000",
+    "00:01:01.4540000",
+    "00:00:50.2460000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 128,
+   "ssid": "1000000000014",
+   "displayName": "Player14",
+   "rank": 14,
+   "leaderboardId": null,
+   "wrcPlayerId": null,
+   "time": "00:03:48.6200000",
+   "differenceToFirst": "00:00:09.0120000",
+   "nationalityID": 28,
+   "assistFlags": [
+    0
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:03:48.6200000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 126,
+   "vehicle": "Toyota GR Yaris Rally1 HYBRID (2024)",
+   "vehicleClassID": 19,
+   "vehicleClass": "WRC",
+   "splits": [
+    "00:01:13.7300000",
+    "00:00:44.6150000",
+    "00:01:00.5190000",
+    "00:00:49.7560000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 2,
+   "ssid": "1000000000015",
+   "displayName": "Player15",
+   "rank": 15,
+   "leaderboardId": "TIME_TRIAL_R98_VC19_DRY",
+   "wrcPlayerId": "player15",
+   "time": "00:03:48.7210000",
+   "differenceToFirst": "00:00:09.1130000",
+   "nationalityID": 28,
+   "assistFlags": [
+    0
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:03:48.7210000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 105,
+   "vehicle": "Toyota GR Yaris Rally1 HYBRID (2023)",
+   "vehicleClassID": 19,
+   "vehicleClass": "WRC",
+   "splits": [
+    "00:01:12.1640000",
+    "00:00:45.9580000",
+    "00:01:01.2280000",
+    "00:00:49.3710000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 1,
+   "ssid": "1000000000016",
+   "displayName": "Player16",
+   "rank": 16,
+   "leaderboardId": "TIME_TRIAL_R98_VC19_DRY",
+   "wrcPlayerId": "player16",
+   "time": "00:03:48.9450000",
+   "differenceToFirst": "00:00:09.3370000",
+   "nationalityID": 28,
+   "assistFlags": [
+    0
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:03:48.9450000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 126,
+   "vehicle": "Toyota GR Yaris Rally1 HYBRID (2024)",
+   "vehicleClassID": 19,
+   "vehicleClass": "WRC",
+   "splits": [
+    "00:01:12.3550000",
+    "00:00:44.9460000",
+    "00:01:01.2040000",
+    "00:00:50.4400000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 128,
+   "ssid": "1000000000017",
+   "displayName": "Player17",
+   "rank": 17,
+   "leaderboardId": "TIME_TRIAL_R98_VC19_DRY",
+   "wrcPlayerId": "player17",
+   "time": "00:03:49.1870000",
+   "differenceToFirst": "00:00:09.5790000",
+   "nationalityID": 2,
+   "assistFlags": [
+    0,
+    4
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:03:49.1870000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 105,
+   "vehicle": "Toyota GR Yaris Rally1 HYBRID (2023)",
+   "vehicleClassID": 19,
+   "vehicleClass": "WRC",
+   "splits": [
+    "00:01:14.0190000",
+    "00:00:45.9840000",
+    "00:01:00.1230000",
+    "00:00:49.0610000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 128,
+   "ssid": "1000000000018",
+   "displayName": "Player18",
+   "rank": 18,
+   "leaderboardId": "TIME_TRIAL_R98_VC19_DRY",
+   "wrcPlayerId": "player18",
+   "time": "00:03:49.2650000",
+   "differenceToFirst": "00:00:09.6570000",
+   "nationalityID": 57,
+   "assistFlags": [
+    0
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:03:49.2650000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 126,
+   "vehicle": "Toyota GR Yaris Rally1 HYBRID (2024)",
+   "vehicleClassID": 19,
+   "vehicleClass": "WRC",
+   "splits": [
+    "00:01:12.1520000",
+    "00:00:45.3490000",
+    "00:01:01.2490000",
+    "00:00:50.5150000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 128,
+   "ssid": "1000000000019",
+   "displayName": "Player19",
+   "rank": 19,
+   "leaderboardId": "TIME_TRIAL_R98_VC19_DRY",
+   "wrcPlayerId": "player19",
+   "time": "00:03:49.4450000",
+   "differenceToFirst": "00:00:09.8370000",
+   "nationalityID": 19,
+   "assistFlags": [
+    0,
+    1
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:03:49.4450000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 104,
+   "vehicle": "Hyundai i20 N Rally1 HYBRID (2023)",
+   "vehicleClassID": 19,
+   "vehicleClass": "WRC",
+   "splits": [
+    "00:01:11.9520000",
+    "00:00:45.0840000",
+    "00:01:01.1230000",
+    "00:00:51.2860000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 128,
+   "ssid": "1000000000020",
+   "displayName": "Player20",
+   "rank": 20,
+   "leaderboardId": null,
+   "wrcPlayerId": null,
+   "time": "00:03:49.6560000",
+   "differenceToFirst": "00:00:10.0480000",
+   "nationalityID": 53,
+   "assistFlags": [
+    0
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:03:49.6560000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 105,
+   "vehicle": "Toyota GR Yaris Rally1 HYBRID (2023)",
+   "vehicleClassID": 19,
+   "vehicleClass": "WRC",
+   "splits": [
+    "00:01:11.7720000",
+    "00:00:45.3510000",
+    "00:01:01.7100000",
+    "00:00:50.8230000"
+   ],
+   "playerEntry": false
+  }
+ ]
+}

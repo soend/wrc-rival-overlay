@@ -1,0 +1,24 @@
+<Project>
+
+  <!-- Every project in the repo imports this file. A project file that sets the same property wins over it. -->
+  <PropertyGroup>
+    <!--
+      Microsoft's code quality rules (CA). The SDK turns them on by default only for .NET 5 and later, so without
+      this Core and Web (netstandard2.0) and the plugin (net48) would run none of them.
+    -->
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <!-- The rules that shipped with .NET 10 at the Recommended level. A newer SDK adds no rules until this changes. -->
+    <AnalysisLevel>10.0-recommended</AnalysisLevel>
+    <!-- Lets dotnet build report the style rules (IDE) that .editorconfig sets to warning. -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- What `latest` meant with the .NET 10 SDK. Written down so that a newer SDK can't change it. -->
+    <LangVersion>14.0</LangVersion>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">
+    <!-- Stores repo-relative source paths in the built files instead of the CI machine's folders. -->
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+</Project>

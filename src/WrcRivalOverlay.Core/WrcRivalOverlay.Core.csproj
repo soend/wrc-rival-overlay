@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <RootNamespace>WrcRivalOverlay.Core</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- SimHub ships Newtonsoft.Json, and it has no dependencies on netstandard2.0. -->
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The overlay page and its typeface, read through OverlayPage so the plugin and the replay host serve one copy. -->
+    <EmbeddedResource Include="Overlay/overlay.html" LogicalName="WrcRivalOverlay.Core.Overlay.overlay.html" />
+    <EmbeddedResource Include="Overlay/fonts/*.woff2" LogicalName="WrcRivalOverlay.Core.Overlay.fonts.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

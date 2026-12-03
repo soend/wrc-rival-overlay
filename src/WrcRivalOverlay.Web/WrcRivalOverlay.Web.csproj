@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- netstandard2.0 so the SimHub plugin on .NET Framework 4.8 and the replay host on current .NET share one server. -->
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <RootNamespace>WrcRivalOverlay.Web</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\WrcRivalOverlay.Core\WrcRivalOverlay.Core.csproj" />
+  </ItemGroup>
+
+</Project>

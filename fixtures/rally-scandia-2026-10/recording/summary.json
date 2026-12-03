@@ -1,0 +1,80 @@
+{
+ "source": "rally-scandia.shreplay",
+ "source_sha256": "986b7681d252f3b5e6ffeb7e172ef9fa2124ea6924a38952bf85e23c040171d0",
+ "metadata": {
+  "IsEmpty": false,
+  "StartDate": "2026-10-16T12:23:45.8371221Z",
+  "EndDate": "2026-10-16T13:20:05.9519787Z",
+  "CarModel": "Toyota GR Yaris Rally2",
+  "TrackName": "Rally Scandia - Bergsøytjønn",
+  "Description": null,
+  "ScreenCaptureFrameCount": 0,
+  "GameAndReader": "EAWRC23",
+  "Thumbnail": null
+ },
+ "sample_count": 168983,
+ "recording_seconds_last": 3380.1148565999997,
+ "columns": [
+  "recording_seconds",
+  "session_start_uid",
+  "packet_uid",
+  "game_total_time",
+  "game_mode",
+  "stage_shakedown",
+  "route_id",
+  "vehicle_class_id",
+  "stage_length",
+  "stage_current_time",
+  "stage_current_distance",
+  "stage_progress",
+  "stage_previous_split_time",
+  "stage_result_status",
+  "stage_result_time",
+  "stage_result_time_penalty",
+  "vehicle_speed"
+ ],
+ "stages": [
+  {
+   "stage": "shakedown",
+   "route_id": 89,
+   "stage_shakedown": 1,
+   "first_sample_seconds": 0.0
+  },
+  {
+   "stage": "SS1 Tovsli",
+   "route_id": 89,
+   "first_sample_seconds": 152.383,
+   "result_seconds": 496.278
+  },
+  {
+   "stage": "SS2 Ljosdalstjønn",
+   "route_id": 95,
+   "first_sample_seconds": 739.616,
+   "result_seconds": 331.073
+  },
+  {
+   "stage": "SS3 Russvatn",
+   "route_id": 88,
+   "first_sample_seconds": 1238.665,
+   "result_seconds": 538.757
+  },
+  {
+   "stage": "SS4 Dagtrolltjønn",
+   "route_id": 96,
+   "first_sample_seconds": 1848.935,
+   "result_seconds": 330.245
+  },
+  {
+   "stage": "SS5 Fyresvatn",
+   "route_id": 87,
+   "first_sample_seconds": 2374.165,
+   "result_seconds": 546.647
+  },
+  {
+   "stage": "SS6 Bergsøytjønn",
+   "route_id": 98,
+   "first_sample_seconds": 3105.048,
+   "result_seconds": 245.116
+  }
+ ]
+}

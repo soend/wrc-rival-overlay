@@ -1,0 +1,200 @@
+# WRC rival tower
+
+A timing tower for streaming EA Sports WRC. While you drive a club rally stage, it shows how far ahead or behind you are against the drivers around you in the rally, split by split, using their finished times from RaceNet. In Time Trial it does the same against the best times on that stage of your RaceNet friends, or of every player.
+
+It is a SimHub plugin. The plugin serves the tower as a web page, and Streamlabs Desktop or OBS shows it as a browser source. Nothing appears on your own screen.
+
+![The rival tower over EA Sports WRC gameplay, after the third of four splits](docs/images/overlay-in-game.jpg)
+
+## What it shows
+
+Each row is a rival with two gaps. Stage is your time minus theirs at the last split you crossed, so green means you are ahead on this stage. Rally is the overall gap going into the stage plus that stage gap, which is where you would be in the standings if the stage ended now. The orange row is you, with your stage time. The line at the bottom says whether you are gaining or losing places.
+
+| After split 1 | At the finish |
+| --- | --- |
+| ![Tower after the first split](docs/images/tower-split-1.png) | ![Tower at the finish of the stage](docs/images/tower-finished.png) |
+
+Rivals are the drivers nearest you in the overall standings who have already driven the stage. On a rally's first stage they are the fastest drivers so far. In Time Trial they are the drivers nearest your own best time on that route, car class and surface, among your friends or among all players. Against all players RaceNet sends the 20 around your best, so a run far off that pace shows as a place "or better" or "or worse".
+
+The tower stays hidden in menus, shakedowns, other game modes, and after a retirement. RaceNet only has a driver's splits once they finish a stage, so the tower can only compare you against people who drove it before you.
+
+## Requirements
+
+- Windows 10 or 11
+- EA Sports WRC, with SimHub set up for it as usual
+- [SimHub](https://www.simhubdash.com/) 9.13 or later
+- Streamlabs Desktop, OBS or anything else that has a browser source
+- A RaceNet account, the same EA account you play on
+- Microsoft's WebView2, which the sign-in window needs. Windows 11 has it already. On Windows 10, install it from [Microsoft](https://go.microsoft.com/fwlink/p/?LinkId=2124703).
+
+## Install on Windows
+
+You need SimHub installed and run at least once before you start.
+
+### 1. Download the plugin
+
+1. Open the [Releases page](https://github.com/soend/wrc-rival-overlay/releases/latest). It opens on the newest version.
+2. Scroll down to Assets at the bottom of the release.
+3. Click `WrcRivalTower-v<version>.zip`, for example `WrcRivalTower-v0.1.0.zip`. Ignore the two "Source code" links, they are the code, not the plugin.
+
+The zip lands in your Downloads folder.
+
+### 2. Find your SimHub folder
+
+It is the folder that holds `SimHubWPF.exe`. On most PCs that is:
+
+```
+C:\Program Files (x86)\SimHub
+```
+
+If it is not there, right-click the SimHub shortcut on your desktop or Start menu, choose Open file location, and use the folder that opens. If that opens a folder of shortcuts, right-click the SimHub shortcut there and choose Open file location again.
+
+### 3. Copy the files into SimHub
+
+1. Close SimHub completely. It keeps running as an icon next to the clock, so close it there too.
+2. Open the zip: double-click it, or right-click and choose Extract All.
+3. Select all six files in it:
+
+   ```
+   WrcRivalOverlay.Core.dll
+   WrcRivalOverlay.Core.pdb
+   WrcRivalOverlay.Plugin.dll
+   WrcRivalOverlay.Plugin.pdb
+   WrcRivalOverlay.Web.dll
+   WrcRivalOverlay.Web.pdb
+   ```
+
+4. Copy them straight into the SimHub folder from step 2, next to `SimHubWPF.exe`. Not into a subfolder such as `Plugins`.
+5. Windows asks for administrator permission to copy into Program Files. Press Continue.
+
+### 4. Turn it on in SimHub
+
+1. Start SimHub.
+2. It asks whether to enable the new plugin "WRC rival tower". Press Yes.
+3. "WRC rival tower" now appears in SimHub's left menu. That screen has all its settings.
+
+If SimHub did not ask, open Settings, then Plugins, find "WRC rival tower" in the list and tick it.
+
+### Updating and uninstalling
+
+To update, download the newer zip and repeat step 3. Say yes when Windows asks to replace the files. Your settings and RaceNet sign-in are kept.
+
+To uninstall, close SimHub and delete the six `WrcRivalOverlay.*` files from the SimHub folder.
+
+### The same in PowerShell
+
+If you are at home in PowerShell, this does step 3 in one go for a SimHub in the usual folder. Everyone else can skip it. Close SimHub, open PowerShell as administrator, and run:
+
+```powershell
+$zip = Get-ChildItem "$env:USERPROFILE\Downloads\WrcRivalTower-*.zip" | Sort-Object LastWriteTime | Select-Object -Last 1
+Unblock-File $zip.FullName
+Expand-Archive $zip.FullName -DestinationPath "${env:ProgramFiles(x86)}\SimHub" -Force
+```
+
+## Add it to your stream
+
+The plugin's screen is "WRC rival tower" in SimHub's left menu. It shows the browser source address, `http://127.0.0.1:8889/` by default.
+
+In Streamlabs Desktop or OBS, add a Browser Source with that address, 1920 wide and 1080 high, and put it above the game capture. The page is transparent apart from the tower.
+
+To check the position before a rally, turn on Show test tower on the plugin's screen. It plays a made-up stage on the browser source and turns itself off when a real stage starts. To try out a look, press Preview under Appearance. It opens a window with the test tower at half size, which follows your changes as you make them. While that window is open, the test tower also shows on the browser source.
+
+## Sign in to RaceNet
+
+Press Sign in to RaceNet on the plugin's screen and sign in with your EA account in the window that opens. The window closes by itself once you are signed in, and the screen then reads "Signed in as" and your account name in green, with a Sign out button in place of Sign in to RaceNet. Your password stays in that window. The plugin never sees it.
+
+The plugin keeps the RaceNet token on your PC and renews it while SimHub runs. If SimHub stays closed for more than a day, the token runs out. The plugin then tries to sign in again by itself. If that fails too, Windows shows a notification and the screen reads "Sign in again". The tower on stream never shows anything about the sign-in.
+
+Sign out deletes the RaceNet token and the saved sign-in from your PC.
+
+## Settings
+
+All settings are on the plugin's screen in SimHub. They apply at once and SimHub saves them. Hover over the question mark next to a setting to see what it does.
+
+| Setting | Default | |
+| --- | --- | --- |
+| Tower on | On | To flip it from a wheel or keyboard button, use Click to configure under it and press the button |
+| Rivals per side | 2 | 1 to 3 drivers above and below you |
+| Pinned club | None | Only needed if two or more of your clubs run a rally on the same stage at once. See [Pinning a club](#pinning-a-club) below. |
+| Time Trial tower | On | |
+| Time Trial surface | Dry | The game does not say whether the stage is wet, so pick the board here |
+| Time Trial rivals | Friends | Friends, or all players |
+| Corner | Top right | |
+| Distance from edges | 40, 40 | Pixels on the 1920 by 1080 page |
+| Size | 100% | 50% to 200% |
+| Ahead, behind and highlight colours | Green, red, orange | |
+| Panel opacity | 88% | |
+| Result hold | 15 s | How long the final result stays up after the finish |
+| Port | 8889 | Under Advanced. Change it if something else uses 8889, then update the browser source |
+
+### Pinning a club
+
+EA Sports WRC does not tell SimHub which club you are driving in, only the stage and car class. When a stage starts, the plugin searches your active clubs on RaceNet and picks the one with an open rally on that stage.
+
+If two or more of your clubs run rallies in the same country on the same stage and car class at the same time, the plugin cannot tell which club you are in. The tower stays hidden and the status line reads "More than one open club rally fits this stage. Pin a club to choose."
+
+To pick the club you are racing in:
+
+1. Open the plugin's screen in SimHub and find Pinned club under Tower.
+2. Press Load my clubs to fetch your clubs from RaceNet. The list only shows "None, search all my clubs" until you load them.
+3. Choose the club you are racing in from the Pinned club list.
+
+The plugin matches the club when a stage starts. If you pin a club after a stage has already started, it takes effect on the next stage, or on a restart if the rally allows restarts.
+
+While a club is pinned, the plugin searches only that club. When you race in another club later, set Pinned club back to "None, search all my clubs" or choose the new club.
+
+## Troubleshooting
+
+- If SimHub does not list the plugin, Windows may be blocking the files you downloaded. Close SimHub, right-click the zip, choose Properties, tick Unblock at the bottom of the General tab and press OK. Then copy the files again.
+- If the sign-in window fails to open, your SimHub may be newer than the plugin expects. Report your SimHub version on the [Issues page](https://github.com/soend/wrc-rival-overlay/issues).
+- If the browser source stays empty, turn on Show test tower first, because the tower hides outside a stage. If it still shows nothing, check that the browser source has the same address as the plugin's screen.
+- If the tower stays hidden during a club stage, check the status line on the plugin's screen. If more than one club fits the stage, or an old club is still pinned, see [Pinning a club](#pinning-a-club).
+- If the sign-in is stuck, close SimHub, paste `%LOCALAPPDATA%` into File Explorer's address bar and delete the `WrcRivalOverlay` folder there. Then start SimHub and sign in again.
+
+When you report a problem, it helps to include what the plugin wrote to SimHub's log. That is `SimHub.txt` in the `Logs` folder inside the SimHub folder, and the plugin's lines start with `WRC rival tower:`. They never contain your token.
+
+## For developers
+
+The rest of this page is for people who want to change the plugin. To use it, you only need the steps above.
+
+### Building from source
+
+The repo has four projects:
+
+| Project | Target | What it is |
+| --- | --- | --- |
+| `WrcRivalOverlay.Core` | .NET Standard 2.0 | RaceNet client, stage identification, rival selection, gaps and the overlay page. No SimHub or Windows code. |
+| `WrcRivalOverlay.Web` | .NET Standard 2.0 | The local web server that serves the page and pushes the tower state to it |
+| `WrcRivalOverlay.Plugin` | .NET Framework 4.8 | The SimHub plugin, its settings screen and the sign-in window |
+| `WrcRivalOverlay.Replay` | .NET 10 | Development tool. Plays a saved SimHub recording and saved RaceNet responses through the core and serves the tower in a browser, without the game. The tests use it. |
+
+The plugin compiles against six of SimHub's own DLLs, which this repo does not include. Copy them from your SimHub folder into `lib/simhub` first. `tools/install-from-source.ps1` below does that for you. [lib/simhub/README.md](lib/simhub/README.md) lists the files and the versions releases are built against. The tests need none of them. Build and test with the .NET 10 SDK:
+
+```
+dotnet build
+dotnet test
+```
+
+The plugin builds on Linux too, settings screen included. Its code that needs neither SimHub nor WPF lives in `src/WrcRivalOverlay.Plugin/Logic` and is tested on Linux. On a Windows PC with SimHub, `tools/install-from-source.ps1` pulls, builds and copies the plugin into SimHub in one go. It is for working on the plugin. To just use it, install a release as above.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\install-from-source.ps1
+```
+
+### Docs
+
+- [docs/spec.md](docs/spec.md) is the build spec.
+- [GLOSSARY.md](GLOSSARY.md) defines the terms used in issues and code, such as rival, stage gap and overall gap.
+- [docs/adr](docs/adr) records the architecture decisions.
+
+### Making a release
+
+Push a tag that starts with `v`, for example `git tag v0.1.0 && git push origin v0.1.0`. The [release workflow](.github/workflows/release.yml) builds the plugin on Windows against SimHub's own installer, zips it and attaches the zip to a GitHub release for that tag. The tests run first, on Linux. The plugin's screen shows the commit it was built from.
+
+## Not affiliated
+
+This is a fan project. It is not made or endorsed by EA, Codemasters, the WRC or SimHub. It uses RaceNet's web API the way the racenet.com site does, with your own sign-in, and can break whenever EA changes that API. EA's terms don't cover tools like this, so use it at your own risk.
+
+## License
+
+Licensed under the [MIT License](LICENSE). The overlay font is Titillium Web, under the [SIL Open Font License](src/WrcRivalOverlay.Core/Overlay/fonts/OFL.txt).

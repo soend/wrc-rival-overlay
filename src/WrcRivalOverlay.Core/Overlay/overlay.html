@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rival tower</title>
+<!--
+  The rival tower. It draws the overlay state it is sent and holds no rally logic.
+  States arrive as "state" events on /events. With ?harness in the address it skips the event stream
+  and takes states posted by the page that frames it, which is how dev/overlay-harness drives it.
+  Written for Chromium 128, the engine of the Streamlabs Desktop browser source.
+-->
+<style>
+/* Titillium Web, split the way Google Fonts splits it: the basic Latin file, and a second one fetched only for names
+   that need the extended letters. */
+@font-face { font-family: "Tower Sans"; font-weight: 600; src: url("fonts/titillium-web-latin-600.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Tower Sans"; font-weight: 700; src: url("fonts/titillium-web-latin-700.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Tower Sans"; font-weight: 600; src: url("fonts/titillium-web-latin-ext-600.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Tower Sans"; font-weight: 700; src: url("fonts/titillium-web-latin-ext-700.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+
+/* The look follows the WRC television graphics: a navy panel, an orange title block, white position chips cut
+   on a slant with a coloured slash after them, and the car on stage filled in orange. */
+:root {
+  --ahead: #3ddc84;
+  --behind: #ff5a4d;
+  --highlight: #f84800;
+  --panel-alpha: 0.88;
+  --ink: #ffffff;
+  --mute: #b9c0d0;
+  --navy: #1b2238;
+  --on-highlight: #ffffff;
+  /* How far a slanted edge leans over the height of a chip. */
+  --lean: 11px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+}
+
+/* The 1920 by 1080 canvas, scaled to whatever size the browser source is. */
+#canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1920px;
+  height: 1080px;
+  transform-origin: 0 0;
+}
+
+.tower {
+  position: absolute;
+  width: 580px;
+  padding: 8px 8px 0;
+  font-family: "Tower Sans", "Titillium Web", "Segoe UI", "Arial", sans-serif;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-transform: uppercase;
+  color: var(--ink);
+  /* Set here, not on :root, so the --panel-alpha the state sets on the tower takes effect. */
+  background: rgba(27, 34, 56, var(--panel-alpha));
+  border-radius: 6px;
+  line-height: 1;
+}
+
+.tower[hidden] { display: none; }
+
+.head {
+  padding: 9px 12px 10px;
+  background: var(--highlight);
+  color: var(--on-highlight);
+  border-radius: 3px;
+  text-align: center;
+}
+
+.stage {
+  display: block;
+  font-size: 28px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* One segment per split, filled as they are crossed. */
+.ticks {
+  display: flex;
+  gap: 4px;
+  padding: 8px 2px 0;
+}
+
+.ticks i {
+  flex: 1;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.16);
+  transform: skewX(-15deg);
+}
+
+.ticks i.done { background: var(--highlight); }
+
+.cols, .row {
+  display: grid;
+  grid-template-columns: 66px minmax(0, 1fr) 124px 116px;
+  align-items: center;
+  column-gap: 8px;
+  padding: 0 10px 0 2px;
+}
+
+.cols {
+  grid-template-columns: minmax(0, 1fr) 124px 116px;
+  padding-top: 9px;
+  padding-bottom: 4px;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--mute);
+}
+
+.progress { white-space: nowrap; padding-left: 2px; }
+
+.finished .progress { color: var(--ink); }
+
+.cols span, .row .gap { text-align: right; }
+
+.row {
+  position: relative;
+  height: 52px;
+  font-size: 28px;
+}
+
+/* The white chip with its slanted end, then the slash. Both are drawn behind the number. */
+.row .pos {
+  position: relative;
+  z-index: 0;
+  width: 66px;
+  height: 40px;
+  padding-right: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--navy);
+  font-size: 26px;
+}
+
+.row .pos::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 16px 0 0;
+  background: #fff;
+  border-radius: 3px 0 0 3px;
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%);
+}
+
+.row .pos::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  bottom: 0;
+  right: 5px;
+  width: 18px;
+  background: var(--highlight);
+  clip-path: polygon(var(--lean) 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%);
+}
+
+.row .name {
+  padding-left: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.row .gap {
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  font-size: 26px;
+  margin-right: -6px;
+  padding-right: 6px;
+}
+
+.row .rally { font-size: 24px; }
+
+/* A Time Trial has no rally total, so one gap column. */
+.tt .cols { grid-template-columns: minmax(0, 1fr) 124px; }
+.tt .row { grid-template-columns: 66px minmax(0, 1fr) 124px; }
+.tt .rally { display: none; }
+
+.ahead { color: var(--ahead); }
+.behind { color: var(--behind); }
+.blank { color: var(--mute); font-weight: 600; }
+
+/* The Driver's row is filled from the slash to the edge, the way the car on stage is. */
+.row.driver { color: var(--on-highlight); }
+
+.row.driver::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 56px;
+  right: 0;
+  background: var(--highlight);
+  border-radius: 0 3px 3px 0;
+  clip-path: polygon(var(--lean) 0, 100% 0, 100% 100%, 0 100%);
+}
+
+.row.driver > * { position: relative; }
+.row.driver .name { padding-left: 12px; }
+.row.driver .blank { color: var(--on-highlight); font-weight: 700; }
+
+.foot {
+  padding: 8px 4px 10px;
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--mute);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.foot b { color: var(--ink); font-weight: 700; }
+.foot b.ahead { color: var(--ahead); }
+.foot b.behind { color: var(--behind); }
+
+.foot[hidden] { display: none; }
+
+/* The orange line that closes the panel. */
+.base {
+  height: 5px;
+  margin-top: 4px;
+  background: var(--highlight);
+  border-radius: 3px 3px 0 0;
+}
+
+.foot:not([hidden]) + .base { margin-top: 0; }
+</style>
+</head>
+<body>
+<div id="canvas">
+  <div class="tower" id="tower" hidden>
+    <div class="head"><span class="stage" id="stage"></span></div>
+    <div class="ticks" id="ticks"></div>
+    <div class="cols"><b class="progress" id="progress"></b><span id="stage-col">Stage</span><span class="rally">Rally</span></div>
+    <div id="rows"></div>
+    <div class="foot" id="foot" hidden></div>
+    <div class="base"></div>
+  </div>
+</div>
+<script>
+"use strict";
+
+const DEFAULTS = {
+  corner: "top-right", offsetX: 40, offsetY: 40, scale: 1,
+  aheadColor: "#3ddc84", behindColor: "#ff5a4d", highlightColor: "#f84800", panelOpacity: 0.88
+};
+const SHOWN = ["before-first-split", "running", "finished"];
+const MINUS = "\u2212";
+const DASH = "\u2014";
+
+const canvas = document.getElementById("canvas");
+const tower = document.getElementById("tower");
+const rowsEl = document.getElementById("rows");
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+// The last state drawn, kept only to tell which numbers changed at a split.
+let previous = null;
+
+function fitCanvas() {
+  const k = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+  canvas.style.transform = "scale(" + k + ")";
+}
+
+function seconds(ms) {
+  // 61234 ms gives "1:01.234", 4567 ms gives "4.567".
+  const minutes = Math.floor(ms / 60000);
+  const rest = ((ms % 60000) / 1000).toFixed(3);
+  return minutes > 0 ? minutes + ":" + rest.padStart(6, "0") : rest;
+}
+
+function gapText(ms) {
+  if (ms === null || ms === undefined) return DASH;
+  const sign = ms < 0 ? MINUS : ms > 0 ? "+" : "";
+  return sign + seconds(Math.abs(ms));
+}
+
+function gapClass(ms) {
+  if (ms === null || ms === undefined) return "blank";
+  return ms < 0 ? "ahead" : ms > 0 ? "behind" : "";
+}
+
+function timeText(ms) {
+  return ms === null || ms === undefined ? DASH : seconds(ms);
+}
+
+function progressText(phase, stage) {
+  if (phase === "finished") return "Finish";
+  if (phase === "before-first-split" || !stage.splitsDone) return "Split 1 not reached";
+  return "Split " + stage.splitsDone + " of " + stage.splitsTotal;
+}
+
+// In a Time Trial the place is among the best times on the board: the Driver's own best before the first split,
+// then where this run is heading, then where it ended up. Against everyone the board held is one page, so a
+// time off either end of it is only a bound.
+function timeTrialPositionText(line, phase) {
+  const place = "P" + line.position;
+  const everyone = line.among === "everyone";
+  const count = typeof line.outOf === "number" ? line.outOf.toLocaleString("en-US") : null;
+  const bound = line.bound === "or-better" ? " or better" : line.bound === "or-worse" ? " or worse" : "";
+  const among = (everyone
+    ? (count ? " of " + count : "")
+    : (count ? " of " + count + " friends" : " among friends")) + bound;
+  if (phase === "before-first-split") return ["Your best: ", place, "", among];
+  const known = typeof line.goingIn === "number";
+  const tone = !known || line.position === line.goingIn ? "" : line.position < line.goingIn ? "ahead" : "behind";
+  return [phase === "finished" ? "This run: " : "On pace for ", place, tone, among];
+}
+
+function positionText(line) {
+  const place = "P" + line.position;
+  if (line.goingIn === null || line.goingIn === undefined) return ["", place, "", " in the rally"];
+  if (line.position < line.goingIn) return ["Up to ", place, "ahead", " in the rally"];
+  if (line.position > line.goingIn) return ["Down to ", place, "behind", " in the rally"];
+  return ["Holding ", place, "", " in the rally"];
+}
+
+function colour(value, fallback) {
+  return typeof value === "string" && CSS.supports("color", value) ? value : fallback;
+}
+
+// White on the highlight, as on television, unless the highlight is too pale to read white on.
+const probe = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+
+function inkOn(background) {
+  probe.clearRect(0, 0, 1, 1);
+  probe.fillStyle = background;
+  probe.fillRect(0, 0, 1, 1);
+  const linear = Array.from(probe.getImageData(0, 0, 1, 1).data.slice(0, 3), function (v) {
+    v /= 255;
+    return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  });
+  const luminance = 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
+  return luminance > 0.4 ? "#1b2238" : "#ffffff";
+}
+
+function number(value, fallback, min, max) {
+  return typeof value === "number" && isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
+}
+
+function applyAppearance(a) {
+  a = a || {};
+  const corner = ["top-left", "top-right", "bottom-left", "bottom-right"].indexOf(a.corner) >= 0 ? a.corner : DEFAULTS.corner;
+  const x = number(a.offsetX, DEFAULTS.offsetX, -1920, 1920) + "px";
+  const y = number(a.offsetY, DEFAULTS.offsetY, -1080, 1080) + "px";
+  const top = corner.startsWith("top");
+  const left = corner.endsWith("left");
+  const s = tower.style;
+  s.top = top ? y : "";
+  s.bottom = top ? "" : y;
+  s.left = left ? x : "";
+  s.right = left ? "" : x;
+  s.transformOrigin = (top ? "top " : "bottom ") + (left ? "left" : "right");
+  s.transform = "scale(" + number(a.scale, DEFAULTS.scale, 0.1, 4) + ")";
+  s.setProperty("--ahead", colour(a.aheadColor, DEFAULTS.aheadColor));
+  s.setProperty("--behind", colour(a.behindColor, DEFAULTS.behindColor));
+  const highlight = colour(a.highlightColor, DEFAULTS.highlightColor);
+  s.setProperty("--highlight", highlight);
+  s.setProperty("--on-highlight", inkOn(highlight));
+  s.setProperty("--panel-alpha", String(number(a.panelOpacity, DEFAULTS.panelOpacity, 0, 1)));
+}
+
+function cell(tag, className, text) {
+  const el = document.createElement(tag);
+  el.className = className;
+  el.textContent = text; // names come from RaceNet and are never parsed as HTML
+  return el;
+}
+
+// Rows are matched across states by name, so a row that moves can slide and its changed numbers can flash.
+function keyed(rows) {
+  const seen = {};
+  return rows.map(function (row) {
+    const base = (row.isDriver ? "driver:" : "rival:") + row.name;
+    seen[base] = (seen[base] || 0) + 1;
+    return { row: row, key: base + "#" + seen[base] };
+  });
+}
+
+function buildRow(item) {
+  const row = item.row;
+  const el = document.createElement("div");
+  el.className = row.isDriver ? "row driver" : "row";
+  el.dataset.key = item.key;
+  el.appendChild(cell("span", "pos", String(row.position)));
+  el.appendChild(cell("span", "name", String(row.name)));
+  if (row.isDriver) {
+    el.appendChild(cell("span", "gap stage " + (row.stageTimeMs == null ? "blank" : ""), timeText(row.stageTimeMs)));
+    el.appendChild(cell("span", "gap rally", ""));
+  } else {
+    el.appendChild(cell("span", "gap stage " + gapClass(row.stageGapMs), gapText(row.stageGapMs)));
+    el.appendChild(cell("span", "gap rally " + gapClass(row.overallGapMs), gapText(row.overallGapMs)));
+  }
+  return el;
+}
+
+function flash(el, onHighlight) {
+  el.animate(
+    [{ backgroundColor: onHighlight ? "rgba(255,255,255,0.8)" : "rgba(255,255,255,0.42)" }, { backgroundColor: "rgba(255,255,255,0)" }],
+    { duration: 1200, easing: "ease-out" });
+}
+
+function hide() {
+  tower.hidden = true;
+  rowsEl.replaceChildren();
+  previous = null;
+}
+
+function draw(state) {
+  if (!state || SHOWN.indexOf(state.phase) < 0 || !state.stage || !Array.isArray(state.rows)) {
+    hide();
+    return;
+  }
+  const animate = !reducedMotion.matches && previous !== null;
+  const isSplit = animate && state.splitSeq !== previous.splitSeq;
+
+  applyAppearance(state.appearance);
+  tower.hidden = false;
+  tower.classList.toggle("finished", state.phase === "finished");
+  const timeTrial = state.mode === "time-trial";
+  tower.classList.toggle("tt", timeTrial);
+  document.getElementById("stage-col").textContent = timeTrial ? "Gap" : "Stage";
+
+  const stage = state.stage;
+  document.getElementById("stage").textContent = String(stage.label || "");
+  const progress = document.getElementById("progress");
+  progress.textContent = progressText(state.phase, stage);
+
+  const ticks = document.getElementById("ticks");
+  ticks.replaceChildren();
+  const total = number(stage.splitsTotal, 0, 0, 40);
+  for (let i = 0; i < total; i++) {
+    const t = document.createElement("i");
+    if (i < stage.splitsDone) t.className = "done";
+    ticks.appendChild(t);
+  }
+
+  // Remember where each row and each number was, then rebuild.
+  const before = {};
+  for (const el of rowsEl.children) {
+    before[el.dataset.key] = {
+      top: el.getBoundingClientRect().top,
+      stage: el.children[2].textContent,
+      rally: el.children[3].textContent
+    };
+  }
+  const items = keyed(state.rows);
+  rowsEl.replaceChildren.apply(rowsEl, items.map(buildRow));
+
+  const foot = document.getElementById("foot");
+  const lineBefore = foot.textContent;
+  if (state.positionLine && typeof state.positionLine.position === "number") {
+    const parts = timeTrial ? timeTrialPositionText(state.positionLine, state.phase) : positionText(state.positionLine);
+    foot.replaceChildren(document.createTextNode(parts[0]), cell("b", parts[2], parts[1]), document.createTextNode(parts[3]));
+    foot.hidden = false;
+  } else {
+    foot.replaceChildren();
+    foot.hidden = true;
+  }
+
+  if (animate) {
+    // Screen pixels per tower pixel, to turn on-screen moves into the row's own units.
+    const k = rowsEl.getBoundingClientRect().height / (rowsEl.offsetHeight || 1);
+    for (const el of rowsEl.children) {
+      const old = before[el.dataset.key];
+      const driver = el.classList.contains("driver");
+      if (old) {
+        const dy = (old.top - el.getBoundingClientRect().top) / (k || 1);
+        if (Math.abs(dy) > 1) {
+          el.style.zIndex = driver ? "2" : "1";
+          el.animate([{ transform: "translateY(" + dy + "px)" }, { transform: "none" }],
+            { duration: 600, easing: "cubic-bezier(.2,.8,.2,1)" });
+        }
+      }
+      if (isSplit) {
+        if (!old || old.stage !== el.children[2].textContent) flash(el.children[2], driver);
+        if (!old || (old.rally !== el.children[3].textContent && el.children[3].textContent)) flash(el.children[3], driver);
+      }
+    }
+    if (isSplit && lineBefore !== foot.textContent && !foot.hidden) flash(foot.querySelector("b"), false);
+  }
+
+  previous = { splitSeq: state.splitSeq };
+}
+
+function receive(json) {
+  let state = null;
+  try { state = JSON.parse(json); } catch (e) { state = null; }
+  draw(state);
+}
+
+// EventSource reconnects by itself after a dropped connection. It gives up only when the server answers
+// with an error, so then a fresh one is opened after a short wait. While disconnected nothing is drawn,
+// and the server sends the whole state again on reconnect.
+//
+// Streamlabs keeps the page open while SimHub restarts, so the page would never pick up a plugin update by
+// itself. Each connection starts with the version of the page the server now serves. The first one seen is
+// this page's own, and a different one later means a newer page is waiting, so the page reloads.
+let pageVersion = null;
+
+function connect() {
+  const source = new EventSource("/events");
+  source.addEventListener("page", function (e) {
+    if (pageVersion === null) pageVersion = e.data;
+    else if (pageVersion !== e.data) window.location.reload();
+  });
+  source.addEventListener("state", function (e) { receive(e.data); });
+  source.onerror = function () {
+    hide();
+    if (source.readyState === EventSource.CLOSED) {
+      source.close();
+      setTimeout(connect, 3000);
+    }
+  };
+}
+
+window.addEventListener("resize", fitCanvas);
+fitCanvas();
+
+if (new URLSearchParams(window.location.search).has("harness")) {
+  window.addEventListener("message", function (e) {
+    if (e.source === window.parent && e.data && e.data.type === "overlay-state") receive(JSON.stringify(e.data.state));
+  });
+  window.parent.postMessage({ type: "overlay-ready" }, "*");
+} else {
+  connect();
+}
+</script>
+</body>
+</html>

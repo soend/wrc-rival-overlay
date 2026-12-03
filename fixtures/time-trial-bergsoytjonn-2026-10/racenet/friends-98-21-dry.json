@@ -1,0 +1,179 @@
+{
+ "next": null,
+ "previous": null,
+ "totalEntrantCount": 6,
+ "isPlayerInLeaderboard": true,
+ "percentile": 35,
+ "entries": [
+  {
+   "platform": 128,
+   "ssid": "1000000000001",
+   "displayName": "Rival01",
+   "rank": 1,
+   "leaderboardId": "TIME_TRIAL_R98_VC21_DRY",
+   "wrcPlayerId": "player01",
+   "time": "00:03:55.7170000",
+   "differenceToFirst": "00:00:00",
+   "nationalityID": 43,
+   "assistFlags": [
+    0
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:03:55.7170000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 107,
+   "vehicle": "ŠKODA Fabia RS Rally2",
+   "vehicleClassID": 21,
+   "vehicleClass": "WRC2",
+   "splits": [
+    "00:01:15.1100000",
+    "00:00:47.1700000",
+    "00:01:02.1310000",
+    "00:00:51.3060000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 128,
+   "ssid": "1000000000000",
+   "displayName": "Driver",
+   "rank": 2,
+   "leaderboardId": "TIME_TRIAL_R98_VC21_DRY",
+   "wrcPlayerId": "driverId",
+   "time": "00:04:00.0830000",
+   "differenceToFirst": "00:00:04.3660000",
+   "nationalityID": 43,
+   "assistFlags": [
+    0,
+    4
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:04:00.0830000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 5,
+   "vehicle": "Ford Fiesta Rally2",
+   "vehicleClassID": 21,
+   "vehicleClass": "WRC2",
+   "splits": [
+    "00:01:15.8900000",
+    "00:00:48.2650000",
+    "00:01:04.0470000",
+    "00:00:51.8810000"
+   ],
+   "playerEntry": true
+  },
+  {
+   "platform": 128,
+   "ssid": "1000000000019",
+   "displayName": "Rival19",
+   "rank": 3,
+   "leaderboardId": "TIME_TRIAL_R98_VC21_DRY",
+   "wrcPlayerId": "player19",
+   "time": "00:04:02.7540000",
+   "differenceToFirst": "00:00:07.0370000",
+   "nationalityID": 43,
+   "assistFlags": [
+    0,
+    4
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:04:02.7540000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 107,
+   "vehicle": "ŠKODA Fabia RS Rally2",
+   "vehicleClassID": 21,
+   "vehicleClass": "WRC2",
+   "splits": [
+    "00:01:17.3690000",
+    "00:00:48.1050000",
+    "00:01:04.7840000",
+    "00:00:52.4960000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 128,
+   "ssid": "1000000000020",
+   "displayName": "Rival20",
+   "rank": 4,
+   "leaderboardId": "TIME_TRIAL_R98_VC21_DRY",
+   "wrcPlayerId": "player20",
+   "time": "00:04:04.0950000",
+   "differenceToFirst": "00:00:08.3780000",
+   "nationalityID": 43,
+   "assistFlags": [
+    0
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:04:04.0950000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 120,
+   "vehicle": "Toyota GR Yaris Rally2",
+   "vehicleClassID": 21,
+   "vehicleClass": "WRC2",
+   "splits": [
+    "00:01:17.8710000",
+    "00:00:47.8990000",
+    "00:01:05.0060000",
+    "00:00:53.3190000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 2,
+   "ssid": "1000000000004",
+   "displayName": "Rival04",
+   "rank": 5,
+   "leaderboardId": "TIME_TRIAL_R98_VC21_DRY",
+   "wrcPlayerId": "player04",
+   "time": "00:04:04.1790000",
+   "differenceToFirst": "00:00:08.4620000",
+   "nationalityID": 43,
+   "assistFlags": [
+    0
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:04:04.1790000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 107,
+   "vehicle": "ŠKODA Fabia RS Rally2",
+   "vehicleClassID": 21,
+   "vehicleClass": "WRC2",
+   "splits": [
+    "00:01:16.2590000",
+    "00:00:48.7070000",
+    "00:01:05.1220000",
+    "00:00:54.0910000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 128,
+   "ssid": "1000000000007",
+   "displayName": "Rival07",
+   "rank": 6,
+   "leaderboardId": "TIME_TRIAL_R98_VC21_DRY",
+   "wrcPlayerId": "player07",
+   "time": "00:04:17.1190000",
+   "differenceToFirst": "00:00:21.4020000",
+   "nationalityID": 43,
+   "assistFlags": [
+    0
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:04:17.1190000",
+   "timePenalty": "00:00:10",
+   "vehicleID": 120,
+   "vehicle": "Toyota GR Yaris Rally2",
+   "vehicleClassID": 21,
+   "vehicleClass": "WRC2",
+   "splits": [
+    "00:01:29.8680000",
+    "00:00:49.8000000",
+    "00:01:05.2170000",
+    "00:00:52.2340000"
+   ],
+   "playerEntry": false
+  }
+ ]
+}

@@ -1,0 +1,100 @@
+using Newtonsoft.Json.Linq;
+using WrcRivalOverlay.Core.Overlay;
+
+namespace WrcRivalOverlay.Core.Tests;
+
+public class OverlayStateTests
+{
+    /// <summary>The example in the spec's Overlay state section, copied as written.</summary>
+    private const string SpecExample = """
+        {
+          "version": 1,
+          "phase": "running",
+          "source": "live",
+          "stage": { "label": "SS2 Metsalaane", "splitsTotal": 8, "splitsDone": 3 },
+          "rows": [
+            { "position": 1, "name": "Rival12", "isDriver": false, "stageGapMs": 412, "overallGapMs": 2569 },
+            { "position": 2, "name": "Driver", "isDriver": true, "stageTimeMs": 171204 },
+            { "position": 3, "name": "Rival23", "isDriver": false, "stageGapMs": -1033, "overallGapMs": -2521 }
+          ],
+          "positionLine": { "position": 2, "goingIn": 2 },
+          "splitSeq": 3,
+          "appearance": {
+            "corner": "top-right", "offsetX": 40, "offsetY": 40, "scale": 1.0,
+            "aheadColor": "#3ddc84", "behindColor": "#ff5a4d", "highlightColor": "#f84800", "panelOpacity": 0.88
+          }
+        }
+        """;
+
+    [Fact]
+    public void A_running_state_serialises_to_the_spec_example()
+    {
+        var state = new OverlayState(
+            OverlayPhase.Running,
+            OverlaySource.Live,
+            new OverlayStage("SS2 Metsalaane", splitsTotal: 8, splitsDone: 3),
+            new[]
+            {
+                OverlayRow.Rival(1, "Rival12", stageGapMs: 412, overallGapMs: 2569),
+                OverlayRow.Driver(2, "Driver", stageTimeMs: 171204),
+                OverlayRow.Rival(3, "Rival23", stageGapMs: -1033, overallGapMs: -2521),
+            },
+            new OverlayPositionLine(2, goingIn: 2),
+            splitSeq: 3,
+            OverlayAppearance.Default);
+
+        Assert.True(JToken.DeepEquals(JObject.Parse(SpecExample), JObject.Parse(state.ToJson())), state.ToJson());
+    }
+
+    [Fact]
+    public void Blank_gaps_and_a_missing_time_are_written_as_null()
+    {
+        var state = new OverlayState(
+            OverlayPhase.BeforeFirstSplit,
+            OverlaySource.Live,
+            new OverlayStage("SS1 Kaali", splitsTotal: 4, splitsDone: 0),
+            new[]
+            {
+                OverlayRow.Driver(1, "Driver", stageTimeMs: null),
+                OverlayRow.Rival(2, "Rival12", stageGapMs: null, overallGapMs: -1200),
+            },
+            new OverlayPositionLine(1, goingIn: null),
+            splitSeq: 0,
+            OverlayAppearance.Default);
+
+        var json = JObject.Parse(state.ToJson());
+
+        Assert.True(JToken.DeepEquals(
+            JObject.Parse("""{ "position": 1, "name": "Driver", "isDriver": true, "stageTimeMs": null }"""),
+            json["rows"]![0]));
+        Assert.True(JToken.DeepEquals(
+            JObject.Parse("""{ "position": 2, "name": "Rival12", "isDriver": false, "stageGapMs": null, "overallGapMs": -1200 }"""),
+            json["rows"]![1]));
+        Assert.True(JToken.DeepEquals(JObject.Parse("""{ "position": 1, "goingIn": null }"""), json["positionLine"]));
+        Assert.Equal("before-first-split", (string?)json["phase"]);
+    }
+
+    [Fact]
+    public void A_hidden_state_carries_only_its_phase_and_source()
+    {
+        var json = JObject.Parse(OverlayState.Hidden(OverlaySource.Test).ToJson());
+
+        Assert.True(JToken.DeepEquals(
+            JObject.Parse("""{ "version": 1, "phase": "hidden", "source": "test", "splitSeq": 0 }"""),
+            json), json.ToString());
+    }
+
+    [Theory]
+    [InlineData(OverlayCorner.TopLeft, "top-left")]
+    [InlineData(OverlayCorner.TopRight, "top-right")]
+    [InlineData(OverlayCorner.BottomLeft, "bottom-left")]
+    [InlineData(OverlayCorner.BottomRight, "bottom-right")]
+    public void Corners_are_written_as_the_page_reads_them(OverlayCorner corner, string expected)
+    {
+        var appearance = new OverlayAppearance(corner, 10, 20, 1.5, "#00ff00", "#ff0000", "#ffff00", 0.5);
+        var state = new OverlayState(OverlayPhase.Running, OverlaySource.Live, new OverlayStage("SS1", 4, 1),
+            Array.Empty<OverlayRow>(), null, 1, appearance);
+
+        Assert.Equal(expected, (string?)JObject.Parse(state.ToJson())["appearance"]!["corner"]);
+    }
+}

@@ -1,0 +1,302 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using WrcRivalOverlay.Core.Gaps;
+using WrcRivalOverlay.Core.Overlay;
+using WrcRivalOverlay.Core.RaceNet;
+using WrcRivalOverlay.Core.Rivals;
+using WrcRivalOverlay.Core.Stages;
+using WrcRivalOverlay.Core.Telemetry;
+
+namespace WrcRivalOverlay.Core.Tower
+{
+    /// <summary>
+    /// A club rally stage: identifies the stage, places the Driver in the overall standings going in, picks the rivals
+    /// and fetches their splits, then the standings after the stage for the position line. After the finish it checks
+    /// the Driver's own result and fetches what the next stage will need.
+    /// </summary>
+    internal sealed class ClubRallyMode : RunMode
+    {
+        private readonly StageStarted _started;
+        private readonly RaceNetClient _client;
+        private readonly StageIdentifier _identifier;
+        private readonly Func<TowerSettings> _settings;
+        private readonly Func<string> _accountName;
+        private readonly LastFinish _lastFinish;
+        private StageMatch? _match;
+
+        /// <param name="lastFinish">The Driver's result on the last stage the tower saw finished. Read and written under the lock.</param>
+        public ClubRallyMode(StageRun run, StageStarted started, RaceNetClient client, StageIdentifier identifier, Func<TowerSettings> settings,
+            Func<string> accountName, LastFinish lastFinish)
+            : base(run)
+        {
+            _started = started;
+            _client = client;
+            _identifier = identifier;
+            _settings = settings;
+            _accountName = accountName;
+            _lastFinish = lastFinish;
+        }
+
+        public override OverlayMode Mode => OverlayMode.Club;
+
+        public override async Task LoadAsync()
+        {
+            var run = Run;
+            var identification = await _identifier.IdentifyAsync(_started.RouteId, _started.VehicleClassId, _settings().PinnedClubId, run.Token, run.RetryUntil)
+                .ConfigureAwait(false);
+            StageMatch match;
+            lock (run.Lock)
+            {
+                if (!run.IsCurrent)
+                    return;
+                if (!identification.IsMatch)
+                {
+                    run.SetStatus(new TowerStatus(StatusFor(identification.Reason), error: identification.Error));
+                    return;
+                }
+                match = _match = identification.Match!;
+                run.Label = match.Label;
+                if (run.FinishMs != null)
+                    _identifier.RecordFinished(match.Stage.LeaderboardId!);
+                run.SetStatus(new TowerStatus(TowerStatusKind.Matched, match, error: identification.Error));
+            }
+            var leaderboardId = match.Stage.LeaderboardId!;
+
+            Board? goingIn = null;
+            if (match.PreviousStage != null)
+            {
+                goingIn = await BoardAsync(match, match.PreviousStage.LeaderboardId, cumulative: true).ConfigureAwait(false);
+                if (goingIn == null)
+                    return;
+            }
+            var results = await BoardAsync(match, leaderboardId, cumulative: false).ConfigureAwait(false);
+            if (results == null)
+                return;
+
+            IReadOnlyList<Rival> rivals;
+            lock (run.Lock)
+            {
+                if (!run.IsCurrent)
+                    return;
+                var field = Field.FirstStage();
+                if (goingIn != null)
+                {
+                    goingIn = WithDriverListed(goingIn, match.PreviousStage!.LeaderboardId);
+                    var driver = goingIn.Entries.FirstOrDefault(e => e.IsPlayerEntry);
+                    run.DriverId = driver?.WrcPlayerId;
+                    run.DriverName = driver?.DisplayName;
+                    field = Field.AfterStage(goingIn, driver?.WrcPlayerId);
+                }
+                run.Field = field;
+                run.DriverName ??= _lastFinish.Value?.DisplayName;
+
+                var perSide = _settings().ClampedRivalsPerSide;
+                rivals = goingIn == null
+                    ? RivalSelection.PickOnFirstStage(results, run.DriverId, new HeldSplits(), perSide)
+                    : RivalSelection.PickAfterPreviousStage(field, results, new HeldSplits(), perSide);
+                if (rivals.Count == 0)
+                {
+                    run.SetStatus(new TowerStatus(TowerStatusKind.NoFinishersYet, match));
+                    return;
+                }
+                run.SetStatus(new TowerStatus(TowerStatusKind.Matched, match, rivals.Select(r => r.DisplayName).ToList(), run.Status.Error));
+                run.RivalsPicked(rivals, Held(leaderboardId, rivals));
+            }
+
+            foreach (var rival in rivals.Where(r => run.Held!.Get(r.WrcPlayerId) == null))
+            {
+                var splits = await _client.GetSplitsAsync(leaderboardId, rival.WrcPlayerId, run.Token, run.RetryUntil).ConfigureAwait(false);
+                lock (run.Lock)
+                {
+                    if (!run.IsCurrent)
+                        return;
+                    if (!splits.IsSuccess)
+                        run.SetStatus(Failed(splits.Failure, splits.Error, match, run.RivalNames));
+                    else
+                        run.SplitsArrived(rival.WrcPlayerId, splits.Value);
+                }
+            }
+
+            // The overall standings after this stage, for the position line from the first split on.
+            var standings = await BoardAsync(match, leaderboardId, cumulative: true).ConfigureAwait(false);
+            lock (run.Lock)
+            {
+                if (!run.IsCurrent || standings == null)
+                    return;
+                run.Field = run.Field!.WithStageStandings(standings);
+                run.Publish();
+            }
+        }
+
+        public override void Finished()
+        {
+            if (_match != null)
+                _identifier.RecordFinished(_match.Stage.LeaderboardId!);
+            RememberFinish();
+        }
+
+        /// <summary>
+        /// Checks the Driver's own result on RaceNet while the tower still shows, then fetches the standings and rival
+        /// splits for the next stage so they are held when it starts.
+        /// </summary>
+        public override async Task AfterFinishAsync()
+        {
+            var run = Run;
+            // The loading may still be under way. It needs to have found the stage and the rivals first.
+            await Task.WhenAll(run.Work.Take(1)).ConfigureAwait(false);
+            StageMatch? match;
+            lock (run.Lock)
+                match = _match;
+            if (match == null)
+                return;
+
+            var results = await _client.GetBoardAsync(match.ClubId, match.Stage.LeaderboardId!, cumulative: false, run.Token, run.RetryUntil).ConfigureAwait(false);
+            lock (run.Lock)
+            {
+                if (!run.IsCurrent)
+                    return;
+                var own = results.IsSuccess ? results.Value!.Entries.FirstOrDefault(e => e.IsPlayerEntry) : null;
+                if (own != null)
+                {
+                    run.DriverId ??= own.WrcPlayerId;
+                    run.DriverName ??= own.DisplayName;
+                    run.RecordedFinish(own.TimeMs);
+                    RememberFinish();
+                    run.Publish();
+                }
+            }
+
+            await PrefetchNextAsync(match).ConfigureAwait(false);
+        }
+
+        public override TowerStatus Retired() => new TowerStatus(TowerStatusKind.Retired, _match, Run.RivalNames);
+
+        private async Task PrefetchNextAsync(StageMatch match)
+        {
+            var run = Run;
+            var next = match.StageIndex + 1 < match.Rally.Stages.Count ? match.Rally.Stages[match.StageIndex + 1] : null;
+            if (next?.LeaderboardId == null)
+                return;
+
+            var standings = await _client.GetBoardAsync(match.ClubId, match.Stage.LeaderboardId!, cumulative: true, run.Token, run.RetryUntil).ConfigureAwait(false);
+            var results = await _client.GetBoardAsync(match.ClubId, next.LeaderboardId, cumulative: false, run.Token, run.RetryUntil).ConfigureAwait(false);
+            if (!standings.IsSuccess || !results.IsSuccess)
+                return;
+
+            IReadOnlyList<Rival> rivals;
+            lock (run.Lock)
+            {
+                if (!run.IsCurrent)
+                    return;
+                var goingIn = WithDriverListed(standings.Value!, match.Stage.LeaderboardId);
+                rivals = RivalSelection.PickAfterPreviousStage(goingIn, results.Value!,
+                    goingIn.Entries.FirstOrDefault(e => e.IsPlayerEntry)?.WrcPlayerId, new HeldSplits(), _settings().ClampedRivalsPerSide);
+            }
+
+            // The client keeps what it fetches, so the next stage's pick finds them held.
+            foreach (var rival in rivals)
+                await _client.GetSplitsAsync(next.LeaderboardId, rival.WrcPlayerId, run.Token, run.RetryUntil).ConfigureAwait(false);
+        }
+
+        /// <summary>The splits the client already holds for the rivals, so the comparison can start before any fetch.</summary>
+        private HeldSplits Held(string leaderboardId, IEnumerable<Rival> rivals)
+        {
+            var held = new HeldSplits();
+            foreach (var rival in rivals)
+            {
+                var known = _client.SplitsHeld(leaderboardId, rival.WrcPlayerId);
+                if (known != null)
+                    held.Add(rival.WrcPlayerId, known);
+            }
+            return held;
+        }
+
+        private async Task<Board?> BoardAsync(StageMatch match, string? leaderboardId, bool cumulative)
+        {
+            var run = Run;
+            if (leaderboardId == null)
+                return null;
+            var board = await _client.GetBoardAsync(match.ClubId, leaderboardId, cumulative, run.Token, run.RetryUntil).ConfigureAwait(false);
+            if (board.IsSuccess)
+                return board.Value;
+            lock (run.Lock)
+            {
+                if (run.IsCurrent)
+                    run.SetStatus(Failed(board.Failure, board.Error, match, run.RivalNames));
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// RaceNet can take a while to list a result. When the standings lack the Driver but this tower saw the Driver
+        /// finish that stage, the Driver is added to them at the rally total the tower worked out.
+        /// </summary>
+        private Board WithDriverListed(Board standings, string? leaderboardId)
+        {
+            var finished = _lastFinish.Value;
+            if (standings.Entries.Any(e => e.IsPlayerEntry) || finished == null || finished.LeaderboardId != leaderboardId)
+                return standings;
+            var driver = new BoardEntry(finished.DisplayName ?? _accountName(), finished.DriverId ?? "", leaderboardId, 0,
+                finished.StageTimeMs, finished.TotalMs, 0, isPlayerEntry: true);
+            // A tie goes the Driver's way, as everywhere in the field.
+            var entries = standings.Entries.Where(e => e.TimeAccumulatedMs < finished.TotalMs)
+                .Concat(new[] { driver })
+                .Concat(standings.Entries.Where(e => e.TimeAccumulatedMs >= finished.TotalMs))
+                .ToList();
+            return new Board(entries, true);
+        }
+
+        private void RememberFinish()
+        {
+            var run = Run;
+            if (_match == null || run.FinishMs == null)
+                return;
+            _lastFinish.Value = new FinishedStage(_match.Stage.LeaderboardId!, run.DriverId, run.DriverName,
+                run.FinishMs.Value, (run.Field?.DriverGoingInMs ?? 0) + run.FinishMs.Value);
+        }
+
+        private static TowerStatus Failed(RaceNetFailure failure, string? error, StageMatch match, IReadOnlyList<string> rivals) =>
+            new TowerStatus(failure == RaceNetFailure.SignIn ? TowerStatusKind.SignInNeeded : TowerStatusKind.RaceNetError, match, rivals, error);
+
+        private static TowerStatusKind StatusFor(NoMatchReason reason)
+        {
+            switch (reason)
+            {
+                case NoMatchReason.SignInNeeded: return TowerStatusKind.SignInNeeded;
+                case NoMatchReason.Ambiguous: return TowerStatusKind.Ambiguous;
+                case NoMatchReason.RaceNetError: return TowerStatusKind.RaceNetError;
+                default: return TowerStatusKind.NoOpenStageOnRoute;
+            }
+        }
+
+        /// <summary>The Driver's result on the last club rally stage the tower saw finished, kept across runs.</summary>
+        internal sealed class LastFinish
+        {
+            public FinishedStage? Value { get; set; }
+        }
+
+        internal sealed class FinishedStage
+        {
+            public FinishedStage(string leaderboardId, string? driverId, string? displayName, long stageTimeMs, long totalMs)
+            {
+                LeaderboardId = leaderboardId;
+                DriverId = driverId;
+                DisplayName = displayName;
+                StageTimeMs = stageTimeMs;
+                TotalMs = totalMs;
+            }
+
+            public string LeaderboardId { get; }
+
+            public string? DriverId { get; }
+
+            public string? DisplayName { get; }
+
+            public long StageTimeMs { get; }
+
+            public long TotalMs { get; }
+        }
+    }
+}

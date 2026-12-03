@@ -1,0 +1,32 @@
+using System.IO;
+
+namespace WrcRivalOverlay.Plugin.Logic
+{
+    /// <summary>
+    /// Where the plugin keeps its state: one folder under the Windows user's local application data, never the SimHub
+    /// folder and never the repo.
+    /// </summary>
+    public sealed class PluginPaths
+    {
+        /// <param name="localAppData">%LOCALAPPDATA% in the plugin, a temporary folder in tests.</param>
+        public PluginPaths(string localAppData)
+        {
+            DataFolder = Path.Combine(localAppData, "WrcRivalOverlay");
+        }
+
+        /// <summary>%LOCALAPPDATA%\WrcRivalOverlay.</summary>
+        public string DataFolder { get; }
+
+        /// <summary>Splits kept until the rally closes.</summary>
+        public string SplitsFolder => Path.Combine(DataFolder, "splits");
+
+        /// <summary>The encrypted refresh token.</summary>
+        public string SignInFile => Path.Combine(DataFolder, "signin.dat");
+
+        /// <summary>The sign-in window's own browser profile, cookies included.</summary>
+        public string BrowserProfileFolder => Path.Combine(DataFolder, "browser");
+
+        /// <summary>The appearance preview's browser profile, kept apart from the sign-in window's.</summary>
+        public string PreviewProfileFolder => Path.Combine(DataFolder, "preview");
+    }
+}

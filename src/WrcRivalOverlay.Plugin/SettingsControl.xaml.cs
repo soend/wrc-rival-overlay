@@ -1,0 +1,396 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using WrcRivalOverlay.Core.Overlay;
+using WrcRivalOverlay.Plugin.Logic;
+
+namespace WrcRivalOverlay.Plugin
+{
+    /// <summary>
+    /// The plugin's screen in SimHub. It shows the host's settings and lines and hands every change straight to the
+    /// host, which applies and saves it. Only Windows runs this, so it holds no logic worth testing.
+    /// </summary>
+    public partial class SettingsControl : UserControl
+    {
+        private static readonly (OverlayCorner Corner, string Name)[] Corners =
+        {
+            (OverlayCorner.TopRight, "Top right"),
+            (OverlayCorner.TopLeft, "Top left"),
+            (OverlayCorner.BottomRight, "Bottom right"),
+            (OverlayCorner.BottomLeft, "Bottom left"),
+        };
+
+        private readonly OverlayHost _host;
+        private readonly Action _openPreview;
+        private List<ClubChoice> _clubs = new List<ClubChoice>();
+        private bool _showing;
+
+        // WPF raises ValueChanged while InitializeComponent is still building the screen, for example when the Size
+        // slider's Minimum lifts its value from 0 to 50. The handlers ignore everything until the constructor is done.
+        private readonly bool _ready;
+
+        public SettingsControl()
+        {
+            InitializeComponent();
+            _host = null!;
+            _openPreview = () => { };
+        }
+
+        public SettingsControl(OverlayHost host, string version, string toggleActionName, Action openPreview) : this()
+        {
+            _host = host;
+            _openPreview = openPreview;
+            Version.Text = "Installed version " + version + ".";
+            ToggleBinding.ActionName = toggleActionName;
+            RivalsPerSide.ItemsSource = new[] { 1, 2, 3 };
+            TimeTrialSurface.ItemsSource = Surfaces;
+            TimeTrialBoard.ItemsSource = Boards;
+            Corner.ItemsSource = Corners.Select(c => c.Name).ToList();
+            foreach (var box in new[] { OffsetX, OffsetY, AheadColor, BehindColor, HighlightColor, Port })
+            {
+                box.LostKeyboardFocus += (s, e) => Commit((TextBox)s);
+                box.KeyDown += (s, e) =>
+                {
+                    if (e.Key == Key.Enter)
+                        Commit((TextBox)s);
+                };
+            }
+            Loaded += (s, e) => Attach();
+            _ready = true;
+            Unloaded += (s, e) => Detach();
+        }
+
+        private void Attach()
+        {
+            _host.StatusLineChanged += OnStatusLine;
+            _host.SignInLineChanged += OnSignInLine;
+            _host.SettingsChanged += OnSettings;
+            _host.TestTowerChanged += OnTestTower;
+            ShowStatus(_host.StatusLine);
+            ShowSignIn(_host.SignInLine);
+            Show(_host.Settings);
+        }
+
+        private void Detach()
+        {
+            _host.StatusLineChanged -= OnStatusLine;
+            _host.SignInLineChanged -= OnSignInLine;
+            _host.SettingsChanged -= OnSettings;
+            _host.TestTowerChanged -= OnTestTower;
+        }
+
+        // Host events come from any thread.
+        private void OnStatusLine(string line) => Dispatcher.BeginInvoke(new Action(() => ShowStatus(line)));
+
+        private static readonly Color Good = Color.FromRgb(0x3d, 0xdc, 0x84);
+        private static readonly Color Warning = Color.FromRgb(0xff, 0xb3, 0x00);
+        private static readonly Color Neutral = Color.FromRgb(0x80, 0x80, 0x80);
+
+        private void ShowStatus(string line)
+        {
+            StatusLine.Text = line;
+            Tint(StatusBanner, _host.StatusTone switch
+            {
+                StatusTone.Live => Good,
+                StatusTone.Problem => Warning,
+                _ => Neutral,
+            });
+        }
+
+        private static void Tint(Border banner, Color color)
+        {
+            banner.BorderBrush = new SolidColorBrush(color);
+            banner.Background = new SolidColorBrush(Color.FromArgb(0x26, color.R, color.G, color.B));
+        }
+
+        private void OnSignInLine(string line) => Dispatcher.BeginInvoke(new Action(() => ShowSignIn(line)));
+
+        /// <summary>The sign-in line, and the buttons that make sense for where the sign-in stands.</summary>
+        private void ShowSignIn(string line)
+        {
+            var session = _host.SignIn;
+            var phase = session.Phase;
+            SignInLine.Text = phase == SignInPhase.SignedIn ? "\u2714  " + line : line;
+            Tint(SignInBanner, phase switch
+            {
+                SignInPhase.SignedIn => Good,
+                SignInPhase.Retrying or SignInPhase.NeedsSignIn => Warning,
+                _ => Neutral,
+            });
+
+            // Only the button that fits shows: Sign out while signed in, Sign in to RaceNet while signed out.
+            SignInButton.Visibility = phase == SignInPhase.SignedIn ? Visibility.Collapsed : Visibility.Visible;
+            SignOutButton.Visibility = phase == SignInPhase.SignedOut ? Visibility.Collapsed : Visibility.Visible;
+            SignOutButton.Margin = SignInButton.Visibility == Visibility.Visible ? new Thickness(8, 0, 0, 0) : new Thickness(0);
+            SignInButton.IsEnabled = session.CanSignIn;
+            SignOutButton.IsEnabled = session.CanSignOut;
+        }
+
+        private void OnSettings(PluginSettings settings) => Dispatcher.BeginInvoke(new Action(() => Show(settings)));
+
+        private void OnTestTower(bool on) => Dispatcher.BeginInvoke(new Action(() => ShowTestTower.IsChecked = on));
+
+        /// <summary>Puts the settings on screen without treating that as the Driver changing them.</summary>
+        private void Show(PluginSettings s)
+        {
+            _showing = true;
+            try
+            {
+                TowerOn.IsChecked = s.TowerOn;
+                RivalsPerSide.SelectedItem = s.RivalsPerSide;
+                ShowClubs(s);
+                TimeTrialOn.IsChecked = s.TimeTrialOn;
+                TimeTrialSurface.SelectedIndex = s.TimeTrialWet ? 1 : 0;
+                TimeTrialBoard.SelectedIndex = s.TimeTrialBoard == Core.Tower.TimeTrialBoard.Everyone ? 1 : 0;
+                ResultHold.Value = s.ResultHoldSeconds;
+                ResultHoldText.Text = s.ResultHoldSeconds + " s";
+                ShowTestTower.IsChecked = _host.ShowTestTower;
+                Corner.SelectedIndex = Array.FindIndex(Corners, c => c.Corner == s.Corner);
+                OffsetX.Text = s.OffsetX.ToString(CultureInfo.InvariantCulture);
+                OffsetY.Text = s.OffsetY.ToString(CultureInfo.InvariantCulture);
+                Size.Value = s.SizePercent;
+                SizeText.Text = s.SizePercent + "%";
+                ShowColor(AheadColor, AheadSwatch, s.AheadColor);
+                ShowColor(BehindColor, BehindSwatch, s.BehindColor);
+                ShowColor(HighlightColor, HighlightSwatch, s.HighlightColor);
+                PanelOpacity.Value = s.PanelOpacityPercent;
+                PanelOpacityText.Text = s.PanelOpacityPercent + "%";
+                Port.Text = s.Port.ToString(CultureInfo.InvariantCulture);
+                Address.Text = _host.BrowserSourceAddress;
+            }
+            finally
+            {
+                _showing = false;
+            }
+        }
+
+        private static void ShowColor(TextBox box, Border swatch, string color)
+        {
+            box.Text = color;
+            swatch.Background = (Brush)new BrushConverter().ConvertFromInvariantString(color)!;
+        }
+
+        private void ShowClubs(PluginSettings s)
+        {
+            var choices = new List<ClubChoice> { new ClubChoice(null, "None, search all my clubs") };
+            choices.AddRange(_clubs);
+            if (s.PinnedClubId != null && choices.All(c => c.Id != s.PinnedClubId))
+                choices.Add(new ClubChoice(s.PinnedClubId, s.PinnedClubName ?? "Club " + s.PinnedClubId));
+            PinnedClub.ItemsSource = choices;
+            PinnedClub.SelectedItem = choices.First(c => c.Id == s.PinnedClubId);
+        }
+
+        private void Change(Action<PluginSettings> change)
+        {
+            if (!_showing)
+                _host.ChangeSettings(change);
+        }
+
+        /// <summary>A text box takes effect on Enter or when it loses focus. A value that does not read goes back to the current one.</summary>
+        private void Commit(TextBox box)
+        {
+            if (_showing)
+                return;
+            var text = box.Text.Trim();
+            var isNumber = int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number);
+            if (box == OffsetX && isNumber)
+                Change(s => s.OffsetX = number);
+            else if (box == OffsetY && isNumber)
+                Change(s => s.OffsetY = number);
+            else if (box == Port && isNumber)
+                Change(s => s.Port = number);
+            else if (box == AheadColor && PluginSettings.IsColor(text))
+                Change(s => s.AheadColor = text);
+            else if (box == BehindColor && PluginSettings.IsColor(text))
+                Change(s => s.BehindColor = text);
+            else if (box == HighlightColor && PluginSettings.IsColor(text))
+                Change(s => s.HighlightColor = text);
+            // Shows the value as the host clamped it, or the old one if this one did not read.
+            Show(_host.Settings);
+        }
+
+        private void TowerOn_Click(object sender, RoutedEventArgs e) => Change(s => s.TowerOn = TowerOn.IsChecked == true);
+
+        private void RivalsPerSide_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (!_ready)
+                return;
+            if (RivalsPerSide.SelectedItem is int count)
+                Change(s => s.RivalsPerSide = count);
+        }
+
+        private static readonly string[] Surfaces = { "Dry", "Wet" };
+
+        private void TimeTrialOn_Click(object sender, RoutedEventArgs e) => Change(s => s.TimeTrialOn = TimeTrialOn.IsChecked == true);
+
+        private void TimeTrialSurface_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (!_ready || TimeTrialSurface.SelectedIndex < 0)
+                return;
+            var wet = TimeTrialSurface.SelectedIndex == 1;
+            Change(s => s.TimeTrialWet = wet);
+        }
+
+        private static readonly string[] Boards = { "Friends", "All players" };
+
+        private void TimeTrialBoard_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (!_ready || TimeTrialBoard.SelectedIndex < 0)
+                return;
+            var board = TimeTrialBoard.SelectedIndex == 1 ? Core.Tower.TimeTrialBoard.Everyone : Core.Tower.TimeTrialBoard.Friends;
+            Change(s => s.TimeTrialBoard = board);
+        }
+
+        private void PinnedClub_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (!_ready)
+                return;
+            if (PinnedClub.SelectedItem is ClubChoice club)
+                Change(s =>
+                {
+                    s.PinnedClubId = club.Id;
+                    s.PinnedClubName = club.Id == null ? null : club.Name;
+                });
+        }
+
+        private async void LoadClubs_Click(object sender, RoutedEventArgs e)
+        {
+            LoadClubs.IsEnabled = false;
+            ClubsLine.Text = "Asking RaceNet for your clubs.";
+            try
+            {
+                var result = await _host.LoadClubsAsync();
+                if (result.IsSuccess && result.Value != null)
+                {
+                    _clubs = result.Value.Select(c => new ClubChoice(c.ClubId, c.IsActiveNow ? c.ClubName : c.ClubName + ", no championship running")).ToList();
+                    ClubsLine.Text = _clubs.Count == 0 ? "RaceNet lists no active clubs for this account." : "";
+                }
+                else
+                {
+                    ClubsLine.Text = "Could not load the clubs: " + (result.Error ?? "no details") + ".";
+                }
+                Show(_host.Settings);
+            }
+            catch (Exception ex)
+            {
+                ClubsLine.Text = "Could not load the clubs: " + ex.Message;
+            }
+            finally
+            {
+                LoadClubs.IsEnabled = true;
+            }
+        }
+
+        private void ResultHold_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            if (!_ready)
+                return;
+            var seconds = (int)Math.Round(e.NewValue);
+            ResultHoldText.Text = seconds + " s";
+            Change(s => s.ResultHoldSeconds = seconds);
+        }
+
+        /// <summary>Opens a link in the Driver's own browser.</summary>
+        private void Link_RequestNavigate(object sender, System.Windows.Navigation.RequestNavigateEventArgs e)
+        {
+            e.Handled = true;
+            try
+            {
+                using (System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true }))
+                {
+                }
+            }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is InvalidOperationException)
+            {
+                // No browser is set up to open it. The link's tooltip shows the address to type in by hand.
+            }
+        }
+
+        private void Preview_Click(object sender, RoutedEventArgs e) => _openPreview();
+
+        private void ShowTestTower_Click(object sender, RoutedEventArgs e) => _host.ShowTestTower = ShowTestTower.IsChecked == true;
+
+        private void Corner_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (!_ready)
+                return;
+            if (Corner.SelectedIndex >= 0)
+            {
+                var corner = Corners[Corner.SelectedIndex].Corner;
+                Change(s => s.Corner = corner);
+            }
+        }
+
+        private void Size_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            if (!_ready)
+                return;
+            var percent = (int)Math.Round(e.NewValue);
+            SizeText.Text = percent + "%";
+            Change(s => s.SizePercent = percent);
+        }
+
+        private void PanelOpacity_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            if (!_ready)
+                return;
+            var percent = (int)Math.Round(e.NewValue);
+            PanelOpacityText.Text = percent + "%";
+            Change(s => s.PanelOpacityPercent = percent);
+        }
+
+        private void ResetAppearance_Click(object sender, RoutedEventArgs e) => _host.ResetAppearance();
+
+        private void CopyAddress_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                Clipboard.SetText(_host.BrowserSourceAddress);
+            }
+            catch (Exception)
+            {
+                // Another program can hold the clipboard. The address is in the box to copy by hand.
+            }
+        }
+
+        private async void SignIn_Click(object sender, RoutedEventArgs e) => await RunSignIn(() => _host.SignInWithWindowAsync());
+
+        private async void SignOut_Click(object sender, RoutedEventArgs e) => await RunSignIn(() => _host.SignOutAsync());
+
+        /// <summary>Runs a sign-in button's work with the buttons off, and shows the line it ends with.</summary>
+        private async System.Threading.Tasks.Task RunSignIn(Func<System.Threading.Tasks.Task<string>> work)
+        {
+            SignInButton.IsEnabled = SignOutButton.IsEnabled = false;
+            string line;
+            try
+            {
+                line = await work();
+            }
+            catch (Exception ex)
+            {
+                line = "Sign-in failed: " + ex.GetType().Name + ".";
+            }
+            ShowSignIn(line);
+        }
+
+        private sealed class ClubChoice
+        {
+            public ClubChoice(string? id, string name)
+            {
+                Id = id;
+                Name = name;
+            }
+
+            public string? Id { get; }
+
+            public string Name { get; }
+
+            public override string ToString() => Name;
+        }
+    }
+}

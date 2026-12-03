@@ -1,0 +1,571 @@
+{
+ "next": "next-cursor",
+ "previous": "previous-cursor",
+ "totalEntrantCount": 2369,
+ "isPlayerInLeaderboard": true,
+ "percentile": 5,
+ "entries": [
+  {
+   "platform": 128,
+   "ssid": "1000000000017",
+   "displayName": "Player17",
+   "rank": 17,
+   "leaderboardId": "TIME_TRIAL_R98_VC21_DRY",
+   "wrcPlayerId": "player17",
+   "time": "00:03:56.9780000",
+   "differenceToFirst": "00:00:06.8810000",
+   "nationalityID": 16,
+   "assistFlags": [
+    0
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:03:56.9780000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 107,
+   "vehicle": "ŠKODA Fabia RS Rally2",
+   "vehicleClassID": 21,
+   "vehicleClass": "WRC2",
+   "splits": [
+    "00:01:15.0890000",
+    "00:00:46.9520000",
+    "00:01:03.0880000",
+    "00:00:51.8490000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 128,
+   "ssid": "1000000000018",
+   "displayName": "Player18",
+   "rank": 18,
+   "leaderboardId": "TIME_TRIAL_R98_VC21_DRY",
+   "wrcPlayerId": "player18",
+   "time": "00:03:58.0010000",
+   "differenceToFirst": "00:00:07.9040000",
+   "nationalityID": 11,
+   "assistFlags": [
+    0
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:03:58.0010000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 120,
+   "vehicle": "Toyota GR Yaris Rally2",
+   "vehicleClassID": 21,
+   "vehicleClass": "WRC2",
+   "splits": [
+    "00:01:14.9290000",
+    "00:00:47.4600000",
+    "00:01:04.1640000",
+    "00:00:51.4480000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 128,
+   "ssid": "1000000000019",
+   "displayName": "Player19",
+   "rank": 19,
+   "leaderboardId": null,
+   "wrcPlayerId": null,
+   "time": "00:03:58.2390000",
+   "differenceToFirst": "00:00:08.1420000",
+   "nationalityID": 28,
+   "assistFlags": [
+    0
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:03:58.2390000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 107,
+   "vehicle": "ŠKODA Fabia RS Rally2",
+   "vehicleClassID": 21,
+   "vehicleClass": "WRC2",
+   "splits": [
+    "00:01:15.8840000",
+    "00:00:47.2350000",
+    "00:01:03.4650000",
+    "00:00:51.6550000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 128,
+   "ssid": "1000000000020",
+   "displayName": "Player20",
+   "rank": 20,
+   "leaderboardId": "TIME_TRIAL_R98_VC21_DRY",
+   "wrcPlayerId": "player20",
+   "time": "00:03:58.6560000",
+   "differenceToFirst": "00:00:08.5590000",
+   "nationalityID": 15,
+   "assistFlags": [
+    0
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:03:58.6560000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 107,
+   "vehicle": "ŠKODA Fabia RS Rally2",
+   "vehicleClassID": 21,
+   "vehicleClass": "WRC2",
+   "splits": [
+    "00:01:15.4880000",
+    "00:00:47.1440000",
+    "00:01:03.5880000",
+    "00:00:52.4360000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 128,
+   "ssid": "1000000000021",
+   "displayName": "Player21",
+   "rank": 21,
+   "leaderboardId": "TIME_TRIAL_R98_VC21_DRY",
+   "wrcPlayerId": "player21",
+   "time": "00:03:58.7520000",
+   "differenceToFirst": "00:00:08.6550000",
+   "nationalityID": 28,
+   "assistFlags": [
+    0
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:03:58.7520000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 107,
+   "vehicle": "ŠKODA Fabia RS Rally2",
+   "vehicleClassID": 21,
+   "vehicleClass": "WRC2",
+   "splits": [
+    "00:01:15.8460000",
+    "00:00:47.2300000",
+    "00:01:03.8630000",
+    "00:00:51.8130000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 128,
+   "ssid": "1000000000022",
+   "displayName": "Player22",
+   "rank": 22,
+   "leaderboardId": "TIME_TRIAL_R98_VC21_DRY",
+   "wrcPlayerId": "player22",
+   "time": "00:03:58.7590000",
+   "differenceToFirst": "00:00:08.6620000",
+   "nationalityID": 2,
+   "assistFlags": [
+    0,
+    4
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:03:58.7590000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 120,
+   "vehicle": "Toyota GR Yaris Rally2",
+   "vehicleClassID": 21,
+   "vehicleClass": "WRC2",
+   "splits": [
+    "00:01:16.4630000",
+    "00:00:47.8100000",
+    "00:01:03.1310000",
+    "00:00:51.3550000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 2,
+   "ssid": "1000000000023",
+   "displayName": "Player23",
+   "rank": 23,
+   "leaderboardId": "TIME_TRIAL_R98_VC21_DRY",
+   "wrcPlayerId": "player23",
+   "time": "00:03:59.4180000",
+   "differenceToFirst": "00:00:09.3210000",
+   "nationalityID": 9,
+   "assistFlags": [
+    0
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:03:59.4180000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 107,
+   "vehicle": "ŠKODA Fabia RS Rally2",
+   "vehicleClassID": 21,
+   "vehicleClass": "WRC2",
+   "splits": [
+    "00:01:16.1940000",
+    "00:00:48.3610000",
+    "00:01:03.7420000",
+    "00:00:51.1210000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 128,
+   "ssid": "1000000000024",
+   "displayName": "Player24",
+   "rank": 24,
+   "leaderboardId": null,
+   "wrcPlayerId": null,
+   "time": "00:03:59.5290000",
+   "differenceToFirst": "00:00:09.4320000",
+   "nationalityID": 51,
+   "assistFlags": [
+    0
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:03:59.5290000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 107,
+   "vehicle": "ŠKODA Fabia RS Rally2",
+   "vehicleClassID": 21,
+   "vehicleClass": "WRC2",
+   "splits": [
+    "00:01:15.5780000",
+    "00:00:47.7740000",
+    "00:01:03.0030000",
+    "00:00:53.1740000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 128,
+   "ssid": "1000000000025",
+   "displayName": "Player25",
+   "rank": 25,
+   "leaderboardId": "TIME_TRIAL_R98_VC21_DRY",
+   "wrcPlayerId": "player25",
+   "time": "00:03:59.6710000",
+   "differenceToFirst": "00:00:09.5740000",
+   "nationalityID": 1,
+   "assistFlags": [
+    0
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:03:59.6710000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 107,
+   "vehicle": "ŠKODA Fabia RS Rally2",
+   "vehicleClassID": 21,
+   "vehicleClass": "WRC2",
+   "splits": [
+    "00:01:16.0430000",
+    "00:00:47.0980000",
+    "00:01:04.4550000",
+    "00:00:52.0750000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 128,
+   "ssid": "1000000000026",
+   "displayName": "Player26",
+   "rank": 26,
+   "leaderboardId": "TIME_TRIAL_R98_VC21_DRY",
+   "wrcPlayerId": "player26",
+   "time": "00:03:59.7110000",
+   "differenceToFirst": "00:00:09.6140000",
+   "nationalityID": 38,
+   "assistFlags": [
+    0
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:03:59.7110000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 4,
+   "vehicle": "Citroën C3 Rally2",
+   "vehicleClassID": 21,
+   "vehicleClass": "WRC2",
+   "splits": [
+    "00:01:15.7610000",
+    "00:00:47.7110000",
+    "00:01:04.5360000",
+    "00:00:51.7030000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 128,
+   "ssid": "1000000000000",
+   "displayName": "Driver",
+   "rank": 27,
+   "leaderboardId": "TIME_TRIAL_R98_VC21_DRY",
+   "wrcPlayerId": "driverId",
+   "time": "00:04:00.0830000",
+   "differenceToFirst": "00:00:09.9860000",
+   "nationalityID": 43,
+   "assistFlags": [
+    0,
+    4
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:04:00.0830000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 5,
+   "vehicle": "Ford Fiesta Rally2",
+   "vehicleClassID": 21,
+   "vehicleClass": "WRC2",
+   "splits": [
+    "00:01:15.8900000",
+    "00:00:48.2650000",
+    "00:01:04.0470000",
+    "00:00:51.8810000"
+   ],
+   "playerEntry": true
+  },
+  {
+   "platform": 128,
+   "ssid": "1000000000028",
+   "displayName": "Player28",
+   "rank": 28,
+   "leaderboardId": "TIME_TRIAL_R98_VC21_DRY",
+   "wrcPlayerId": "player28",
+   "time": "00:04:00.1280000",
+   "differenceToFirst": "00:00:10.0310000",
+   "nationalityID": 36,
+   "assistFlags": [
+    0
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:04:00.1280000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 107,
+   "vehicle": "ŠKODA Fabia RS Rally2",
+   "vehicleClassID": 21,
+   "vehicleClass": "WRC2",
+   "splits": [
+    "00:01:14.5860000",
+    "00:00:48.3390000",
+    "00:01:03.6560000",
+    "00:00:53.5470000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 128,
+   "ssid": "1000000000029",
+   "displayName": "Player29",
+   "rank": 29,
+   "leaderboardId": "TIME_TRIAL_R98_VC21_DRY",
+   "wrcPlayerId": "player29",
+   "time": "00:04:00.2000000",
+   "differenceToFirst": "00:00:10.1030000",
+   "nationalityID": 7,
+   "assistFlags": [
+    0
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:04:00.2000000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 107,
+   "vehicle": "ŠKODA Fabia RS Rally2",
+   "vehicleClassID": 21,
+   "vehicleClass": "WRC2",
+   "splits": [
+    "00:01:15.9430000",
+    "00:00:48.5530000",
+    "00:01:03.1390000",
+    "00:00:52.5650000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 128,
+   "ssid": "1000000000030",
+   "displayName": "Player30",
+   "rank": 30,
+   "leaderboardId": "TIME_TRIAL_R98_VC21_DRY",
+   "wrcPlayerId": "player30",
+   "time": "00:04:00.5970000",
+   "differenceToFirst": "00:00:10.5000000",
+   "nationalityID": 23,
+   "assistFlags": [
+    0
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:04:00.5970000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 120,
+   "vehicle": "Toyota GR Yaris Rally2",
+   "vehicleClassID": 21,
+   "vehicleClass": "WRC2",
+   "splits": [
+    "00:01:14.3730000",
+    "00:00:49.0940000",
+    "00:01:03.4710000",
+    "00:00:53.6590000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 128,
+   "ssid": "1000000000031",
+   "displayName": "Player31",
+   "rank": 31,
+   "leaderboardId": "TIME_TRIAL_R98_VC21_DRY",
+   "wrcPlayerId": "player31",
+   "time": "00:04:00.8230000",
+   "differenceToFirst": "00:00:10.7260000",
+   "nationalityID": 28,
+   "assistFlags": [
+    0
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:04:00.8230000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 107,
+   "vehicle": "ŠKODA Fabia RS Rally2",
+   "vehicleClassID": 21,
+   "vehicleClass": "WRC2",
+   "splits": [
+    "00:01:16.8820000",
+    "00:00:47.2920000",
+    "00:01:04.7680000",
+    "00:00:51.8810000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 1,
+   "ssid": "1000000000032",
+   "displayName": "Player32",
+   "rank": 32,
+   "leaderboardId": "TIME_TRIAL_R98_VC21_DRY",
+   "wrcPlayerId": "player32",
+   "time": "00:04:00.8450000",
+   "differenceToFirst": "00:00:10.7480000",
+   "nationalityID": 7,
+   "assistFlags": [
+    0
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:04:00.8450000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 107,
+   "vehicle": "ŠKODA Fabia RS Rally2",
+   "vehicleClassID": 21,
+   "vehicleClass": "WRC2",
+   "splits": [
+    "00:01:16.4570000",
+    "00:00:47.5360000",
+    "00:01:03.5860000",
+    "00:00:53.2660000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 128,
+   "ssid": "1000000000033",
+   "displayName": "Player33",
+   "rank": 33,
+   "leaderboardId": "TIME_TRIAL_R98_VC21_DRY",
+   "wrcPlayerId": "player33",
+   "time": "00:04:00.9430000",
+   "differenceToFirst": "00:00:10.8460000",
+   "nationalityID": 18,
+   "assistFlags": [
+    0
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:04:00.9430000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 120,
+   "vehicle": "Toyota GR Yaris Rally2",
+   "vehicleClassID": 21,
+   "vehicleClass": "WRC2",
+   "splits": [
+    "00:01:16.4730000",
+    "00:00:47.7040000",
+    "00:01:04.1920000",
+    "00:00:52.5740000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 128,
+   "ssid": "1000000000034",
+   "displayName": "Player34",
+   "rank": 34,
+   "leaderboardId": "TIME_TRIAL_R98_VC21_DRY",
+   "wrcPlayerId": "player34",
+   "time": "00:04:01.2700000",
+   "differenceToFirst": "00:00:11.1730000",
+   "nationalityID": 62,
+   "assistFlags": [
+    0
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:04:01.2700000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 107,
+   "vehicle": "ŠKODA Fabia RS Rally2",
+   "vehicleClassID": 21,
+   "vehicleClass": "WRC2",
+   "splits": [
+    "00:01:15.4200000",
+    "00:00:47.9290000",
+    "00:01:05.3030000",
+    "00:00:52.6180000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 2,
+   "ssid": "1000000000035",
+   "displayName": "Player35",
+   "rank": 35,
+   "leaderboardId": "TIME_TRIAL_R98_VC21_DRY",
+   "wrcPlayerId": "player35",
+   "time": "00:04:01.7540000",
+   "differenceToFirst": "00:00:11.6570000",
+   "nationalityID": 33,
+   "assistFlags": [
+    0
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:04:01.7540000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 8,
+   "vehicle": "ŠKODA Fabia Rally2 Evo",
+   "vehicleClassID": 21,
+   "vehicleClass": "WRC2",
+   "splits": [
+    "00:01:16.1660000",
+    "00:00:48.5990000",
+    "00:01:04.1620000",
+    "00:00:52.8270000"
+   ],
+   "playerEntry": false
+  },
+  {
+   "platform": 2,
+   "ssid": "1000000000036",
+   "displayName": "Player36",
+   "rank": 36,
+   "leaderboardId": "TIME_TRIAL_R98_VC21_DRY",
+   "wrcPlayerId": "player36",
+   "time": "00:04:01.7620000",
+   "differenceToFirst": "00:00:11.6650000",
+   "nationalityID": 51,
+   "assistFlags": [
+    0
+   ],
+   "usingCustomTuning": false,
+   "timeAccumulated": "00:04:01.7620000",
+   "timePenalty": "00:00:00",
+   "vehicleID": 107,
+   "vehicle": "ŠKODA Fabia RS Rally2",
+   "vehicleClassID": 21,
+   "vehicleClass": "WRC2",
+   "splits": [
+    "00:01:16.0710000",
+    "00:00:47.9320000",
+    "00:01:05.5900000",
+    "00:00:52.1690000"
+   ],
+   "playerEntry": false
+  }
+ ]
+}

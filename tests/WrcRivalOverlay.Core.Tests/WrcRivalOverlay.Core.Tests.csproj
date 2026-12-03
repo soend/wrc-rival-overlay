@@ -1,0 +1,32 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\WrcRivalOverlay.Core\WrcRivalOverlay.Core.csproj" />
+    <ProjectReference Include="..\..\src\WrcRivalOverlay.Web\WrcRivalOverlay.Web.csproj" />
+    <ProjectReference Include="..\..\src\WrcRivalOverlay.Replay\WrcRivalOverlay.Replay.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The plugin's code that needs neither SimHub nor WPF. The plugin targets net48, so it is compiled in here instead of referenced. -->
+    <Compile Include="..\..\src\WrcRivalOverlay.Plugin\Logic\*.cs" LinkBase="PluginLogic" />
+  </ItemGroup>
+
+</Project>

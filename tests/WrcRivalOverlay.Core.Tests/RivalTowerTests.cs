@@ -1,0 +1,298 @@
+using Newtonsoft.Json.Linq;
+using WrcRivalOverlay.Core.Overlay;
+using WrcRivalOverlay.Core.RaceNet;
+using WrcRivalOverlay.Core.Stages;
+using WrcRivalOverlay.Core.Telemetry;
+using WrcRivalOverlay.Core.Tower;
+
+namespace WrcRivalOverlay.Core.Tests;
+
+/// <summary>
+/// The tower on made-up runs of SS2 Ljosdalstjønn (route 95, 4 splits), for what the recording does not have:
+/// restarts, retirements, a pause, a penalty, late RaceNet data, other game modes and the settings.
+/// RaceNet answers as it did before SS2. The Driver was 5th going in at 8:16.278 and the rivals are Rival19,
+/// Rival13, Rival04 and Rival16. The Driver's split times are the real ones: 69.612, 82.429, 107.387, 71.645.
+/// </summary>
+public sealed class RivalTowerTests : IDisposable
+{
+    private static readonly double[] DriverSplits = { 69.612, 82.429, 107.387, 71.645 };
+    private const double DriverResult = 331.073;
+
+    private readonly FakeClock _clock = new();
+    private readonly FakeTransport _transport;
+    private readonly TowerSettings _settings = new();
+    private readonly RivalTower _tower;
+    private readonly List<OverlayState> _states = new();
+    private readonly SyntheticRun _run = new(previousSplit: 71.302, routeId: 95);
+
+    public RivalTowerTests()
+    {
+        _transport = new FakeTransport(_clock);
+        LiveScandia.Before(_transport, 2);
+        var client = new RaceNetClient(_transport, new FakeTokens(), _clock);
+        _tower = new RivalTower(client, new StageIdentifier(client), _clock, () => _settings, "Driver");
+        _tower.StateChanged += _states.Add;
+    }
+
+    public void Dispose() => _tower.Dispose();
+
+    private void Push(IEnumerable<TelemetrySample> samples)
+    {
+        foreach (var sample in samples)
+        {
+            _clock.Advance(TimeSpan.FromSeconds(1.0 / 60));
+            _tower.Push(sample);
+        }
+    }
+
+    private void Push(TelemetrySample sample) => Push(new[] { sample });
+
+    /// <summary>Drives from the start up to just past split <paramref name="k"/>.</summary>
+    private void DriveThrough(int k)
+    {
+        for (var i = 1; i <= k; i++)
+            Push(_run.Drive(toProgress: i * 0.25 + 0.01, splitAt: i * 0.25, splitSeconds: DriverSplits[i - 1]));
+    }
+
+    private static string[] Names(OverlayState state) => state.Rows!.Select(r => r.Name).ToArray();
+
+    [Fact]
+    public void Before_the_first_split_the_tower_shows_the_going_in_gaps()
+    {
+        Push(_run.Next(progress: 0));
+
+        var state = _tower.State;
+        Assert.Equal(OverlayPhase.BeforeFirstSplit, state.Phase);
+        Assert.Equal("SS2 Ljosdalstjønn", state.Stage!.Label);
+        Assert.Equal(new[] { "P3 Rival19 - 4535", "P5 Driver -" }, RivalTowerScandiaTests.Describe(state.Rows!));
+        Assert.Equal(5, state.PositionLine!.Position);
+        Assert.Equal(TowerStatusKind.Matched, _tower.Status.Kind);
+        Assert.Equal(new[] { "Rival19", "Rival13", "Rival04", "Rival16" }, _tower.Status.Rivals);
+    }
+
+    [Fact]
+    public void At_a_split_every_rival_is_compared()
+    {
+        Push(_run.Next(progress: 0));
+        DriveThrough(1);
+
+        // Rival19 70.191 at split 1, Rival13 71.665, Rival04 72.227, Rival16 73.539.
+        Assert.Equal(new[]
+        {
+            "P3 Rival19 -579 3956", "P4 Rival13 -2053 1161", "P5 Driver 69612",
+            "P6 Rival04 -2615 -10971", "P7 Rival16 -3927 -13635",
+        }, RivalTowerScandiaTests.Describe(_tower.State.Rows!));
+        Assert.Equal(OverlayPhase.Running, _tower.State.Phase);
+        Assert.Equal(1, _tower.State.Stage!.SplitsDone);
+    }
+
+    [Fact]
+    public void A_restart_drops_the_Drivers_splits_and_starts_over()
+    {
+        Push(_run.Next(progress: 0));
+        DriveThrough(2);
+        var seq = _tower.State.SplitSeq;
+
+        Push(_run.Restart(newSession: false, previousSplit: DriverSplits[1]));
+
+        var state = _tower.State;
+        Assert.Equal(OverlayPhase.BeforeFirstSplit, state.Phase);
+        Assert.Equal(0, state.Stage!.SplitsDone);
+        Assert.Null(state.Rows!.Single(r => r.IsDriver).StageTimeMs);
+        Assert.Equal(seq, state.SplitSeq);
+
+        // The rivals' splits are held from the first run, so all four show at once and nothing is fetched again.
+        Assert.Equal(5, state.Rows!.Count);
+        Assert.Equal(4, _transport.Sent.Count(r => r.Path.Contains("ghost")));
+
+        DriveThrough(1);
+        Assert.Equal(69_612, _tower.State.Rows!.Single(r => r.IsDriver).StageTimeMs);
+        Assert.Equal(seq + 1, _tower.State.SplitSeq);
+    }
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    public void Retiring_hides_the_tower(int status)
+    {
+        Push(_run.Next(progress: 0));
+        DriveThrough(2);
+
+        Push(_run.Next(progress: 0.51, status: status));
+
+        Assert.Equal(OverlayPhase.Hidden, _tower.State.Phase);
+        Assert.Equal(TowerStatusKind.Retired, _tower.Status.Kind);
+        Push(_run.Drive(toProgress: 0.8, splitAt: 0.75, splitSeconds: 107.387, status: status));
+        Assert.Equal(OverlayPhase.Hidden, _tower.State.Phase);
+    }
+
+    [Fact]
+    public void A_pause_publishes_nothing()
+    {
+        Push(_run.Next(progress: 0));
+        DriveThrough(1);
+        var published = _states.Count;
+
+        Push(Enumerable.Range(0, 600).Select(_ => _run.Next(progress: 0.26, clockStep: 0)));
+
+        Assert.Equal(published, _states.Count);
+        Push(_run.Drive(toProgress: 0.51, splitAt: 0.5, splitSeconds: DriverSplits[1]));
+        Assert.Equal(2, _tower.State.Stage!.SplitsDone);
+    }
+
+    [Fact]
+    public void The_finish_shows_the_result_time_then_RaceNets_own_time_if_it_differs()
+    {
+        Push(_run.Next(progress: 0));
+        DriveThrough(3);
+
+        // Say RaceNet lists the Driver with a 10 second penalty by the time the Driver finishes.
+        var board = JObject.Parse(Fixtures.Read("ss2-board-stage.json"));
+        board["entries"]!.Single(e => (bool?)e["playerEntry"] == true)["time"] = "00:05:41.0730000";
+        _transport.Bodies[Paths.Board(LiveScandia.Leaderboards[1], cumulative: false)] = board.ToString();
+        var before = _states.Count;
+        Push(_run.Finish(DriverResult, DriverSplits[3]));
+
+        var finished = _states.Skip(before).ToList();
+        Assert.All(finished, s => Assert.Equal(OverlayPhase.Finished, s.Phase));
+        Assert.Equal(2, finished.Count);
+        Assert.Equal("P3 Rival19 -2626 1909", RivalTowerScandiaTests.Describe(finished[0].Rows!)[0]);
+        Assert.Equal(331_073, finished[0].Rows!.Single(r => r.IsDriver).StageTimeMs);
+        Assert.Equal(new[] { "P3 Rival19 7374 11909" }, RivalTowerScandiaTests.Describe(finished[1].Rows!).Take(1));
+        Assert.Equal(341_073, finished[1].Rows!.Single(r => r.IsDriver).StageTimeMs);
+        Assert.Equal(finished[0].SplitSeq, finished[1].SplitSeq);
+    }
+
+    [Fact]
+    public void The_result_hold_follows_the_setting()
+    {
+        _settings.ResultHold = TimeSpan.FromSeconds(5);
+        Push(_run.Next(progress: 0));
+        DriveThrough(3);
+        // Push moves the clock on by one packet first. The RaceNet calls after the finish move it on a few seconds more.
+        var finishedAt = _clock.UtcNow + TimeSpan.FromSeconds(1.0 / 60);
+        Push(_run.Finish(DriverResult, DriverSplits[3]));
+
+        _clock.Advance(finishedAt + TimeSpan.FromSeconds(4.9) - _clock.UtcNow);
+        _tower.Refresh();
+        Assert.Equal(OverlayPhase.Finished, _tower.State.Phase);
+
+        _clock.Advance(TimeSpan.FromSeconds(0.2));
+        _tower.Refresh();
+        Assert.Equal(OverlayPhase.Hidden, _tower.State.Phase);
+    }
+
+    [Fact]
+    public async Task Splits_arriving_mid_stage_show_the_tower_filled_for_the_splits_passed()
+    {
+        var ghosts = new TaskCompletionSource();
+        _transport.OnRequest = path => path.Contains("ghost") ? ghosts.Task : Task.CompletedTask;
+        Push(_run.Next(progress: 0));
+        DriveThrough(2);
+        Assert.Equal(OverlayPhase.Hidden, _tower.State.Phase);
+        Assert.Equal(TowerStatusKind.Matched, _tower.Status.Kind);
+
+        ghosts.SetResult();
+        await _tower.Pending;
+
+        // Rival19's splits came first, so he shows at once with his gap at split 2. The rest join at split 3.
+        var state = _tower.State;
+        Assert.Equal(OverlayPhase.Running, state.Phase);
+        Assert.Equal(2, state.Stage!.SplitsDone);
+        Assert.Equal(new[] { "P3 Rival19 134 4669", "P5 Driver 152041" }, RivalTowerScandiaTests.Describe(state.Rows!));
+
+        Push(_run.Drive(toProgress: 0.76, splitAt: 0.75, splitSeconds: DriverSplits[2]));
+        // Rival13's 1:30 penalty sits in his second split, so by split 3 he is last.
+        Assert.Equal(new[] { "Rival19", "Driver", "Rival16", "Rival04", "Rival13" }, Names(_tower.State));
+    }
+
+    [Fact]
+    public void Another_game_mode_keeps_the_tower_hidden_and_asks_RaceNet_nothing()
+    {
+        Push(new SyntheticRun(previousSplit: 0, gameMode: 3, routeId: 95).Next(progress: 0));
+
+        Assert.Equal(OverlayPhase.Hidden, _tower.State.Phase);
+        Assert.Equal(TowerStatusKind.NotInClubStage, _tower.Status.Kind);
+        Assert.Empty(_transport.Sent);
+    }
+
+    [Fact]
+    public void A_shakedown_keeps_the_tower_hidden()
+    {
+        Push(new SyntheticRun(previousSplit: 0, shakedown: true, routeId: 95).Next(progress: 0));
+
+        Assert.Equal(OverlayPhase.Hidden, _tower.State.Phase);
+        Assert.Equal(TowerStatusKind.NotInClubStage, _tower.Status.Kind);
+    }
+
+    [Fact]
+    public void A_route_no_open_rally_uses_gives_the_reason()
+    {
+        Push(new SyntheticRun(previousSplit: 0, routeId: 999).Next(progress: 0));
+
+        Assert.Equal(OverlayPhase.Hidden, _tower.State.Phase);
+        Assert.Equal(TowerStatusKind.NoOpenStageOnRoute, _tower.Status.Kind);
+    }
+
+    [Fact]
+    public void Without_sign_in_the_status_says_so()
+    {
+        var client = new RaceNetClient(_transport, new FakeTokens { Current = null }, _clock);
+        var tower = new RivalTower(client, new StageIdentifier(client), _clock, () => _settings, "Driver");
+
+        tower.Push(_run.Next(progress: 0));
+
+        Assert.Equal(OverlayPhase.Hidden, tower.State.Phase);
+        Assert.Equal(TowerStatusKind.SignInNeeded, tower.Status.Kind);
+    }
+
+    [Fact]
+    public void A_stage_nobody_has_finished_yet_gives_the_reason()
+    {
+        var empty = JObject.Parse(LiveScandia.WithoutDriver(Fixtures.Read("ss2-board-stage.json")));
+        empty["entries"] = new JArray();
+        _transport.Bodies[Paths.Board(LiveScandia.Leaderboards[1], cumulative: false)] = empty.ToString();
+
+        Push(_run.Next(progress: 0));
+
+        Assert.Equal(OverlayPhase.Hidden, _tower.State.Phase);
+        Assert.Equal(TowerStatusKind.NoFinishersYet, _tower.Status.Kind);
+    }
+
+    [Fact]
+    public void The_master_switch_hides_and_shows_the_tower_at_once()
+    {
+        Push(_run.Next(progress: 0));
+        DriveThrough(1);
+
+        _settings.TowerOn = false;
+        _tower.Refresh();
+        Assert.Equal(OverlayPhase.Hidden, _tower.State.Phase);
+
+        _settings.TowerOn = true;
+        _tower.Refresh();
+        Assert.Equal(OverlayPhase.Running, _tower.State.Phase);
+    }
+
+    [Fact]
+    public void Appearance_changes_are_published_at_once()
+    {
+        Push(_run.Next(progress: 0));
+
+        _settings.Appearance = new OverlayAppearance(OverlayCorner.BottomLeft, 10, 20, 1.5, "#000000", "#ffffff", "#ff00ff", 0.5);
+        _tower.Refresh();
+
+        Assert.Equal(OverlayCorner.BottomLeft, _tower.State.Appearance!.Corner);
+    }
+
+    [Fact]
+    public void Rivals_per_side_sets_how_many_rivals_are_picked()
+    {
+        _settings.RivalsPerSide = 1;
+        Push(_run.Next(progress: 0));
+        DriveThrough(1);
+
+        Assert.Equal(new[] { "Rival13", "Driver", "Rival04" }, Names(_tower.State));
+    }
+}

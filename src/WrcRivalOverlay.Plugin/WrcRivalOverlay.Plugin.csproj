@@ -1,0 +1,93 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- SimHub loads plugins into .NET Framework 4.8. -->
+    <TargetFramework>net48</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <!-- Lets the WPF build run on the Linux development machine as well as on Windows. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Nullable>enable</Nullable>
+    <RootNamespace>WrcRivalOverlay.Plugin</RootNamespace>
+    <AssemblyName>WrcRivalOverlay.Plugin</AssemblyName>
+    <!-- The version shown on the settings screen is the git commit, stamped by StampGitCommit below. -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- net48 reference assemblies, so the plugin builds without the .NET Framework targeting pack installed. -->
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <!-- SimHub ships Newtonsoft.Json 13.0.x. Compile against it and leave SimHub's copy as the one that loads. -->
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.1" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\WrcRivalOverlay.Core\WrcRivalOverlay.Core.csproj" />
+    <ProjectReference Include="..\WrcRivalOverlay.Web\WrcRivalOverlay.Web.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- SimHub's own assemblies from lib/simhub. SimHub loads its copies, so none of these go into the output. -->
+    <Reference Include="SimHub.Plugins">
+      <HintPath>..\..\lib\simhub\SimHub.Plugins.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="GameReaderCommon">
+      <HintPath>..\..\lib\simhub\GameReaderCommon.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="SimHub.Logging">
+      <HintPath>..\..\lib\simhub\SimHub.Logging.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="log4net">
+      <HintPath>..\..\lib\simhub\log4net.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <!--
+      WebView2 for the sign-in window. SimHub 9.13.8 ships 1.0.3595.46 of these and WebView2Loader.dll in its own
+      folder, so the plugin compiles against the same files and leaves SimHub's copies as the ones that load.
+    -->
+    <Reference Include="Microsoft.Web.WebView2.Core">
+      <HintPath>..\..\lib\simhub\Microsoft.Web.WebView2.Core.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Microsoft.Web.WebView2.Wpf">
+      <HintPath>..\..\lib\simhub\Microsoft.Web.WebView2.Wpf.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="System.Net.Http" />
+    <!-- Windows data protection for the stored token. -->
+    <Reference Include="System.Security" />
+    <!-- The tray icon that raises the Windows notification. -->
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+  </ItemGroup>
+
+  <!--
+    Puts the commit the plugin was built from into the assembly as AssemblyMetadata("GitCommit"), with "+changes"
+    when the working tree had uncommitted changes. Without git it reads "unknown".
+  -->
+  <Target Name="StampGitCommit" BeforeTargets="GetAssemblyAttributes">
+    <Exec Command="git rev-parse --short=12 HEAD" WorkingDirectory="$(MSBuildProjectDirectory)" ConsoleToMSBuild="true"
+          IgnoreExitCode="true" StandardOutputImportance="low" StandardErrorImportance="low" EchoOff="true">
+      <Output TaskParameter="ConsoleOutput" PropertyName="GitCommit" />
+      <Output TaskParameter="ExitCode" PropertyName="GitCommitExitCode" />
+    </Exec>
+    <Exec Command="git status --porcelain --untracked-files=no" WorkingDirectory="$(MSBuildProjectDirectory)" ConsoleToMSBuild="true"
+          IgnoreExitCode="true" StandardOutputImportance="low" StandardErrorImportance="low" EchoOff="true"
+          Condition="'$(GitCommitExitCode)' == '0'">
+      <Output TaskParameter="ConsoleOutput" PropertyName="GitChanges" />
+    </Exec>
+    <PropertyGroup>
+      <GitCommit Condition="'$(GitCommitExitCode)' != '0' Or '$(GitCommit)' == ''">unknown</GitCommit>
+      <GitCommit Condition="'$(GitCommit)' != 'unknown' And '$(GitChanges)' != ''">$(GitCommit)+changes</GitCommit>
+    </PropertyGroup>
+    <ItemGroup>
+      <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+        <_Parameter1>GitCommit</_Parameter1>
+        <_Parameter2>$(GitCommit)</_Parameter2>
+      </AssemblyAttribute>
+    </ItemGroup>
+  </Target>
+
+</Project>

@@ -1,0 +1,1043 @@
+{
+ "clubID": "10002",
+ "officialClubType": 0,
+ "accessCode": "REDACTED",
+ "status": 1,
+ "role": 3,
+ "reaction": 0,
+ "creatorSSID": "1000000000001",
+ "creatorDisplayName": "Rival01",
+ "ownerSSID": "1000000000001",
+ "ownerDisplayName": "Rival01",
+ "ownerProfileImageUrl": "https://example.invalid/avatar.jpg",
+ "clubName": "Club 02",
+ "clubDescription": "Sample WRC2 club",
+ "activeMemberCount": 22,
+ "likeCount": 4,
+ "dislikeCount": 0,
+ "imageCatalogueID": "5",
+ "platform": 0,
+ "accessLevel": 3,
+ "clubCreatedAt": "2026-09-15T18:37:49.5572313",
+ "socialMediaLinks": [],
+ "championshipIDs": [
+  "champ02"
+ ],
+ "currentChampionship": {
+  "id": "champ02",
+  "clubID": "10002",
+  "leaderboardID": null,
+  "relativeTimeUntilOpen": "-55.04:13:05.7877180",
+  "relativeTimeUntilClose": "6.19:46:54.2122820",
+  "absoluteOpenDate": "2026-10-04T16:00:00Z",
+  "absoluteCloseDate": "2026-12-05T16:00:00Z",
+  "settings": {
+   "name": "CHAMPIONSHIP",
+   "format": 0,
+   "bonusPointsMode": 1,
+   "scoringSystem": 1,
+   "trackDegradation": 1,
+   "damageLevel": 0,
+   "isHardcoreDamageEnabled": false,
+   "isAssistsAllowed": true,
+   "isTuningAllowed": true
+  },
+  "events": [
+   {
+    "id": "event01",
+    "leaderboardID": "lb01s06",
+    "relativeTimeUntilOpen": "-55.04:13:05.7877180",
+    "relativeTimeUntilClose": "-48.04:13:05.7877180",
+    "absoluteOpenDate": "2026-10-04T16:00:00Z",
+    "absoluteCloseDate": "2026-10-11T16:00:00Z",
+    "status": 2,
+    "eventSettings": {
+     "vehicleClassID": 21,
+     "vehicleClass": "WRC2",
+     "weatherSeasonID": 4,
+     "weatherSeason": "Winter",
+     "locationID": 17,
+     "location": "Rallye Monte-Carlo",
+     "duration": "7.00:00:00"
+    },
+    "stages": [
+     {
+      "id": "event01Stage1",
+      "leaderboardID": "lb01s01",
+      "stageSettings": {
+       "routeID": 254,
+       "route": "La Bollène-Vésubie - Col de Turini",
+       "weatherAndSurfaceID": 2,
+       "weatherAndSurface": "Clear (Ice)",
+       "timeOfDayID": 7,
+       "timeOfDay": "Night",
+       "serviceAreaID": 4,
+       "serviceArea": "Long",
+       "distance": 9.2
+      }
+     },
+     {
+      "id": "event01Stage2",
+      "leaderboardID": "lb01s02",
+      "stageSettings": {
+       "routeID": 266,
+       "route": "Ancelle",
+       "weatherAndSurfaceID": 2,
+       "weatherAndSurface": "Clear (Ice)",
+       "timeOfDayID": 7,
+       "timeOfDay": "Night",
+       "serviceAreaID": 1,
+       "serviceArea": "None",
+       "distance": 8
+      }
+     },
+     {
+      "id": "event01Stage3",
+      "leaderboardID": "lb01s03",
+      "stageSettings": {
+       "routeID": 253,
+       "route": "Peïra Cava - La Bollène-Vésubie",
+       "weatherAndSurfaceID": 2,
+       "weatherAndSurface": "Clear (Ice)",
+       "timeOfDayID": 4,
+       "timeOfDay": "Afternoon",
+       "serviceAreaID": 4,
+       "serviceArea": "Long",
+       "distance": 18.2
+      }
+     },
+     {
+      "id": "event01Stage4",
+      "leaderboardID": "lb01s04",
+      "stageSettings": {
+       "routeID": 445,
+       "route": "Pertus",
+       "weatherAndSurfaceID": 2,
+       "weatherAndSurface": "Clear (Ice)",
+       "timeOfDayID": 4,
+       "timeOfDay": "Afternoon",
+       "serviceAreaID": 1,
+       "serviceArea": "None",
+       "distance": 7.4
+      }
+     },
+     {
+      "id": "event01Stage5",
+      "leaderboardID": "lb01s05",
+      "stageSettings": {
+       "routeID": 444,
+       "route": "Le champ",
+       "weatherAndSurfaceID": 2,
+       "weatherAndSurface": "Clear (Ice)",
+       "timeOfDayID": 3,
+       "timeOfDay": "Morning",
+       "serviceAreaID": 4,
+       "serviceArea": "Long",
+       "distance": 7.4
+      }
+     },
+     {
+      "id": "event01Stage6",
+      "leaderboardID": "lb01s06",
+      "stageSettings": {
+       "routeID": 255,
+       "route": "Pra d'Alart",
+       "weatherAndSurfaceID": 2,
+       "weatherAndSurface": "Clear (Ice)",
+       "timeOfDayID": 4,
+       "timeOfDay": "Afternoon",
+       "serviceAreaID": 1,
+       "serviceArea": "None",
+       "distance": 8.9
+      }
+     }
+    ]
+   },
+   {
+    "id": "eventScandia",
+    "leaderboardID": "scandiaSS6",
+    "relativeTimeUntilOpen": "-48.04:13:05.7877180",
+    "relativeTimeUntilClose": "-41.04:13:05.7877180",
+    "absoluteOpenDate": "2026-10-11T16:00:00Z",
+    "absoluteCloseDate": "2026-10-18T16:00:00Z",
+    "status": 2,
+    "eventSettings": {
+     "vehicleClassID": 21,
+     "vehicleClass": "WRC2",
+     "weatherSeasonID": 4,
+     "weatherSeason": "Winter",
+     "locationID": 9,
+     "location": "Rally Scandia",
+     "duration": "7.00:00:00"
+    },
+    "stages": [
+     {
+      "id": "scandiaStage1",
+      "leaderboardID": "scandiaSS1",
+      "stageSettings": {
+       "routeID": 89,
+       "route": "Tovsli",
+       "weatherAndSurfaceID": 20,
+       "weatherAndSurface": "Clear (Snow)",
+       "timeOfDayID": 3,
+       "timeOfDay": "Morning",
+       "serviceAreaID": 4,
+       "serviceArea": "Long",
+       "distance": 13.8
+      }
+     },
+     {
+      "id": "scandiaStage2",
+      "leaderboardID": "scandiaSS2",
+      "stageSettings": {
+       "routeID": 95,
+       "route": "Ljosdalstjønn",
+       "weatherAndSurfaceID": 20,
+       "weatherAndSurface": "Clear (Snow)",
+       "timeOfDayID": 4,
+       "timeOfDay": "Afternoon",
+       "serviceAreaID": 1,
+       "serviceArea": "None",
+       "distance": 9.4
+      }
+     },
+     {
+      "id": "scandiaStage3",
+      "leaderboardID": "scandiaSS3",
+      "stageSettings": {
+       "routeID": 88,
+       "route": "Russvatn",
+       "weatherAndSurfaceID": 21,
+       "weatherAndSurface": "Cloudy (Snow)",
+       "timeOfDayID": 4,
+       "timeOfDay": "Afternoon",
+       "serviceAreaID": 4,
+       "serviceArea": "Long",
+       "distance": 16.8
+      }
+     },
+     {
+      "id": "scandiaStage4",
+      "leaderboardID": "scandiaSS4",
+      "stageSettings": {
+       "routeID": 96,
+       "route": "Dagtrolltjønn",
+       "weatherAndSurfaceID": 21,
+       "weatherAndSurface": "Cloudy (Snow)",
+       "timeOfDayID": 5,
+       "timeOfDay": "Sunset",
+       "serviceAreaID": 1,
+       "serviceArea": "None",
+       "distance": 9.3
+      }
+     },
+     {
+      "id": "scandiaStage5",
+      "leaderboardID": "scandiaSS5",
+      "stageSettings": {
+       "routeID": 87,
+       "route": "Fyresvatn",
+       "weatherAndSurfaceID": 20,
+       "weatherAndSurface": "Clear (Snow)",
+       "timeOfDayID": 3,
+       "timeOfDay": "Morning",
+       "serviceAreaID": 4,
+       "serviceArea": "Long",
+       "distance": 17.1
+      }
+     },
+     {
+      "id": "scandiaStage6",
+      "leaderboardID": "scandiaSS6",
+      "stageSettings": {
+       "routeID": 98,
+       "route": "Bergsøytjønn",
+       "weatherAndSurfaceID": 20,
+       "weatherAndSurface": "Clear (Snow)",
+       "timeOfDayID": 4,
+       "timeOfDay": "Afternoon",
+       "serviceAreaID": 1,
+       "serviceArea": "None",
+       "distance": 7.3
+      }
+     }
+    ]
+   },
+   {
+    "id": "event03",
+    "leaderboardID": "lb03s06",
+    "relativeTimeUntilOpen": "-41.04:13:05.7877180",
+    "relativeTimeUntilClose": "-34.04:13:05.7877180",
+    "absoluteOpenDate": "2026-10-18T16:00:00Z",
+    "absoluteCloseDate": "2026-10-25T16:00:00Z",
+    "status": 2,
+    "eventSettings": {
+     "vehicleClassID": 21,
+     "vehicleClass": "WRC2",
+     "weatherSeasonID": 2,
+     "weatherSeason": "Summer",
+     "locationID": 26,
+     "location": "Safari Rally Kenya",
+     "duration": "7.00:00:00"
+    },
+    "stages": [
+     {
+      "id": "event03Stage1",
+      "leaderboardID": "lb03s01",
+      "stageSettings": {
+       "routeID": 332,
+       "route": "Malewa",
+       "weatherAndSurfaceID": 1,
+       "weatherAndSurface": "Clear (Dry)",
+       "timeOfDayID": 3,
+       "timeOfDay": "Morning",
+       "serviceAreaID": 4,
+       "serviceArea": "Long",
+       "distance": 9.7
+      }
+     },
+     {
+      "id": "event03Stage2",
+      "leaderboardID": "lb03s02",
+      "stageSettings": {
+       "routeID": 341,
+       "route": "Nakuru",
+       "weatherAndSurfaceID": 1,
+       "weatherAndSurface": "Clear (Dry)",
+       "timeOfDayID": 4,
+       "timeOfDay": "Afternoon",
+       "serviceAreaID": 1,
+       "serviceArea": "None",
+       "distance": 10
+      }
+     },
+     {
+      "id": "event03Stage3",
+      "leaderboardID": "lb03s03",
+      "stageSettings": {
+       "routeID": 339,
+       "route": "Mbaruk",
+       "weatherAndSurfaceID": 6,
+       "weatherAndSurface": "Light Rain (Wet)",
+       "timeOfDayID": 4,
+       "timeOfDay": "Afternoon",
+       "serviceAreaID": 4,
+       "serviceArea": "Long",
+       "distance": 20.2
+      }
+     },
+     {
+      "id": "event03Stage4",
+      "leaderboardID": "lb03s04",
+      "stageSettings": {
+       "routeID": 343,
+       "route": "Kanyawa - Nakura",
+       "weatherAndSurfaceID": 8,
+       "weatherAndSurface": "Heavy Rain (Wet)",
+       "timeOfDayID": 4,
+       "timeOfDay": "Afternoon",
+       "serviceAreaID": 1,
+       "serviceArea": "None",
+       "distance": 10.7
+      }
+     },
+     {
+      "id": "event03Stage5",
+      "leaderboardID": "lb03s05",
+      "stageSettings": {
+       "routeID": 342,
+       "route": "Kanyawa",
+       "weatherAndSurfaceID": 3,
+       "weatherAndSurface": "Cloudy (Dry)",
+       "timeOfDayID": 3,
+       "timeOfDay": "Morning",
+       "serviceAreaID": 4,
+       "serviceArea": "Long",
+       "distance": 10.7
+      }
+     },
+     {
+      "id": "event03Stage6",
+      "leaderboardID": "lb03s06",
+      "stageSettings": {
+       "routeID": 337,
+       "route": "Kingono",
+       "weatherAndSurfaceID": 18,
+       "weatherAndSurface": "Overcast (Wet)",
+       "timeOfDayID": 4,
+       "timeOfDay": "Afternoon",
+       "serviceAreaID": 1,
+       "serviceArea": "None",
+       "distance": 4.4
+      }
+     }
+    ]
+   },
+   {
+    "id": "event04",
+    "leaderboardID": "lb04s06",
+    "relativeTimeUntilOpen": "-34.04:13:05.7877180",
+    "relativeTimeUntilClose": "-27.04:13:05.7877180",
+    "absoluteOpenDate": "2026-10-25T16:00:00Z",
+    "absoluteCloseDate": "2026-11-01T16:00:00Z",
+    "status": 2,
+    "eventSettings": {
+     "vehicleClassID": 21,
+     "vehicleClass": "WRC2",
+     "weatherSeasonID": 2,
+     "weatherSeason": "Summer",
+     "locationID": 29,
+     "location": "Central Europe Rally",
+     "duration": "7.00:00:00"
+    },
+    "stages": [
+     {
+      "id": "event04Stage1",
+      "leaderboardID": "lb04s01",
+      "stageSettings": {
+       "routeID": 370,
+       "route": "Raztoka",
+       "weatherAndSurfaceID": 1,
+       "weatherAndSurface": "Clear (Dry)",
+       "timeOfDayID": 3,
+       "timeOfDay": "Morning",
+       "serviceAreaID": 4,
+       "serviceArea": "Long",
+       "distance": 15.4
+      }
+     },
+     {
+      "id": "event04Stage2",
+      "leaderboardID": "lb04s02",
+      "stageSettings": {
+       "routeID": 374,
+       "route": "Vítová",
+       "weatherAndSurfaceID": 1,
+       "weatherAndSurface": "Clear (Dry)",
+       "timeOfDayID": 4,
+       "timeOfDay": "Afternoon",
+       "serviceAreaID": 1,
+       "serviceArea": "None",
+       "distance": 8.8
+      }
+     },
+     {
+      "id": "event04Stage3",
+      "leaderboardID": "lb04s03",
+      "stageSettings": {
+       "routeID": 373,
+       "route": "Chvalčov",
+       "weatherAndSurfaceID": 3,
+       "weatherAndSurface": "Cloudy (Dry)",
+       "timeOfDayID": 4,
+       "timeOfDay": "Afternoon",
+       "serviceAreaID": 4,
+       "serviceArea": "Long",
+       "distance": 16.9
+      }
+     },
+     {
+      "id": "event04Stage4",
+      "leaderboardID": "lb04s04",
+      "stageSettings": {
+       "routeID": 375,
+       "route": "Brusné",
+       "weatherAndSurfaceID": 3,
+       "weatherAndSurface": "Cloudy (Dry)",
+       "timeOfDayID": 5,
+       "timeOfDay": "Sunset",
+       "serviceAreaID": 1,
+       "serviceArea": "None",
+       "distance": 8.8
+      }
+     },
+     {
+      "id": "event04Stage5",
+      "leaderboardID": "lb04s05",
+      "stageSettings": {
+       "routeID": 377,
+       "route": "Rusava",
+       "weatherAndSurfaceID": 1,
+       "weatherAndSurface": "Clear (Dry)",
+       "timeOfDayID": 3,
+       "timeOfDay": "Morning",
+       "serviceAreaID": 4,
+       "serviceArea": "Long",
+       "distance": 14.6
+      }
+     },
+     {
+      "id": "event04Stage6",
+      "leaderboardID": "lb04s06",
+      "stageSettings": {
+       "routeID": 379,
+       "route": "Příkazy",
+       "weatherAndSurfaceID": 25,
+       "weatherAndSurface": "Partly Cloudy (Dry)",
+       "timeOfDayID": 4,
+       "timeOfDay": "Afternoon",
+       "serviceAreaID": 1,
+       "serviceArea": "None",
+       "distance": 8.6
+      }
+     }
+    ]
+   },
+   {
+    "id": "event05",
+    "leaderboardID": "lb05s06",
+    "relativeTimeUntilOpen": "-27.04:13:05.7877180",
+    "relativeTimeUntilClose": "-20.04:13:05.7877180",
+    "absoluteOpenDate": "2026-11-01T16:00:00Z",
+    "absoluteCloseDate": "2026-11-08T16:00:00Z",
+    "status": 2,
+    "eventSettings": {
+     "vehicleClassID": 21,
+     "vehicleClass": "WRC2",
+     "weatherSeasonID": 2,
+     "weatherSeason": "Summer",
+     "locationID": 6,
+     "location": "Vodafone Rally de Portugal",
+     "duration": "7.00:00:00"
+    },
+    "stages": [
+     {
+      "id": "event05Stage1",
+      "leaderboardID": "lb05s01",
+      "stageSettings": {
+       "routeID": 105,
+       "route": "Viana do Castelo",
+       "weatherAndSurfaceID": 25,
+       "weatherAndSurface": "Partly Cloudy (Dry)",
+       "timeOfDayID": 3,
+       "timeOfDay": "Morning",
+       "serviceAreaID": 4,
+       "serviceArea": "Long",
+       "distance": 7.9
+      }
+     },
+     {
+      "id": "event05Stage2",
+      "leaderboardID": "lb05s02",
+      "stageSettings": {
+       "routeID": 447,
+       "route": "Vila Pouca",
+       "weatherAndSurfaceID": 25,
+       "weatherAndSurface": "Partly Cloudy (Dry)",
+       "timeOfDayID": 4,
+       "timeOfDay": "Afternoon",
+       "serviceAreaID": 1,
+       "serviceArea": "None",
+       "distance": 11
+      }
+     },
+     {
+      "id": "event05Stage3",
+      "leaderboardID": "lb05s03",
+      "stageSettings": {
+       "routeID": 101,
+       "route": "Fridão",
+       "weatherAndSurfaceID": 1,
+       "weatherAndSurface": "Clear (Dry)",
+       "timeOfDayID": 4,
+       "timeOfDay": "Afternoon",
+       "serviceAreaID": 4,
+       "serviceArea": "Long",
+       "distance": 16.7
+      }
+     },
+     {
+      "id": "event05Stage4",
+      "leaderboardID": "lb05s04",
+      "stageSettings": {
+       "routeID": 112,
+       "route": "Anjos",
+       "weatherAndSurfaceID": 26,
+       "weatherAndSurface": "Partly Cloudy (Wet)",
+       "timeOfDayID": 5,
+       "timeOfDay": "Sunset",
+       "serviceAreaID": 1,
+       "serviceArea": "None",
+       "distance": 7.4
+      }
+     },
+     {
+      "id": "event05Stage5",
+      "leaderboardID": "lb05s05",
+      "stageSettings": {
+       "routeID": 449,
+       "route": "Passos",
+       "weatherAndSurfaceID": 1,
+       "weatherAndSurface": "Clear (Dry)",
+       "timeOfDayID": 3,
+       "timeOfDay": "Morning",
+       "serviceAreaID": 4,
+       "serviceArea": "Long",
+       "distance": 5.5
+      }
+     },
+     {
+      "id": "event05Stage6",
+      "leaderboardID": "lb05s06",
+      "stageSettings": {
+       "routeID": 446,
+       "route": "Fafe",
+       "weatherAndSurfaceID": 25,
+       "weatherAndSurface": "Partly Cloudy (Dry)",
+       "timeOfDayID": 4,
+       "timeOfDay": "Afternoon",
+       "serviceAreaID": 1,
+       "serviceArea": "None",
+       "distance": 11.3
+      }
+     }
+    ]
+   },
+   {
+    "id": "event06",
+    "leaderboardID": "lb06s06",
+    "relativeTimeUntilOpen": "-20.04:13:05.7877180",
+    "relativeTimeUntilClose": "-13.04:13:05.7877180",
+    "absoluteOpenDate": "2026-11-08T16:00:00Z",
+    "absoluteCloseDate": "2026-11-15T16:00:00Z",
+    "status": 2,
+    "eventSettings": {
+     "vehicleClassID": 21,
+     "vehicleClass": "WRC2",
+     "weatherSeasonID": 2,
+     "weatherSeason": "Summer",
+     "locationID": 15,
+     "location": "Secto Rally Finland",
+     "duration": "7.00:00:00"
+    },
+    "stages": [
+     {
+      "id": "event06Stage1",
+      "leaderboardID": "lb06s01",
+      "stageSettings": {
+       "routeID": 204,
+       "route": "Leustu",
+       "weatherAndSurfaceID": 1,
+       "weatherAndSurface": "Clear (Dry)",
+       "timeOfDayID": 3,
+       "timeOfDay": "Morning",
+       "serviceAreaID": 4,
+       "serviceArea": "Long",
+       "distance": 11.1
+      }
+     },
+     {
+      "id": "event06Stage2",
+      "leaderboardID": "lb06s02",
+      "stageSettings": {
+       "routeID": 205,
+       "route": "Lahdenkylä",
+       "weatherAndSurfaceID": 25,
+       "weatherAndSurface": "Partly Cloudy (Dry)",
+       "timeOfDayID": 4,
+       "timeOfDay": "Afternoon",
+       "serviceAreaID": 1,
+       "serviceArea": "None",
+       "distance": 11
+      }
+     },
+     {
+      "id": "event06Stage3",
+      "leaderboardID": "lb06s03",
+      "stageSettings": {
+       "routeID": 216,
+       "route": "Päijälä",
+       "weatherAndSurfaceID": 25,
+       "weatherAndSurface": "Partly Cloudy (Dry)",
+       "timeOfDayID": 4,
+       "timeOfDay": "Afternoon",
+       "serviceAreaID": 4,
+       "serviceArea": "Long",
+       "distance": 22.9
+      }
+     },
+     {
+      "id": "event06Stage4",
+      "leaderboardID": "lb06s04",
+      "stageSettings": {
+       "routeID": 209,
+       "route": "Peltola",
+       "weatherAndSurfaceID": 25,
+       "weatherAndSurface": "Partly Cloudy (Dry)",
+       "timeOfDayID": 5,
+       "timeOfDay": "Sunset",
+       "serviceAreaID": 1,
+       "serviceArea": "None",
+       "distance": 6.1
+      }
+     },
+     {
+      "id": "event06Stage5",
+      "leaderboardID": "lb06s05",
+      "stageSettings": {
+       "routeID": 221,
+       "route": "Hatanpää",
+       "weatherAndSurfaceID": 26,
+       "weatherAndSurface": "Partly Cloudy (Wet)",
+       "timeOfDayID": 4,
+       "timeOfDay": "Afternoon",
+       "serviceAreaID": 4,
+       "serviceArea": "Long",
+       "distance": 12.5
+      }
+     },
+     {
+      "id": "event06Stage6",
+      "leaderboardID": "lb06s06",
+      "stageSettings": {
+       "routeID": 207,
+       "route": "Maahi",
+       "weatherAndSurfaceID": 1,
+       "weatherAndSurface": "Clear (Dry)",
+       "timeOfDayID": 4,
+       "timeOfDay": "Afternoon",
+       "serviceAreaID": 1,
+       "serviceArea": "None",
+       "distance": 4.7
+      }
+     }
+    ]
+   },
+   {
+    "id": "event07",
+    "leaderboardID": "lb07s06",
+    "relativeTimeUntilOpen": "-13.04:13:05.7877180",
+    "relativeTimeUntilClose": "-6.04:13:05.7877180",
+    "absoluteOpenDate": "2026-11-15T16:00:00Z",
+    "absoluteCloseDate": "2026-11-22T16:00:00Z",
+    "status": 2,
+    "eventSettings": {
+     "vehicleClassID": 21,
+     "vehicleClass": "WRC2",
+     "weatherSeasonID": 2,
+     "weatherSeason": "Summer",
+     "locationID": 30,
+     "location": "Tet Rally Latvia",
+     "duration": "7.00:00:00"
+    },
+    "stages": [
+     {
+      "id": "event07Stage1",
+      "leaderboardID": "lb07s01",
+      "stageSettings": {
+       "routeID": 387,
+       "route": "Dinsdurbe",
+       "weatherAndSurfaceID": 1,
+       "weatherAndSurface": "Clear (Dry)",
+       "timeOfDayID": 3,
+       "timeOfDay": "Morning",
+       "serviceAreaID": 4,
+       "serviceArea": "Long",
+       "distance": 9.9
+      }
+     },
+     {
+      "id": "event07Stage2",
+      "leaderboardID": "lb07s02",
+      "stageSettings": {
+       "routeID": 386,
+       "route": "Podnieki",
+       "weatherAndSurfaceID": 25,
+       "weatherAndSurface": "Partly Cloudy (Dry)",
+       "timeOfDayID": 4,
+       "timeOfDay": "Afternoon",
+       "serviceAreaID": 1,
+       "serviceArea": "None",
+       "distance": 9.9
+      }
+     },
+     {
+      "id": "event07Stage3",
+      "leaderboardID": "lb07s03",
+      "stageSettings": {
+       "routeID": 380,
+       "route": "Vecpils",
+       "weatherAndSurfaceID": 3,
+       "weatherAndSurface": "Cloudy (Dry)",
+       "timeOfDayID": 4,
+       "timeOfDay": "Afternoon",
+       "serviceAreaID": 4,
+       "serviceArea": "Long",
+       "distance": 16.3
+      }
+     },
+     {
+      "id": "event07Stage4",
+      "leaderboardID": "lb07s04",
+      "stageSettings": {
+       "routeID": 384,
+       "route": "Baznīca",
+       "weatherAndSurfaceID": 3,
+       "weatherAndSurface": "Cloudy (Dry)",
+       "timeOfDayID": 5,
+       "timeOfDay": "Sunset",
+       "serviceAreaID": 1,
+       "serviceArea": "None",
+       "distance": 7.6
+      }
+     },
+     {
+      "id": "event07Stage5",
+      "leaderboardID": "lb07s05",
+      "stageSettings": {
+       "routeID": 381,
+       "route": "Kaģene",
+       "weatherAndSurfaceID": 1,
+       "weatherAndSurface": "Clear (Dry)",
+       "timeOfDayID": 3,
+       "timeOfDay": "Morning",
+       "serviceAreaID": 4,
+       "serviceArea": "Long",
+       "distance": 16.3
+      }
+     },
+     {
+      "id": "event07Stage6",
+      "leaderboardID": "lb07s06",
+      "stageSettings": {
+       "routeID": 389,
+       "route": "Cērpi",
+       "weatherAndSurfaceID": 25,
+       "weatherAndSurface": "Partly Cloudy (Dry)",
+       "timeOfDayID": 4,
+       "timeOfDay": "Afternoon",
+       "serviceAreaID": 1,
+       "serviceArea": "None",
+       "distance": 4.9
+      }
+     }
+    ]
+   },
+   {
+    "id": "event08",
+    "leaderboardID": "lb08s06",
+    "relativeTimeUntilOpen": "-6.04:13:05.7877180",
+    "relativeTimeUntilClose": "19:46:54.2122820",
+    "absoluteOpenDate": "2026-11-22T16:00:00Z",
+    "absoluteCloseDate": "2026-11-29T16:00:00Z",
+    "status": 1,
+    "eventSettings": {
+     "vehicleClassID": 21,
+     "vehicleClass": "WRC2",
+     "weatherSeasonID": 2,
+     "weatherSeason": "Summer",
+     "locationID": 8,
+     "location": "Rally Estonia",
+     "duration": "7.00:00:00"
+    },
+    "stages": [
+     {
+      "id": "event08Stage1",
+      "leaderboardID": "lb08s01",
+      "stageSettings": {
+       "routeID": 320,
+       "route": "Otepää",
+       "weatherAndSurfaceID": 1,
+       "weatherAndSurface": "Clear (Dry)",
+       "timeOfDayID": 3,
+       "timeOfDay": "Morning",
+       "serviceAreaID": 4,
+       "serviceArea": "Long",
+       "distance": 17.1
+      }
+     },
+     {
+      "id": "event08Stage2",
+      "leaderboardID": "lb08s02",
+      "stageSettings": {
+       "routeID": 327,
+       "route": "Metsalaane",
+       "weatherAndSurfaceID": 25,
+       "weatherAndSurface": "Partly Cloudy (Dry)",
+       "timeOfDayID": 4,
+       "timeOfDay": "Afternoon",
+       "serviceAreaID": 1,
+       "serviceArea": "None",
+       "distance": 11.6
+      }
+     },
+     {
+      "id": "event08Stage3",
+      "leaderboardID": "lb08s03",
+      "stageSettings": {
+       "routeID": 322,
+       "route": "Nüpli",
+       "weatherAndSurfaceID": 26,
+       "weatherAndSurface": "Partly Cloudy (Wet)",
+       "timeOfDayID": 4,
+       "timeOfDay": "Afternoon",
+       "serviceAreaID": 4,
+       "serviceArea": "Long",
+       "distance": 8.6
+      }
+     },
+     {
+      "id": "event08Stage4",
+      "leaderboardID": "lb08s04",
+      "stageSettings": {
+       "routeID": 321,
+       "route": "Rebaste",
+       "weatherAndSurfaceID": 6,
+       "weatherAndSurface": "Light Rain (Wet)",
+       "timeOfDayID": 4,
+       "timeOfDay": "Afternoon",
+       "serviceAreaID": 1,
+       "serviceArea": "None",
+       "distance": 17.1
+      }
+     },
+     {
+      "id": "event08Stage5",
+      "leaderboardID": "lb08s05",
+      "stageSettings": {
+       "routeID": 326,
+       "route": "Elva",
+       "weatherAndSurfaceID": 1,
+       "weatherAndSurface": "Clear (Dry)",
+       "timeOfDayID": 4,
+       "timeOfDay": "Afternoon",
+       "serviceAreaID": 4,
+       "serviceArea": "Long",
+       "distance": 11.8
+      }
+     },
+     {
+      "id": "event08Stage6",
+      "leaderboardID": "lb08s06",
+      "stageSettings": {
+       "routeID": 329,
+       "route": "Külaaseme",
+       "weatherAndSurfaceID": 26,
+       "weatherAndSurface": "Partly Cloudy (Wet)",
+       "timeOfDayID": 4,
+       "timeOfDay": "Afternoon",
+       "serviceAreaID": 1,
+       "serviceArea": "None",
+       "distance": 6.2
+      }
+     }
+    ]
+   },
+   {
+    "id": "event09",
+    "leaderboardID": "lb09s06",
+    "relativeTimeUntilOpen": "19:46:54.2122820",
+    "relativeTimeUntilClose": "6.19:46:54.2122820",
+    "absoluteOpenDate": "2026-11-29T16:00:00Z",
+    "absoluteCloseDate": "2026-12-05T16:00:00Z",
+    "status": 0,
+    "eventSettings": {
+     "vehicleClassID": 21,
+     "vehicleClass": "WRC2",
+     "weatherSeasonID": 3,
+     "weatherSeason": "Autumn",
+     "locationID": 25,
+     "location": "FORUM8 Rally Japan",
+     "duration": "6.00:00:00"
+    },
+    "stages": [
+     {
+      "id": "event09Stage1",
+      "leaderboardID": "lb09s01",
+      "stageSettings": {
+       "routeID": 316,
+       "route": "Higashino",
+       "weatherAndSurfaceID": 1,
+       "weatherAndSurface": "Clear (Dry)",
+       "timeOfDayID": 7,
+       "timeOfDay": "Night",
+       "serviceAreaID": 4,
+       "serviceArea": "Long",
+       "distance": 6.9
+      }
+     },
+     {
+      "id": "event09Stage2",
+      "leaderboardID": "lb09s02",
+      "stageSettings": {
+       "routeID": 315,
+       "route": "Tegano",
+       "weatherAndSurfaceID": 1,
+       "weatherAndSurface": "Clear (Dry)",
+       "timeOfDayID": 7,
+       "timeOfDay": "Night",
+       "serviceAreaID": 1,
+       "serviceArea": "None",
+       "distance": 13.7
+      }
+     },
+     {
+      "id": "event09Stage3",
+      "leaderboardID": "lb09s03",
+      "stageSettings": {
+       "routeID": 310,
+       "route": "Oninotaira",
+       "weatherAndSurfaceID": 25,
+       "weatherAndSurface": "Partly Cloudy (Dry)",
+       "timeOfDayID": 4,
+       "timeOfDay": "Afternoon",
+       "serviceAreaID": 4,
+       "serviceArea": "Long",
+       "distance": 11.4
+      }
+     },
+     {
+      "id": "event09Stage4",
+      "leaderboardID": "lb09s04",
+      "stageSettings": {
+       "routeID": 312,
+       "route": "Habu Dam",
+       "weatherAndSurfaceID": 25,
+       "weatherAndSurface": "Partly Cloudy (Dry)",
+       "timeOfDayID": 4,
+       "timeOfDay": "Afternoon",
+       "serviceAreaID": 1,
+       "serviceArea": "None",
+       "distance": 10.3
+      }
+     },
+     {
+      "id": "event09Stage5",
+      "leaderboardID": "lb09s05",
+      "stageSettings": {
+       "routeID": 314,
+       "route": "Nenoue Plateau",
+       "weatherAndSurfaceID": 1,
+       "weatherAndSurface": "Clear (Dry)",
+       "timeOfDayID": 4,
+       "timeOfDay": "Afternoon",
+       "serviceAreaID": 4,
+       "serviceArea": "Long",
+       "distance": 13.7
+      }
+     },
+     {
+      "id": "event09Stage6",
+      "leaderboardID": "lb09s06",
+      "stageSettings": {
+       "routeID": 317,
+       "route": "Hokono Lake",
+       "weatherAndSurfaceID": 25,
+       "weatherAndSurface": "Partly Cloudy (Dry)",
+       "timeOfDayID": 5,
+       "timeOfDay": "Sunset",
+       "serviceAreaID": 1,
+       "serviceArea": "None",
+       "distance": 6.9
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "extensions": {
+  "isUserAndOwnerFriends": "True"
+ },
+ "events": [],
+ "verificationStatus": 0
+}
