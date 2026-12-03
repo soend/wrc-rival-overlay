@@ -98,21 +98,12 @@ If you use other telemetry apps, such as a motion rig or a wheel tool, they may 
 
 The plugin's screen is "WRC rival tower" in SimHub's left menu. At the top, under Status, it shows the browser source address, `http://127.0.0.1:8889/` by default.
 
-In OBS:
+In OBS or Streamlabs Desktop:
 
-1. In the Sources box, press + and choose Browser.
-2. Give it a name and press OK.
-3. In the URL field, enter `http://127.0.0.1:8889/`. That is the default address. If you changed Port under Advanced, copy the address from the plugin's screen instead.
-4. Set Width to `1920` and Height to `1080`, then press OK.
-5. In the Sources list, drag it above your game capture.
-
-In Streamlabs Desktop:
-
-1. Press + next to Sources, choose Browser Source and press Add Source.
-2. Give it a name and press Add Source.
-3. In the URL field, enter `http://127.0.0.1:8889/`. That is the default address. If you changed Port under Advanced, copy the address from the plugin's screen instead.
-4. Set Width to `1920` and Height to `1080`, then press Done.
-5. In the Sources list, drag it above your game capture.
+1. Add a new source and choose Browser Source.
+2. In the URL field, enter `http://127.0.0.1:8889/`. That is the default address. If you changed Port under Advanced, copy the address from the plugin's screen instead.
+3. Set Width to `1920` and Height to `1080`, and save the source.
+4. In the Sources list, drag it above your game capture.
 
 The page is transparent apart from the tower, and the tower only shows during a stage. So right after adding the source you will see nothing. That is normal, and the test tower is there to check it.
 
