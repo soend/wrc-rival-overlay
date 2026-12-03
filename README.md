@@ -81,16 +81,6 @@ To update, download the newer zip and repeat step 3. Say yes when Windows asks t
 
 To uninstall, close SimHub and delete the six `WrcRivalOverlay.*` files from the SimHub folder.
 
-### The same in PowerShell
-
-If you are at home in PowerShell, this does step 3 in one go for a SimHub in the usual folder. Everyone else can skip it. Close SimHub, open PowerShell as administrator, and run:
-
-```powershell
-$zip = Get-ChildItem "$env:USERPROFILE\Downloads\WrcRivalTower-*.zip" | Sort-Object LastWriteTime | Select-Object -Last 1
-Unblock-File $zip.FullName
-Expand-Archive $zip.FullName -DestinationPath "${env:ProgramFiles(x86)}\SimHub" -Force
-```
-
 ## Set up EA Sports WRC in SimHub
 
 The plugin learns where you are on a stage from the game's telemetry, which reaches it through SimHub. EA Sports WRC sends no telemetry until it is told to, so SimHub has to switch it on once. Without this step the tower never appears during a stage.
