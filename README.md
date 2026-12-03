@@ -21,7 +21,7 @@ The tower stays hidden in menus, shakedowns, other game modes, and after a retir
 ## Requirements
 
 - Windows 10 or 11
-- EA Sports WRC, with SimHub set up for it as usual
+- EA Sports WRC, with its telemetry switched on in SimHub. See [Set up EA Sports WRC in SimHub](#set-up-ea-sports-wrc-in-simhub).
 - [SimHub](https://www.simhubdash.com/) 9.13 or later
 - Streamlabs Desktop, OBS or anything else that has a browser source
 - A RaceNet account, the same EA account you play on
@@ -91,13 +91,50 @@ Unblock-File $zip.FullName
 Expand-Archive $zip.FullName -DestinationPath "${env:ProgramFiles(x86)}\SimHub" -Force
 ```
 
+## Set up EA Sports WRC in SimHub
+
+The plugin learns where you are on a stage from the game's telemetry, which reaches it through SimHub. EA Sports WRC sends no telemetry until it is told to, so SimHub has to switch it on once. Without this step the tower never appears during a stage.
+
+1. Start EA Sports WRC once and quit it, so the game creates its settings folder.
+2. In SimHub, choose EA Sports WRC as the game.
+3. If SimHub says the game is not configured for telemetry, press the button it offers to fix that.
+4. If the game was running, restart it.
+
+To check it works, start driving. SimHub shows whether it is receiving data from the game. If it is not, go through the steps above again.
+
+If you use other telemetry apps, such as a motion rig or a wheel tool, they may have changed the game's telemetry settings. Run SimHub's fix again after setting them up.
+
 ## Add it to your stream
 
-The plugin's screen is "WRC rival tower" in SimHub's left menu. It shows the browser source address, `http://127.0.0.1:8889/` by default.
+The plugin's screen is "WRC rival tower" in SimHub's left menu. At the top, under Status, it shows the browser source address, `http://127.0.0.1:8889/` by default.
 
-In Streamlabs Desktop or OBS, add a Browser Source with that address, 1920 wide and 1080 high, and put it above the game capture. The page is transparent apart from the tower.
+In OBS:
 
-To check the position before a rally, turn on Show test tower on the plugin's screen. It plays a made-up stage on the browser source and turns itself off when a real stage starts. To try out a look, press Preview under Appearance. It opens a window with the test tower at half size, which follows your changes as you make them. While that window is open, the test tower also shows on the browser source.
+1. In the Sources box, press + and choose Browser.
+2. Give it a name and press OK.
+3. Set URL to the address from the plugin's screen, Width to 1920 and Height to 1080. Press OK.
+4. In the Sources list, drag it above your game capture.
+
+In Streamlabs Desktop:
+
+1. Press + next to Sources, choose Browser Source and press Add Source.
+2. Give it a name and press Add Source.
+3. Set URL to the address from the plugin's screen, Width to 1920 and Height to 1080. Press Done.
+4. In the Sources list, drag it above your game capture.
+
+The page is transparent apart from the tower, and the tower only shows during a stage. So right after adding the source you will see nothing. That is normal, and the test tower is there to check it.
+
+### Check it with the test tower
+
+1. Keep OBS or Streamlabs open on the scene with the browser source.
+2. On the plugin's screen in SimHub, tick Show test tower under Tower.
+3. Within a few seconds the tower appears in the OBS or Streamlabs preview and plays a made-up stage, split by split. The status line on the plugin's screen reads "Showing the test tower."
+4. Move and size the tower with Corner, Distance from edges and Size under Appearance. Leave the browser source itself at 1920 by 1080 covering the whole scene, so those settings line up with the screen.
+5. Untick Show test tower when you are done. If you forget, it turns itself off when a real stage starts.
+
+If the test tower does not show up, check that Tower on is ticked, because it hides the test tower too. Then check that the browser source URL matches the address on the plugin's screen. If you started OBS or Streamlabs before SimHub, refresh the browser source once: open its properties and press Refresh cache of current page.
+
+To try out a look, press Preview under Appearance. It opens a window with the test tower at half size, which follows your changes as you make them. While that window is open, the test tower also shows on the browser source.
 
 ## Sign in to RaceNet
 
@@ -148,7 +185,7 @@ While a club is pinned, the plugin searches only that club. When you race in ano
 - If SimHub does not list the plugin, Windows may be blocking the files you downloaded. Close SimHub, right-click the zip, choose Properties, tick Unblock at the bottom of the General tab and press OK. Then copy the files again.
 - If the sign-in window fails to open, your SimHub may be newer than the plugin expects. Report your SimHub version on the [Issues page](https://github.com/soend/wrc-rival-overlay/issues).
 - If the browser source stays empty, turn on Show test tower first, because the tower hides outside a stage. If it still shows nothing, check that the browser source has the same address as the plugin's screen.
-- If the tower stays hidden during a club stage, check the status line on the plugin's screen. If more than one club fits the stage, or an old club is still pinned, see [Pinning a club](#pinning-a-club).
+- If the tower stays hidden during a club stage, first check that SimHub is receiving data from the game. If it is not, see [Set up EA Sports WRC in SimHub](#set-up-ea-sports-wrc-in-simhub). Otherwise check the status line on the plugin's screen. If more than one club fits the stage, or an old club is still pinned, see [Pinning a club](#pinning-a-club).
 - If the sign-in is stuck, close SimHub, paste `%LOCALAPPDATA%` into File Explorer's address bar and delete the `WrcRivalOverlay` folder there. Then start SimHub and sign in again.
 
 When you report a problem, it helps to include what the plugin wrote to SimHub's log. That is `SimHub.txt` in the `Logs` folder inside the SimHub folder, and the plugin's lines start with `WRC rival tower:`. They never contain your token.
