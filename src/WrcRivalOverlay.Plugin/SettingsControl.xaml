@@ -298,24 +298,45 @@
 
             <!-- Settings most Drivers never need. Closed each time the screen opens. -->
             <styles:SHSection Title="ADVANCED" ShowSeparator="True">
-                <Expander Header="Web server" IsExpanded="False" Margin="0,4">
-                    <StackPanel>
-                        <DockPanel Style="{StaticResource Row}">
-                            <StackPanel Style="{StaticResource LabelCell}">
-                                <TextBlock Text="Port" VerticalAlignment="Center" />
-                                <ContentControl Style="{StaticResource Help}">
-                                    <ContentControl.ToolTip>
-                                        <TextBlock Style="{StaticResource Tip}" Text="The port in the browser source address. Change it only if another program already uses 8889, then update the address in Streamlabs." />
-                                    </ContentControl.ToolTip>
-                                </ContentControl>
-                            </StackPanel>
-                            <TextBox x:Name="Port" Width="80" />
-                        </DockPanel>
-                        <TextBlock Style="{StaticResource Note}">
-                            1024 to 65535. Changing it changes the browser source address.
-                        </TextBlock>
-                    </StackPanel>
-                </Expander>
+                <StackPanel>
+                    <Expander Header="Web server" IsExpanded="False" Margin="0,4">
+                        <StackPanel>
+                            <DockPanel Style="{StaticResource Row}">
+                                <StackPanel Style="{StaticResource LabelCell}">
+                                    <TextBlock Text="Port" VerticalAlignment="Center" />
+                                    <ContentControl Style="{StaticResource Help}">
+                                        <ContentControl.ToolTip>
+                                            <TextBlock Style="{StaticResource Tip}" Text="The port in the browser source address. Change it only if another program already uses 8889, then update the address in Streamlabs." />
+                                        </ContentControl.ToolTip>
+                                    </ContentControl>
+                                </StackPanel>
+                                <TextBox x:Name="Port" Width="80" />
+                            </DockPanel>
+                            <TextBlock Style="{StaticResource Note}">
+                                1024 to 65535. Changing it changes the browser source address.
+                            </TextBlock>
+                        </StackPanel>
+                    </Expander>
+                    <Expander Header="Save RaceNet data" IsExpanded="False" Margin="0,4">
+                        <StackPanel>
+                            <DockPanel Style="{StaticResource Row}">
+                                <StackPanel Style="{StaticResource LabelCell}">
+                                    <TextBlock Text="Save RaceNet data" VerticalAlignment="Center" />
+                                    <ContentControl Style="{StaticResource Help}">
+                                        <ContentControl.ToolTip>
+                                            <TextBlock Style="{StaticResource Tip}" Text="Keeps a copy of everything the plugin gets from RaceNet, for the plugin's developer to test with. After each club stage it also gets your own split times. Leave it off unless you were asked to turn it on." />
+                                        </ContentControl.ToolTip>
+                                    </ContentControl>
+                                </StackPanel>
+                                <CheckBox x:Name="SaveRaceNetData" Click="SaveRaceNetData_Click" VerticalAlignment="Center" />
+                                <styles:SHButtonSecondary x:Name="OpenSavesFolder" Click="OpenSavesFolder_Click" Margin="8,0,0,0" HorizontalAlignment="Left">Open folder</styles:SHButtonSecondary>
+                            </DockPanel>
+                            <TextBlock Style="{StaticResource Note}">
+                                The saved data has the names of the drivers in your clubs. Send it to the developer only, not anywhere public.
+                            </TextBlock>
+                        </StackPanel>
+                    </Expander>
+                </StackPanel>
             </styles:SHSection>
 
             <styles:SHSection Title="ABOUT" ShowSeparator="True">

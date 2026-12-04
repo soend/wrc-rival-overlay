@@ -71,7 +71,7 @@ namespace WrcRivalOverlay.Plugin
             var splits = new SplitsCache(Paths.SplitsFolder);
             _host = new OverlayHost(settings ?? new PluginSettings(), RaceNet, SignIn,
                 SystemClock.Instance, port => new HttpListenerOverlayListener(port),
-                saved => this.SaveCommonSettings(SettingsName, saved), Log, splits);
+                saved => this.SaveCommonSettings(SettingsName, saved), Log, splits, Paths.RaceNetSavesFolder);
             _host.Start();
             Updates.Start();
             _preview = new TowerPreview(_host, Paths.PreviewProfileFolder, Log);

@@ -57,9 +57,10 @@ namespace WrcRivalOverlay.Plugin.Logic
         /// <param name="save">Writes the settings the SimHub way. Called from the refresh timer after a change, and on dispose.</param>
         /// <param name="signIn">The RaceNet sign-in. The host uses it for the client's tokens but does not dispose it.</param>
         /// <param name="log">One line for SimHub's log.</param>
+        /// <param name="savesFolder">Where RaceNet answers go while "Save RaceNet data" is on, or null to never save them.</param>
         public OverlayHost(PluginSettings saved, IRaceNetTransport transport, SignInSession signIn, IClock clock,
             Func<int, IOverlayListener> listen, Action<PluginSettings> save, Action<string> log,
-            SplitsCache? splitsCache = null)
+            SplitsCache? splitsCache = null, string? savesFolder = null)
         {
             _save = save;
             _log = log;
@@ -68,6 +69,9 @@ namespace WrcRivalOverlay.Plugin.Logic
             _signIn = signIn;
             _signIn.LineChanged += OnSignInLine;
 
+            SavesFolder = savesFolder;
+            if (savesFolder != null)
+                transport = new SavingTransport(transport, savesFolder, () => _towerSettings.SaveRaceNetData, clock, log);
             _overlay = new LiveOverlay(transport, signIn, clock, () => _towerSettings, () => AccountName, listen, RefreshInterval,
                 log, splitsCache, _settings.LastRally);
             _overlay.Identifier.PreviousRallyChanged += RememberRally;
@@ -105,6 +109,9 @@ namespace WrcRivalOverlay.Plugin.Logic
                     return _settings.Clone();
             }
         }
+
+        /// <summary>Where RaceNet answers are saved while "Save RaceNet data" is on, or null if they never are.</summary>
+        public string? SavesFolder { get; }
 
         public string StatusLine => _statusLine;
 

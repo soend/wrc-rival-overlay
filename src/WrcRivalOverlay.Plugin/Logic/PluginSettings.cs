@@ -69,6 +69,9 @@ namespace WrcRivalOverlay.Plugin.Logic
         /// <summary>1024 to 65535.</summary>
         public int Port { get; set; } = DefaultPort;
 
+        /// <summary>Whether RaceNet answers are saved for making test fixtures. Under Advanced.</summary>
+        public bool SaveRaceNetData { get; set; }
+
         public PluginSettings Clone() => (PluginSettings)MemberwiseClone();
 
         /// <summary>
@@ -131,6 +134,7 @@ namespace WrcRivalOverlay.Plugin.Logic
             TimeTrialBoard = TimeTrialBoard,
             ResultHold = TimeSpan.FromSeconds(ResultHoldSeconds),
             Appearance = ToAppearance(),
+            SaveRaceNetData = SaveRaceNetData,
         };
 
         public static bool IsColor(string? text) => text != null && ColorPattern.IsMatch(text);

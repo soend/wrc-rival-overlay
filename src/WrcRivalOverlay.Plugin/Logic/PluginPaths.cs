@@ -20,6 +20,9 @@ namespace WrcRivalOverlay.Plugin.Logic
         /// <summary>Splits kept until the rally closes.</summary>
         public string SplitsFolder => Path.Combine(DataFolder, "splits");
 
+        /// <summary>RaceNet answers saved while "Save RaceNet data" is on, one folder per run of SimHub.</summary>
+        public string RaceNetSavesFolder => Path.Combine(DataFolder, "racenet-saves");
+
         /// <summary>The encrypted refresh token.</summary>
         public string SignInFile => Path.Combine(DataFolder, "signin.dat");
 

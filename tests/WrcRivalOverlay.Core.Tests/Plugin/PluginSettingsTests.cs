@@ -16,6 +16,7 @@ public class PluginSettingsTests
         Assert.Null(s.PinnedClubId);
         Assert.Equal(15, s.ResultHoldSeconds);
         Assert.Equal(8889, s.Port);
+        Assert.False(s.SaveRaceNetData);
         Assert.Equal(OverlayAppearance.Default.ToJsonish(), s.ToAppearance().ToJsonish());
     }
 
@@ -104,6 +105,7 @@ public class PluginSettingsTests
             Corner = OverlayCorner.BottomRight,
             SizePercent = 125,
             PanelOpacityPercent = 50,
+            SaveRaceNetData = true,
         }.ToTowerSettings();
 
         Assert.False(tower.TowerOn);
@@ -113,6 +115,7 @@ public class PluginSettingsTests
         Assert.Equal(OverlayCorner.BottomRight, tower.Appearance.Corner);
         Assert.Equal(1.25, tower.Appearance.Scale);
         Assert.Equal(0.5, tower.Appearance.PanelOpacity);
+        Assert.True(tower.SaveRaceNetData);
     }
 
     [Fact]

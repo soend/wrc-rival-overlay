@@ -44,7 +44,11 @@ public sealed class OverlayHostTests : IDisposable
         _host?.Dispose();
         _session.Dispose();
         _http.Dispose();
+        if (Directory.Exists(_saves))
+            Directory.Delete(_saves, recursive: true);
     }
+
+    private readonly string _saves = Path.Combine(Path.GetTempPath(), "overlay-host-saves-" + Guid.NewGuid().ToString("N"));
 
     private OverlayHost Start(PluginSettings? settings = null, Func<int, IOverlayListener>? listen = null)
     {
@@ -64,7 +68,8 @@ public sealed class OverlayHostTests : IDisposable
             {
                 lock (_log)
                     _log.Add(line);
-            });
+            },
+            savesFolder: _saves);
         _host.Start();
         return _host;
     }
@@ -305,6 +310,33 @@ public sealed class OverlayHostTests : IDisposable
 
         Assert.True(clubs.IsSuccess);
         Assert.Contains(clubs.Value!, c => c.ClubId == "10002");
+    }
+
+    [Fact]
+    public async Task RaceNet_answers_are_saved_while_the_setting_is_on()
+    {
+        var host = Start(new PluginSettings { SaveRaceNetData = true });
+        _signIn.Json(FakeHttp.Tokens("access-1"));
+        await SignIn(host, "refresh-1");
+
+        await host.LoadClubsAsync();
+
+        var session = Assert.Single(Directory.GetDirectories(_saves));
+        var line = JObject.Parse(Assert.Single(File.ReadAllLines(Path.Combine(session, "requests.jsonl"))));
+        Assert.StartsWith("wrc2023clubs/memberships/", (string?)line["path"]);
+        Assert.Equal(_saves, host.SavesFolder);
+    }
+
+    [Fact]
+    public async Task Nothing_is_saved_while_the_setting_is_off()
+    {
+        var host = Start();
+        _signIn.Json(FakeHttp.Tokens("access-1"));
+        await SignIn(host, "refresh-1");
+
+        await host.LoadClubsAsync();
+
+        Assert.False(Directory.Exists(_saves));
     }
 
     [Fact]

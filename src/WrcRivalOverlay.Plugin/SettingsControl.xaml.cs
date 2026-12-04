@@ -185,6 +185,7 @@ namespace WrcRivalOverlay.Plugin
                 PanelOpacityText.Text = s.PanelOpacityPercent + "%";
                 Port.Text = s.Port.ToString(CultureInfo.InvariantCulture);
                 Address.Text = _host.BrowserSourceAddress;
+                SaveRaceNetData.IsChecked = s.SaveRaceNetData;
             }
             finally
             {
@@ -316,6 +317,28 @@ namespace WrcRivalOverlay.Plugin
             var seconds = (int)Math.Round(e.NewValue);
             ResultHoldText.Text = seconds + " s";
             Change(s => s.ResultHoldSeconds = seconds);
+        }
+
+        private void SaveRaceNetData_Click(object sender, RoutedEventArgs e) => Change(s => s.SaveRaceNetData = SaveRaceNetData.IsChecked == true);
+
+        /// <summary>Opens the folder the RaceNet data is saved in, made first if nothing has been saved yet.</summary>
+        private void OpenSavesFolder_Click(object sender, RoutedEventArgs e)
+        {
+            var folder = _host.SavesFolder;
+            if (folder == null)
+                return;
+            try
+            {
+                System.IO.Directory.CreateDirectory(folder);
+                using (System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(folder) { UseShellExecute = true }))
+                {
+                }
+            }
+            catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException
+                || ex is System.ComponentModel.Win32Exception || ex is InvalidOperationException)
+            {
+                // Nothing to show it in. The folder is %LOCALAPPDATA%\WrcRivalOverlay\racenet-saves.
+            }
         }
 
         /// <summary>Opens a link in the Driver's own browser.</summary>
