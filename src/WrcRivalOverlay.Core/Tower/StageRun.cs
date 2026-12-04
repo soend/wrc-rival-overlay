@@ -144,6 +144,14 @@ namespace WrcRivalOverlay.Core.Tower
             _cancel.Cancel();
         }
 
+        /// <summary>
+        /// For work that should finish even after a newer run starts: cancelled only when the tower is thrown away.
+        /// </summary>
+        public CancellationToken LastingToken => _tower.DisposedToken;
+
+        /// <summary>Keeps work that a newer run does not stop. <see cref="RivalTower.Pending"/> still waits for it.</summary>
+        public void TrackLasting(Task task) => _tower.TrackLasting(task);
+
         /// <summary>Keeps the task, and swallows the cancellation a newer run causes.</summary>
         public void Track(Task task) =>
             Work.Add(task.ContinueWith(t => { _ = t.Exception; }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default));

@@ -1,0 +1,62 @@
+{
+ "next": null,
+ "previous": null,
+ "totalEntrantCount": 3,
+ "isPlayerInLeaderboard": true,
+ "percentile": 35,
+ "entries": [
+  {
+   "ssid": "1000000000000",
+   "displayName": "Driver",
+   "rank": 1,
+   "leaderboardId": "lb013",
+   "wrcPlayerId": "driverId",
+   "time": "00:03:47.3990000",
+   "differenceToFirst": "00:00:00",
+   "nationalityID": 43,
+   "assists": [
+    4
+   ],
+   "timeAccumulated": "00:36:33.8200000",
+   "timePenalty": "00:00:00",
+   "vehicle": "Toyota GR Yaris Rally2",
+   "points": 25,
+   "platform": 128,
+   "playerEntry": true
+  },
+  {
+   "ssid": "1000000000003",
+   "displayName": "Rival03",
+   "rank": 2,
+   "leaderboardId": "lb013",
+   "wrcPlayerId": "player03",
+   "time": "00:03:55.7800000",
+   "differenceToFirst": "00:00:08.3810000",
+   "nationalityID": 43,
+   "assists": [],
+   "timeAccumulated": "00:44:59.9670000",
+   "timePenalty": "00:00:00",
+   "vehicle": "ŠKODA Fabia RS Rally2",
+   "points": 18,
+   "platform": 128,
+   "playerEntry": false
+  },
+  {
+   "ssid": "1000000000005",
+   "displayName": "Rival05",
+   "rank": 3,
+   "leaderboardId": "lb013",
+   "wrcPlayerId": "player05",
+   "time": "00:03:59.8740000",
+   "differenceToFirst": "00:00:12.4750000",
+   "nationalityID": 15,
+   "assists": [],
+   "timeAccumulated": "00:38:42.0760000",
+   "timePenalty": "00:00:00",
+   "vehicle": "Ford Fiesta Rally2",
+   "points": 15,
+   "platform": 128,
+   "playerEntry": false
+  }
+ ]
+}

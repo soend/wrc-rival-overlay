@@ -329,6 +329,27 @@ public sealed class RivalTowerTests : IDisposable
     }
 
     [Fact]
+    public async Task While_saving_the_next_stage_starting_does_not_stop_the_Drivers_own_splits_being_fetched()
+    {
+        // Seen on Rally Japan: RaceNet listed SS1's result the second SS2 started, and the new run cancelled the fetch.
+        _settings.SaveRaceNetData = true;
+        Push(_run.Next(progress: 0));
+        DriveThrough(3);
+        _transport.Bodies[StageBoard] = LiveScandia.WithoutDriver(Fixtures.Read("ss2-board-stage.json"));
+        _clock.HoldWaitsOf = TimeSpan.FromSeconds(30);
+        Push(_run.Finish(DriverResult, DriverSplits[3]));
+
+        _transport.Bodies[StageBoard] = Fixtures.Read("ss2-board-stage.json");
+        Push(_run.Restart(newSession: true));
+        _clock.HoldWaitsOf = null;
+        _clock.ReleaseWaits();
+        await _tower.Pending;
+
+        Assert.Equal(1, _transport.CountTo(DriverSplitsPath));
+        Assert.Contains("SS2 Ljosdalstjønn: your split times match RaceNet's", _log);
+    }
+
+    [Fact]
     public void The_result_hold_follows_the_setting()
     {
         _settings.ResultHold = TimeSpan.FromSeconds(5);

@@ -11,11 +11,12 @@ The repo is public, so as the spec's Fixtures section says, every player's displ
 club owner's avatar, and all club names, club ids, championship ids, event ids, stage ids and leaderboard ids are
 replaced with placeholders. The Driver, the entry RaceNet marks playerEntry, is Driver and driverId. Everyone else is
 RivalNN and playerNN with the same number, in order of first appearance. Clubs are Club NN with ids from 10001. The
-club's join code and paging cursors are replaced, and the 5 Hz trace channels in splits answers are set to null.
+club's join code, social media links and paging cursors are replaced, and the 5 Hz trace channels in splits answers are set to null.
 
 Nothing is written unless two checks pass:
-- No real value that was replaced appears anywhere in the output, in a body or a path. A short value can turn up
-  inside an unrelated word: after checking it by eye, pass it with --allow.
+- No real value that was replaced appears anywhere in the output, in a body or a path. An id of digits only counts
+  as a whole number, not inside a longer one. A short value can still turn up inside an unrelated word: after
+  checking it by eye, pass it with --allow.
 - Every string field is one the committed fixtures already have. A field RaceNet added since may hold a name, so it
   stops the run until the script is taught what to do with it.
 """
@@ -37,7 +38,7 @@ PLAYER_FIELDS = {'displayName', 'wrcPlayerId', 'ssid', 'ownerSSID', 'ownerDispla
                  'creatorDisplayName', 'playerName'}
 REPLACED_FIELDS = PLAYER_FIELDS | {'clubID', 'clubName', 'clubDescription', 'accessCode', 'ownerProfileImageUrl',
                                    'championshipID', 'championshipIDs', 'leaderboardID', 'leaderboardId',
-                                   'next', 'previous'}
+                                   'next', 'previous', 'url'}
 # Checked by the leak check rather than replaced everywhere: see ID_PARENTS.
 SAFE_FIELDS.add('id')
 
@@ -206,6 +207,9 @@ class Anonymizer:
                 o[key] = 'REDACTED' if value else value
             elif key == 'ownerProfileImageUrl':
                 o[key] = 'https://example.invalid/avatar.jpg' if value else value
+            elif key == 'url':
+                # A club's social media links, such as its Discord invite.
+                o[key] = 'https://example.invalid/club' if value else value
             elif key == 'championshipID':
                 o[key] = self.championship(value)
             elif key == 'championshipIDs':
@@ -266,6 +270,14 @@ def file_name(path):
     if m:
         return f'{"friends" if m.group(4) else "everyone"}-{m.group(1)}-{m.group(2)}-{"wet" if m.group(3) == "1" else "dry"}.json'
     return None
+
+
+def appears(value, text):
+    """True if value is in text. A value of digits only, such as a club id, counts only as a whole number, so club
+    117 is not found in 1176.7477, 30.117Z or 01:43:117."""
+    if value.isdigit():
+        return re.search(r'(?<![\d.:])' + value + r'(?![\d.:])', text) is not None
+    return value in text
 
 
 def unknown_fields(o, found, key=None):
@@ -336,8 +348,9 @@ def main(argv):
         files[new_path] = (name, json.dumps(body, indent=1, ensure_ascii=False) + '\n')
 
     texts = [p for p in files] + [t for _, t in files.values()]
-    placeholders = a.p.made | {'player', 'REDACTED', 'Sample club', 'https://example.invalid/avatar.jpg'}
-    leaks = sorted(v for v in real - allow - placeholders if any(v in t for t in texts))
+    placeholders = a.p.made | {'player', 'REDACTED', 'Sample club', 'https://example.invalid/avatar.jpg',
+                               'https://example.invalid/club'}
+    leaks = sorted(v for v in real - allow - placeholders if any(appears(v, t) for t in texts))
     unknown = set()
     for _, text in files.values():
         unknown_fields(json.loads(text), unknown)

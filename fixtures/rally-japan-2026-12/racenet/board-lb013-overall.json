@@ -1,0 +1,43 @@
+{
+ "next": null,
+ "previous": null,
+ "totalEntrantCount": 2,
+ "isPlayerInLeaderboard": false,
+ "percentile": 0,
+ "entries": [
+  {
+   "ssid": "1000000000005",
+   "displayName": "Rival05",
+   "rank": 1,
+   "leaderboardId": "lb013",
+   "wrcPlayerId": "player05",
+   "time": "00:03:59.8740000",
+   "differenceToFirst": "00:00:00",
+   "nationalityID": 15,
+   "assists": [],
+   "timeAccumulated": "00:38:42.0760000",
+   "timePenalty": "00:00:00",
+   "vehicle": "Ford Fiesta Rally2",
+   "points": 25,
+   "platform": 128,
+   "playerEntry": false
+  },
+  {
+   "ssid": "1000000000003",
+   "displayName": "Rival03",
+   "rank": 2,
+   "leaderboardId": "lb013",
+   "wrcPlayerId": "player03",
+   "time": "00:03:55.7800000",
+   "differenceToFirst": "00:06:17.8910000",
+   "nationalityID": 43,
+   "assists": [],
+   "timeAccumulated": "00:44:59.9670000",
+   "timePenalty": "00:00:00",
+   "vehicle": "ŠKODA Fabia RS Rally2",
+   "points": 18,
+   "platform": 128,
+   "playerEntry": false
+  }
+ ]
+}

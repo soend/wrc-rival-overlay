@@ -11,16 +11,35 @@ internal sealed class FakeClock : IClock
 
     public List<TimeSpan> Delays { get; } = new();
 
-    /// <summary>When true, a wait stays pending until it is cancelled, as a long real wait would.</summary>
+    private readonly List<TaskCompletionSource> _held = new();
+
+    /// <summary>When true, a wait stays pending until it is cancelled or <see cref="ReleaseWaits"/> ends it, as a long real wait would.</summary>
     public bool HoldWaits { get; set; }
+
+    /// <summary>When set, only waits of this length are held, as <see cref="HoldWaits"/> holds them all.</summary>
+    public TimeSpan? HoldWaitsOf { get; set; }
+
+    /// <summary>Ends every wait held so far, as if its time had passed.</summary>
+    public void ReleaseWaits()
+    {
+        var held = _held.ToList();
+        _held.Clear();
+        foreach (var wait in held)
+            wait.TrySetResult();
+    }
 
     public void Advance(TimeSpan by) => UtcNow += by;
 
     public Task Delay(TimeSpan duration, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (HoldWaits && duration > TimeSpan.Zero)
-            return Task.Delay(Timeout.Infinite, cancellationToken);
+        if ((HoldWaits || duration == HoldWaitsOf) && duration > TimeSpan.Zero)
+        {
+            var wait = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            cancellationToken.Register(() => wait.TrySetCanceled(cancellationToken));
+            _held.Add(wait);
+            return wait.Task;
+        }
         if (duration > TimeSpan.Zero)
         {
             Delays.Add(duration);

@@ -1,0 +1,425 @@
+{
+ "clubID": "10001",
+ "officialClubType": 0,
+ "accessCode": "REDACTED",
+ "status": 1,
+ "role": 3,
+ "reaction": 0,
+ "creatorSSID": "1000000000001",
+ "creatorDisplayName": "Rival01",
+ "ownerSSID": "1000000000001",
+ "ownerDisplayName": "Rival01",
+ "ownerProfileImageUrl": "https://example.invalid/avatar.jpg",
+ "clubName": "Club 01",
+ "clubDescription": "Sample club",
+ "activeMemberCount": 640,
+ "likeCount": 48,
+ "dislikeCount": 1,
+ "imageCatalogueID": "13",
+ "platform": 0,
+ "accessLevel": 0,
+ "clubCreatedAt": "2023-10-24T05:01:22.8416698",
+ "socialMediaLinks": [
+  {
+   "socialPlatform": 0,
+   "url": "https://example.invalid/club"
+  }
+ ],
+ "championshipIDs": [
+  "champ01",
+  "champ02",
+  "champ03",
+  "champ04",
+  "champ05",
+  "champ06",
+  "champ07",
+  "champ08",
+  "champ09",
+  "champ10",
+  "champ11",
+  "champ12",
+  "champ13",
+  "champ14",
+  "champ15",
+  "champ16",
+  "champ17",
+  "champ18",
+  "champ19",
+  "champ20",
+  "champ21",
+  "champ22",
+  "champ23",
+  "champ24",
+  "champ25",
+  "champ26",
+  "champ27",
+  "champ28",
+  "champ29",
+  "champ30",
+  "champ31",
+  "champ32",
+  "champ33",
+  "champ34",
+  "champ35",
+  "champ36",
+  "champ37",
+  "champ38",
+  "champ39",
+  "champ40"
+ ],
+ "currentChampionship": {
+  "id": "champ01",
+  "clubID": "10001",
+  "leaderboardID": null,
+  "relativeTimeUntilOpen": "-5.05:44:00.4846735",
+  "relativeTimeUntilClose": "1.18:15:59.5153265",
+  "absoluteOpenDate": "2026-11-29T13:10:51.283Z",
+  "absoluteCloseDate": "2026-12-06T13:10:51.283Z",
+  "settings": {
+   "name": "CHAMPIONSHIP",
+   "format": 0,
+   "bonusPointsMode": 0,
+   "scoringSystem": 0,
+   "trackDegradation": 1,
+   "damageLevel": 0,
+   "isHardcoreDamageEnabled": false,
+   "isAssistsAllowed": true,
+   "isTuningAllowed": true
+  },
+  "events": [
+   {
+    "id": "event01",
+    "leaderboardID": "lb001",
+    "relativeTimeUntilOpen": "-5.05:44:00.4846735",
+    "relativeTimeUntilClose": "-3.05:44:00.4846735",
+    "absoluteOpenDate": "2026-11-29T13:10:51.283Z",
+    "absoluteCloseDate": "2026-12-01T13:10:51.283Z",
+    "status": 2,
+    "eventSettings": {
+     "vehicleClassID": 21,
+     "vehicleClass": "WRC2",
+     "weatherSeasonID": 3,
+     "weatherSeason": "Autumn",
+     "locationID": 25,
+     "location": "FORUM8 Rally Japan",
+     "duration": "2.00:00:00"
+    },
+    "stages": [
+     {
+      "id": "stage001",
+      "leaderboardID": "lb002",
+      "stageSettings": {
+       "routeID": 316,
+       "route": "Higashino",
+       "weatherAndSurfaceID": 1,
+       "weatherAndSurface": "Clear (Dry)",
+       "timeOfDayID": 7,
+       "timeOfDay": "Night",
+       "serviceAreaID": 4,
+       "serviceArea": "Long",
+       "distance": 6.9
+      }
+     },
+     {
+      "id": "stage002",
+      "leaderboardID": "lb003",
+      "stageSettings": {
+       "routeID": 315,
+       "route": "Tegano",
+       "weatherAndSurfaceID": 1,
+       "weatherAndSurface": "Clear (Dry)",
+       "timeOfDayID": 7,
+       "timeOfDay": "Night",
+       "serviceAreaID": 1,
+       "serviceArea": "None",
+       "distance": 13.7
+      }
+     },
+     {
+      "id": "stage003",
+      "leaderboardID": "lb004",
+      "stageSettings": {
+       "routeID": 310,
+       "route": "Oninotaira",
+       "weatherAndSurfaceID": 25,
+       "weatherAndSurface": "Partly Cloudy (Dry)",
+       "timeOfDayID": 4,
+       "timeOfDay": "Afternoon",
+       "serviceAreaID": 4,
+       "serviceArea": "Long",
+       "distance": 11.4
+      }
+     },
+     {
+      "id": "stage004",
+      "leaderboardID": "lb005",
+      "stageSettings": {
+       "routeID": 312,
+       "route": "Habu Dam",
+       "weatherAndSurfaceID": 25,
+       "weatherAndSurface": "Partly Cloudy (Dry)",
+       "timeOfDayID": 4,
+       "timeOfDay": "Afternoon",
+       "serviceAreaID": 1,
+       "serviceArea": "None",
+       "distance": 10.3
+      }
+     },
+     {
+      "id": "stage005",
+      "leaderboardID": "lb006",
+      "stageSettings": {
+       "routeID": 314,
+       "route": "Nenoue Plateau",
+       "weatherAndSurfaceID": 1,
+       "weatherAndSurface": "Clear (Dry)",
+       "timeOfDayID": 4,
+       "timeOfDay": "Afternoon",
+       "serviceAreaID": 4,
+       "serviceArea": "Long",
+       "distance": 13.7
+      }
+     },
+     {
+      "id": "stage006",
+      "leaderboardID": "lb001",
+      "stageSettings": {
+       "routeID": 317,
+       "route": "Hokono Lake",
+       "weatherAndSurfaceID": 25,
+       "weatherAndSurface": "Partly Cloudy (Dry)",
+       "timeOfDayID": 5,
+       "timeOfDay": "Sunset",
+       "serviceAreaID": 1,
+       "serviceArea": "None",
+       "distance": 6.9
+      }
+     }
+    ]
+   },
+   {
+    "id": "event02",
+    "leaderboardID": "lb007",
+    "relativeTimeUntilOpen": "-3.05:44:00.4846735",
+    "relativeTimeUntilClose": "-1.05:44:00.4846735",
+    "absoluteOpenDate": "2026-12-01T13:10:51.283Z",
+    "absoluteCloseDate": "2026-12-03T13:10:51.283Z",
+    "status": 2,
+    "eventSettings": {
+     "vehicleClassID": 21,
+     "vehicleClass": "WRC2",
+     "weatherSeasonID": 3,
+     "weatherSeason": "Autumn",
+     "locationID": 25,
+     "location": "FORUM8 Rally Japan",
+     "duration": "2.00:00:00"
+    },
+    "stages": [
+     {
+      "id": "stage007",
+      "leaderboardID": "lb008",
+      "stageSettings": {
+       "routeID": 316,
+       "route": "Higashino",
+       "weatherAndSurfaceID": 1,
+       "weatherAndSurface": "Clear (Dry)",
+       "timeOfDayID": 7,
+       "timeOfDay": "Night",
+       "serviceAreaID": 4,
+       "serviceArea": "Long",
+       "distance": 6.9
+      }
+     },
+     {
+      "id": "stage008",
+      "leaderboardID": "lb009",
+      "stageSettings": {
+       "routeID": 315,
+       "route": "Tegano",
+       "weatherAndSurfaceID": 1,
+       "weatherAndSurface": "Clear (Dry)",
+       "timeOfDayID": 7,
+       "timeOfDay": "Night",
+       "serviceAreaID": 1,
+       "serviceArea": "None",
+       "distance": 13.7
+      }
+     },
+     {
+      "id": "stage009",
+      "leaderboardID": "lb010",
+      "stageSettings": {
+       "routeID": 310,
+       "route": "Oninotaira",
+       "weatherAndSurfaceID": 25,
+       "weatherAndSurface": "Partly Cloudy (Dry)",
+       "timeOfDayID": 4,
+       "timeOfDay": "Afternoon",
+       "serviceAreaID": 4,
+       "serviceArea": "Long",
+       "distance": 11.4
+      }
+     },
+     {
+      "id": "stage010",
+      "leaderboardID": "lb011",
+      "stageSettings": {
+       "routeID": 312,
+       "route": "Habu Dam",
+       "weatherAndSurfaceID": 25,
+       "weatherAndSurface": "Partly Cloudy (Dry)",
+       "timeOfDayID": 4,
+       "timeOfDay": "Afternoon",
+       "serviceAreaID": 1,
+       "serviceArea": "None",
+       "distance": 10.3
+      }
+     },
+     {
+      "id": "stage011",
+      "leaderboardID": "lb012",
+      "stageSettings": {
+       "routeID": 314,
+       "route": "Nenoue Plateau",
+       "weatherAndSurfaceID": 1,
+       "weatherAndSurface": "Clear (Dry)",
+       "timeOfDayID": 4,
+       "timeOfDay": "Afternoon",
+       "serviceAreaID": 4,
+       "serviceArea": "Long",
+       "distance": 13.7
+      }
+     },
+     {
+      "id": "stage012",
+      "leaderboardID": "lb007",
+      "stageSettings": {
+       "routeID": 317,
+       "route": "Hokono Lake",
+       "weatherAndSurfaceID": 25,
+       "weatherAndSurface": "Partly Cloudy (Dry)",
+       "timeOfDayID": 5,
+       "timeOfDay": "Sunset",
+       "serviceAreaID": 1,
+       "serviceArea": "None",
+       "distance": 6.9
+      }
+     }
+    ]
+   },
+   {
+    "id": "event03",
+    "leaderboardID": "lb013",
+    "relativeTimeUntilOpen": "-1.05:44:00.4846735",
+    "relativeTimeUntilClose": "1.18:15:59.5153265",
+    "absoluteOpenDate": "2026-12-03T13:10:51.283Z",
+    "absoluteCloseDate": "2026-12-06T13:10:51.283Z",
+    "status": 1,
+    "eventSettings": {
+     "vehicleClassID": 21,
+     "vehicleClass": "WRC2",
+     "weatherSeasonID": 3,
+     "weatherSeason": "Autumn",
+     "locationID": 25,
+     "location": "FORUM8 Rally Japan",
+     "duration": "3.00:00:00"
+    },
+    "stages": [
+     {
+      "id": "stage013",
+      "leaderboardID": "lb014",
+      "stageSettings": {
+       "routeID": 316,
+       "route": "Higashino",
+       "weatherAndSurfaceID": 1,
+       "weatherAndSurface": "Clear (Dry)",
+       "timeOfDayID": 7,
+       "timeOfDay": "Night",
+       "serviceAreaID": 4,
+       "serviceArea": "Long",
+       "distance": 6.9
+      }
+     },
+     {
+      "id": "stage014",
+      "leaderboardID": "lb015",
+      "stageSettings": {
+       "routeID": 315,
+       "route": "Tegano",
+       "weatherAndSurfaceID": 1,
+       "weatherAndSurface": "Clear (Dry)",
+       "timeOfDayID": 7,
+       "timeOfDay": "Night",
+       "serviceAreaID": 1,
+       "serviceArea": "None",
+       "distance": 13.7
+      }
+     },
+     {
+      "id": "stage015",
+      "leaderboardID": "lb016",
+      "stageSettings": {
+       "routeID": 310,
+       "route": "Oninotaira",
+       "weatherAndSurfaceID": 25,
+       "weatherAndSurface": "Partly Cloudy (Dry)",
+       "timeOfDayID": 4,
+       "timeOfDay": "Afternoon",
+       "serviceAreaID": 4,
+       "serviceArea": "Long",
+       "distance": 11.4
+      }
+     },
+     {
+      "id": "stage016",
+      "leaderboardID": "lb017",
+      "stageSettings": {
+       "routeID": 312,
+       "route": "Habu Dam",
+       "weatherAndSurfaceID": 25,
+       "weatherAndSurface": "Partly Cloudy (Dry)",
+       "timeOfDayID": 4,
+       "timeOfDay": "Afternoon",
+       "serviceAreaID": 1,
+       "serviceArea": "None",
+       "distance": 10.3
+      }
+     },
+     {
+      "id": "stage017",
+      "leaderboardID": "lb018",
+      "stageSettings": {
+       "routeID": 314,
+       "route": "Nenoue Plateau",
+       "weatherAndSurfaceID": 1,
+       "weatherAndSurface": "Clear (Dry)",
+       "timeOfDayID": 4,
+       "timeOfDay": "Afternoon",
+       "serviceAreaID": 4,
+       "serviceArea": "Long",
+       "distance": 13.7
+      }
+     },
+     {
+      "id": "stage018",
+      "leaderboardID": "lb013",
+      "stageSettings": {
+       "routeID": 317,
+       "route": "Hokono Lake",
+       "weatherAndSurfaceID": 25,
+       "weatherAndSurface": "Partly Cloudy (Dry)",
+       "timeOfDayID": 5,
+       "timeOfDay": "Sunset",
+       "serviceAreaID": 1,
+       "serviceArea": "None",
+       "distance": 6.9
+      }
+     }
+    ]
+   }
+  ]
+ },
+ "extensions": {},
+ "events": [],
+ "verificationStatus": 0
+}

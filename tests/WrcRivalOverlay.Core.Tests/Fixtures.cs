@@ -15,6 +15,9 @@ internal static class Fixtures
     public static readonly string TimeTrialRecording =
         Path.Combine(RepoRoot, "fixtures", "time-trial-bergsoytjonn-2026-10", "recording", "samples.csv.gz");
 
+    /// <summary>The Driver's December 2026 Rally Japan, with the RaceNet answers the plugin saved while it was driven.</summary>
+    public static readonly string JapanFolder = Path.Combine(RepoRoot, "fixtures", "rally-japan-2026-12");
+
     public static string Read(string fileName) => File.ReadAllText(Path.Combine(RaceNetFolder, fileName));
 
     public static bool Exists(string fileName) => File.Exists(Path.Combine(RaceNetFolder, fileName));

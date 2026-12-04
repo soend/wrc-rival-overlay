@@ -140,6 +140,37 @@ class MakeRacenetFixturesTests(unittest.TestCase):
             self.assertIsNone(s['data']['player']['speed'])
             self.assertTrue(s['data']['player']['performanceAnalysisMetadata']['sectorTimes'])
 
+    def test_a_club_s_social_links_are_replaced(self):
+        save(FOLDERS, self.saved, edit=lambda name, body: body.replace(
+            '"socialMediaLinks": []', '"socialMediaLinks": [{"socialPlatform": 0, "url": "https://discord.gg/RealInvite"}]', 1)
+             if name == 'club-10002.json' else body)
+        code, printed = run(self.saved, self.out)
+
+        self.assertEqual(code, 0, printed)
+        club = json.loads(self.output()['club-10001.json'])
+        self.assertEqual('https://example.invalid/club', club['socialMediaLinks'][0]['url'])
+        self.assertFalse(any('RealInvite' in t for t in self.output().values()))
+
+    def test_a_short_club_id_inside_a_longer_number_is_not_a_leak(self):
+        # Seen on real data: club 40157 against "maxYPosition": -251.40157 in a splits answer.
+        def edit(name, body):
+            body = body.replace('773102', '40157')
+            if name.startswith('ss2-splits-'):
+                body = body.replace('"performanceAnalysisMetadata"', '"maxYPosition": -251.40157, "performanceAnalysisMetadata"', 1)
+            return body
+        save(FOLDERS, self.saved, edit=edit)
+        code, printed = run(self.saved, self.out)
+
+        self.assertEqual(code, 0, printed)
+
+    def test_a_short_club_id_left_whole_is_still_a_leak(self):
+        save(FOLDERS, self.saved, edit=lambda name, body: body.replace('773102', '40157').replace(
+            '"CHAMPIONSHIP"', '"Club 40157 Cup"') if name == 'club-10002.json' else body.replace('773102', '40157'))
+        code, printed = run(self.saved, self.out)
+
+        self.assertEqual(code, 'nothing written')
+        self.assertIn('40157', printed)
+
     def test_a_field_the_script_does_not_know_stops_it(self):
         save(FOLDERS, self.saved, edit=lambda name, body: body.replace('"clubName"', '"clubTagline": "x", "clubName"', 1)
              if name == 'club-10002.json' else body)
