@@ -176,7 +176,7 @@ All settings are on the plugin's screen in SimHub, and SimHub saves them. Most a
 | Rivals per side | 2 | 1 to 3 drivers above and below you |
 | Pinned club | None | Only needed if two or more of your clubs run a rally on the same stage and car class at once. See [Pinning a club](#pinning-a-club) below. |
 | Time Trial tower | On | |
-| Time Trial surface | Dry | Set it to Wet before a wet run. See [Time Trial surface](#time-trial-surface) below. |
+| Time Trial surface | Dry | Set it to Wet before a wet stage. See [Time Trial surface](#time-trial-surface) below. |
 | Time Trial rivals | Friends | Friends, or all players |
 | Result hold | 15 s | How long the final result stays up after the finish |
 | Corner | Top right | |
@@ -213,9 +213,9 @@ While a club is pinned, the plugin searches only that club. When you race in ano
 
 Time Trial keeps separate leaderboards for dry and wet stages. EA Sports WRC does not tell SimHub whether the stage is dry or wet, so the plugin uses the leaderboard you pick in Time Trial surface. If it is set wrong, the tower compares you with times from the other surface.
 
-Before a wet run, open the plugin's screen in SimHub, find Time Trial surface under Tower, and set it to Wet. Set it back to Dry before your next dry run.
+Before you drive a wet stage, open the plugin's screen in SimHub, find Time Trial surface under Tower, and set it to Wet. Set it back to Dry for dry stages.
 
-The plugin reads the setting when a run starts. If you change it during a run, restart the run. The status line on the plugin's screen shows the surface in use, for example "Time Trial, Bergsøytjønn, wet".
+The plugin only reads this setting as the stage starts. If you change it partway through, restart the stage. The status line on the plugin's screen shows the surface in use, for example "Time Trial, Bergsøytjønn, wet".
 
 ## Updating and uninstalling
 
