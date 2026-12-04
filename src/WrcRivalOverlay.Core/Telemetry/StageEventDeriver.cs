@@ -114,23 +114,20 @@ namespace WrcRivalOverlay.Core.Telemetry
         }
 
         /// <summary>
-        /// Finds splits 1 to N-1 in one run. A split is crossed when progress reaches k/N. Its duration is the new value
-        /// of <c>stage_previous_split_time</c>, which the game sets a packet or so later. A value held before the
-        /// crossing never counts, which covers the stale value some runs start with. If no new value comes within one
-        /// second of stage time after the crossing, the duration comes from the stage clock at the crossing. The game
-        /// took 3 to 5 packets in the November 2026 test recording, so a wait counted in packets is too short.
+        /// Finds splits 1 to N-1 in one run. The game's split points sit near k/N of <c>stage_progress</c> but not on it:
+        /// on a Japan stage the game set <c>stage_previous_split_time</c> about 1.4 s after progress reached k/N. So split
+        /// k is the next new value of <c>stage_previous_split_time</c> once progress is past (k - 1/2)/N, early or late.
+        /// A value held before that never counts, which covers the stale value some runs start with. If no new value
+        /// has come by (k + 1/2)/N, the duration comes from the stage clock when progress reached k/N.
         /// </summary>
         private sealed class SplitTracker
         {
-            private const long WaitMs = 1000;
-
             private long? _lastSeenSplitMs;
             private int _crossed;
             private long _cumulativeMs;
 
-            // A crossing waiting for its duration, and the stage clock at the crossing.
-            private bool _waiting;
-            private long _clockAtCrossingMs;
+            // The stage clock when progress reached the next split's k/N, for when the game sends no split time.
+            private long? _clockAtCrossingMs;
 
             public SplitTracker(int splitsTotal)
             {
@@ -144,29 +141,23 @@ namespace WrcRivalOverlay.Core.Telemetry
                 var changed = _lastSeenSplitMs != null && reading.PreviousSplitMs != _lastSeenSplitMs && reading.PreviousSplitMs > 0;
                 _lastSeenSplitMs = reading.PreviousSplitMs;
 
-                if (_waiting)
-                {
-                    if (changed)
-                        Report(reading.PreviousSplitMs, fromStageClock: false, events);
-                    else if (reading.ClockMs - _clockAtCrossingMs >= WaitMs)
-                        Report(_clockAtCrossingMs - _cumulativeMs, fromStageClock: true, events);
+                var next = _crossed + 1;
+                if (next >= SplitsTotal)
                     return;
-                }
-
-                if (_crossed + 1 < SplitsTotal && reading.Progress >= (double)(_crossed + 1) / SplitsTotal)
-                {
+                if (_clockAtCrossingMs == null && reading.Progress >= (double)next / SplitsTotal)
                     _clockAtCrossingMs = reading.ClockMs;
-                    _waiting = true;
-                    if (changed)
-                        Report(reading.PreviousSplitMs, fromStageClock: false, events);
-                }
+
+                if (changed && reading.Progress >= (next - 0.5) / SplitsTotal)
+                    Report(reading.PreviousSplitMs, fromStageClock: false, events);
+                else if (_clockAtCrossingMs != null && reading.Progress >= (next + 0.5) / SplitsTotal)
+                    Report(_clockAtCrossingMs.Value - _cumulativeMs, fromStageClock: true, events);
             }
 
             private void Report(long durationMs, bool fromStageClock, List<StageEvent> events)
             {
                 _crossed++;
                 _cumulativeMs += durationMs;
-                _waiting = false;
+                _clockAtCrossingMs = null;
                 events.Add(new SplitCrossed(_crossed, durationMs, fromStageClock));
             }
         }

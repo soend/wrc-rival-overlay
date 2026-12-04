@@ -88,7 +88,7 @@ public class StageEventDeriverTests
     }
 
     [Fact]
-    public void A_split_time_that_does_not_change_within_a_second_comes_from_the_stage_clock()
+    public void A_split_time_that_never_changes_comes_from_the_stage_clock_halfway_to_the_next_split()
     {
         var run = new SyntheticRun(previousSplit: 0);
         var deriver = new StageEventDeriver();
@@ -98,12 +98,48 @@ public class StageEventDeriverTests
         var events = PushAll(deriver, run.Drive(toProgress: 0.24));
         var crossing = run.Next(progress: 0.25);
         Assert.Empty(deriver.Push(crossing));
-        Assert.Empty(PushAll(deriver, Enumerable.Range(1, 58).Select(i => run.Next(progress: 0.25 + i * 0.0001))));
-        var split = Assert.IsType<SplitCrossed>(Assert.Single(deriver.Push(run.Next(progress: 0.2559, clockStep: 0.05))));
+        Assert.Empty(PushAll(deriver, run.Drive(toProgress: 0.374)));
+        var split = Assert.IsType<SplitCrossed>(Assert.Single(PushAll(deriver, run.Drive(toProgress: 0.375))));
 
         Assert.True(split.FromStageClock);
         Assert.Equal((long)Math.Round(crossing.StageCurrentTime * 1000), split.DurationMs);
         Assert.Empty(events);
+    }
+
+    [Fact]
+    public void A_split_time_set_well_after_progress_passes_the_split_is_used()
+    {
+        // Seen on stream on a Japan stage: the game's split came about 1.4 s after progress reached k/N, so the stage
+        // clock at k/N was used and the tower fell further behind the game's own split times at every split.
+        var run = new SyntheticRun(previousSplit: 0);
+        var deriver = new StageEventDeriver();
+        deriver.Push(run.Next(progress: 0));
+        deriver.SetSplitsTotal(4);
+        PushAll(deriver, run.Drive(toProgress: 0.25));
+
+        var waiting = PushAll(deriver, Enumerable.Range(1, 90).Select(i => run.Next(progress: 0.25 + i * 0.0002)));
+        var split = Assert.IsType<SplitCrossed>(Assert.Single(deriver.Push(run.Next(progress: 0.2682, previousSplit: 51.343))));
+
+        Assert.Empty(waiting);
+        Assert.False(split.FromStageClock);
+        Assert.Equal(51_343, split.DurationMs);
+    }
+
+    [Fact]
+    public void A_split_time_set_before_progress_reaches_the_split_is_used()
+    {
+        var run = new SyntheticRun(previousSplit: 0);
+        var deriver = new StageEventDeriver();
+        deriver.Push(run.Next(progress: 0));
+        deriver.SetSplitsTotal(4);
+
+        var events = PushAll(deriver, run.Drive(toProgress: 0.24, splitAt: 0.23, splitSeconds: 48.5));
+        events.AddRange(PushAll(deriver, run.Drive(toProgress: 0.4)));
+
+        var split = Assert.IsType<SplitCrossed>(Assert.Single(events.OfType<SplitCrossed>()));
+        Assert.Equal(1, split.Split);
+        Assert.Equal(48_500, split.DurationMs);
+        Assert.False(split.FromStageClock);
     }
 
     [Fact]
