@@ -1,7 +1,8 @@
 # Runs the tests, and for a v* tag builds the plugin on Windows and publishes it as a GitHub release.
 #
-# SimHub's DLLs are not ours to publish, so the job installs SimHub from its own GitHub release into a temporary
-# folder, checks the six reference files against the hashes in lib/simhub/README.md and copies them into lib/simhub.
+# SimHub's DLLs are not ours to publish, so the job extracts them from SimHub's own installer, downloaded from its
+# GitHub release. It checks the six reference files against the hashes in lib/simhub/README.md and copies them into
+# lib/simhub.
 # The tests run on Linux, where they have always run, and need none of SimHub's files.
 # Pull requests and manual runs only run the tests. The plugin is built for a v* tag alone.
 name: Release
@@ -45,34 +46,40 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Cache SimHub reference files
-        id: simhub-cache
-        uses: actions/cache@v6
-        with:
-          path: ${{ runner.temp }}/simhub-ref
-          key: simhub-ref-${{ env.SIMHUB_VERSION }}
-
-      - name: Install SimHub into a temporary folder
-        if: steps.simhub-cache.outputs.cache-hit != 'true'
+      # SimHub's installer is Inno Setup. innounp reads the six files straight out of it in about 15 seconds, where
+      # running the installer silently took 2.5 to 4 minutes. innounp-2.zip is pinned by its hash, and the next step
+      # checks every extracted file against lib/simhub/README.md.
+      - name: Extract SimHub reference files from its installer
         shell: pwsh
+        env:
+          INNOUNP_URL: https://github.com/jrathlev/InnoUnpacker-Windows-GUI/releases/download/ui_2_2_14/innounp-2.zip
+          INNOUNP_SHA256: 078ddb005aa17e669f0b5545980bff92200f7401418174172dca0d75f9e5d8f0
         run: |
           $ErrorActionPreference = 'Stop'
+          $innounpZip = Join-Path $env:RUNNER_TEMP 'innounp.zip'
+          $innounp = Join-Path $env:RUNNER_TEMP 'innounp'
+          Invoke-WebRequest $env:INNOUNP_URL -OutFile $innounpZip
+          $got = (Get-FileHash $innounpZip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($got -ne $env:INNOUNP_SHA256) { throw "innounp-2.zip has SHA-256 $got, expected $env:INNOUNP_SHA256" }
+          Expand-Archive $innounpZip -DestinationPath $innounp
+
           $zip = Join-Path $env:RUNNER_TEMP 'simhub.zip'
           $unpacked = Join-Path $env:RUNNER_TEMP 'simhub-setup'
-          $installed = Join-Path $env:RUNNER_TEMP 'SimHub'
+          $extracted = Join-Path $env:RUNNER_TEMP 'simhub-extracted'
           $ref = Join-Path $env:RUNNER_TEMP 'simhub-ref'
           $url = "https://github.com/SHWotever/SimHub/releases/download/$env:SIMHUB_VERSION/SimHub.$env:SIMHUB_VERSION.zip"
           Invoke-WebRequest $url -OutFile $zip
           Expand-Archive $zip -DestinationPath $unpacked
           $setup = Get-ChildItem $unpacked -Filter 'SimHubSetup_*.exe' | Select-Object -First 1
-          # SimHub's installer is Inno Setup. These switches install without any window and without starting SimHub.
-          $process = Start-Process $setup.FullName -Wait -PassThru -ArgumentList @(
-            '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', '/NOICONS', "/DIR=$installed")
-          if ($process.ExitCode -ne 0) { throw "SimHub setup exited with $($process.ExitCode)" }
+
+          $files = 'SimHub.Plugins.dll', 'GameReaderCommon.dll', 'SimHub.Logging.dll', 'log4net.dll',
+                   'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.Wpf.dll'
+          # {app} is the install folder inside the installer. -b never prompts, -y overwrites, -q skips progress output.
+          & (Join-Path $innounp 'innounp.exe') -x -b -y -q -h -o "-d$extracted" $setup.FullName @($files | ForEach-Object { "{app}\$_" })
+          if ($LASTEXITCODE -ne 0) { throw "innounp exited with $LASTEXITCODE" }
           New-Item -ItemType Directory -Force $ref | Out-Null
-          foreach ($file in 'SimHub.Plugins.dll', 'GameReaderCommon.dll', 'SimHub.Logging.dll', 'log4net.dll',
-                            'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.Wpf.dll') {
-            Copy-Item (Join-Path $installed $file) $ref
+          foreach ($file in $files) {
+            Copy-Item (Join-Path $extracted "{app}\$file") $ref
           }
 
       - name: Check and place SimHub reference files
