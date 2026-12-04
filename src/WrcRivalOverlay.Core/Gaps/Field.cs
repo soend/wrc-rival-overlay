@@ -98,13 +98,21 @@ namespace WrcRivalOverlay.Core.Gaps
         /// Positions are the going-in places of the drivers shown, handed out again in display order, so a Driver who
         /// moves past a rival takes that rival's place. On a first stage the rows are numbered from 1.
         /// </para>
+        /// <para>
+        /// In <see cref="TowerOrder.StageTime"/> on a club rally stage after the first, the rows are ordered by stage
+        /// gap instead, and each keeps its driver's own place going in. The position line is not affected.
+        /// </para>
         /// </summary>
-        public IReadOnlyList<OverlayRow> Rows(StageComparison comparison, string driverName)
+        public IReadOnlyList<OverlayRow> Rows(StageComparison comparison, string driverName, TowerOrder order = TowerOrder.RallyTime)
         {
-            var ordered = RowOrder(comparison);
             var firstStage = _board == null;
+            // On a first stage and in a Time Trial nobody has time going in, so both orders are the same.
+            var byStage = order == TowerOrder.StageTime && !firstStage && !_timeTrial;
+            var ordered = RowOrder(comparison, byStage);
             var places = firstStage
                 ? Enumerable.Range(1, ordered.Count).ToList()
+                : byStage
+                ? ordered.Select(g => PlaceOf(g?.Rival.WrcPlayerId ?? DriverId)).ToList()
                 : ordered.Select(g => PlaceOf(g?.Rival.WrcPlayerId ?? DriverId)).OrderBy(p => p).ToList();
 
             return ordered.Select((g, i) => g == null
@@ -113,17 +121,21 @@ namespace WrcRivalOverlay.Core.Gaps
                 .ToList();
         }
 
-        /// <summary>The rivals whose splits are in use and the Driver, as null, in the tower's order.</summary>
-        private List<RivalGap?> RowOrder(StageComparison comparison)
+        /// <summary>
+        /// The rivals whose splits are in use and the Driver, as null, in the tower's order: by overall gap, or by
+        /// stage gap when <paramref name="byStage"/>.
+        /// </summary>
+        private List<RivalGap?> RowOrder(StageComparison comparison, bool byStage = false)
         {
             var firstStage = _board == null;
 
-            // A positive overall gap means the rival is ahead. At zero the gap has not changed sign, so the going-in
-            // order holds. On a first stage that puts the rivals above the Driver.
+            // A positive gap means the rival is ahead. At zero the gap has not changed sign, so the going-in order
+            // holds. On a first stage that puts the rivals above the Driver. A blank stage gap counts as level.
             return comparison.Gaps.Where(g => comparison.UsesSplitsOf(g.Rival.WrcPlayerId))
-                .Select(g => (Gap: (RivalGap?)g, OverallMs: g.OverallGapMs, GoingIn: firstStage ? 0 : PlaceOf(g.Rival.WrcPlayerId)))
-                .Concat(new[] { (Gap: (RivalGap?)null, OverallMs: 0L, GoingIn: firstStage ? int.MaxValue : PlaceOf(DriverId)) })
-                .OrderByDescending(r => r.OverallMs)
+                .Select(g => (Gap: (RivalGap?)g, GapMs: byStage ? g.StageGapMs ?? 0 : g.OverallGapMs,
+                    GoingIn: firstStage ? 0 : PlaceOf(g.Rival.WrcPlayerId)))
+                .Concat(new[] { (Gap: (RivalGap?)null, GapMs: 0L, GoingIn: firstStage ? int.MaxValue : PlaceOf(DriverId)) })
+                .OrderByDescending(r => r.GapMs)
                 .ThenBy(r => r.GoingIn)
                 .Select(r => r.Gap)
                 .ToList();

@@ -1,4 +1,5 @@
 using Newtonsoft.Json.Linq;
+using WrcRivalOverlay.Core.Gaps;
 using WrcRivalOverlay.Core.Overlay;
 using WrcRivalOverlay.Core.RaceNet;
 using WrcRivalOverlay.Core.Stages;
@@ -86,6 +87,32 @@ public sealed class RivalTowerTests : IDisposable
         }, RivalTowerScandiaTests.Describe(_tower.State.Rows!));
         Assert.Equal(OverlayPhase.Running, _tower.State.Phase);
         Assert.Equal(1, _tower.State.Stage!.SplitsDone);
+    }
+
+    [Fact]
+    public void In_stage_order_the_tower_sorts_by_stage_gap_and_a_change_applies_at_once()
+    {
+        Push(_run.Next(progress: 0));
+        DriveThrough(1);
+        var line = _tower.State.PositionLine!.Position;
+
+        _settings.TowerOrder = TowerOrder.StageTime;
+        _tower.Refresh();
+
+        // The Driver is fastest of all to split 1, so leads the stage order. Each row keeps its own rally place.
+        Assert.Equal(new[]
+        {
+            "P5 Driver 69612", "P3 Rival19 -579 3956", "P4 Rival13 -2053 1161",
+            "P6 Rival04 -2615 -10971", "P7 Rival16 -3927 -13635",
+        }, RivalTowerScandiaTests.Describe(_tower.State.Rows!));
+        Assert.Equal(line, _tower.State.PositionLine!.Position);
+        Assert.Equal(OverlayOrder.Stage, _tower.State.Order);
+
+        _settings.TowerOrder = TowerOrder.RallyTime;
+        _tower.Refresh();
+
+        Assert.Equal(new[] { "Rival19", "Rival13", "Driver", "Rival04", "Rival16" }, Names(_tower.State));
+        Assert.Null(_tower.State.Order);
     }
 
     [Fact]

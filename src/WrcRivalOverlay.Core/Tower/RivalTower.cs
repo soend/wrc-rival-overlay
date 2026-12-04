@@ -311,7 +311,7 @@ namespace WrcRivalOverlay.Core.Tower
             var phase = comparison.IsFinished ? OverlayPhase.Finished
                 : comparison.SplitsDone == 0 ? OverlayPhase.BeforeFirstSplit
                 : OverlayPhase.Running;
-            var rows = run.Field!.Rows(comparison, run.DriverName ?? _accountName());
+            var rows = run.Field!.Rows(comparison, run.DriverName ?? _accountName(), settings.TowerOrder);
             var line = run.Field.Line(comparison);
             return new OverlayState(phase, OverlaySource.Live,
                 new OverlayStage(run.Label, run.SplitsTotal, comparison.SplitsDone), rows,
@@ -319,7 +319,8 @@ namespace WrcRivalOverlay.Core.Tower
                     line.Bound == PlaceBound.OrBetter ? OverlayBound.OrBetter
                     : line.Bound == PlaceBound.OrWorse ? OverlayBound.OrWorse
                     : (OverlayBound?)null),
-                _splitSeq, settings.Appearance, _mode!.Mode);
+                _splitSeq, settings.Appearance, _mode!.Mode,
+                order: _mode.Mode == OverlayMode.Club && settings.TowerOrder == TowerOrder.StageTime ? OverlayOrder.Stage : OverlayOrder.Rally);
         }
 
         internal void SetStatus(TowerStatus status)

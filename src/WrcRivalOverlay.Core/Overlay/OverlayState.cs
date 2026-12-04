@@ -27,6 +27,13 @@ namespace WrcRivalOverlay.Core.Overlay
         [EnumMember(Value = "time-trial")] TimeTrial,
     }
 
+    /// <summary>What a club rally tower's rows are sorted by.</summary>
+    public enum OverlayOrder
+    {
+        [EnumMember(Value = "rally")] Rally,
+        [EnumMember(Value = "stage")] Stage,
+    }
+
     /// <summary>Who a Time Trial place is among.</summary>
     public enum OverlayAmong
     {
@@ -73,9 +80,11 @@ namespace WrcRivalOverlay.Core.Overlay
             int splitSeq,
             OverlayAppearance? appearance,
             OverlayMode mode = OverlayMode.Club,
-            string? notice = null)
+            string? notice = null,
+            OverlayOrder order = OverlayOrder.Rally)
         {
             Notice = notice;
+            Order = order == OverlayOrder.Rally ? (OverlayOrder?)null : order;
             Mode = mode == OverlayMode.Club ? (OverlayMode?)null : mode;
             Phase = phase;
             Source = source;
@@ -108,9 +117,15 @@ namespace WrcRivalOverlay.Core.Overlay
         /// </summary>
         public OverlayMode? Mode { get; }
 
+        /// <summary>
+        /// <c>stage</c> when a club rally tower's rows are sorted by stage gap. Left out for rally order and in a Time
+        /// Trial, so those states read as they always have. The page marks the column the rows are sorted by.
+        /// </summary>
+        public OverlayOrder? Order { get; }
+
         public OverlayStage? Stage { get; }
 
-        /// <summary>In display order: by overall gap, with the Driver's row among the rivals.</summary>
+        /// <summary>In display order: by overall gap, or by stage gap when the Driver chose that, with the Driver's row among the rivals.</summary>
         public IReadOnlyList<OverlayRow>? Rows { get; }
 
         /// <summary>Null when the standings it needs are not held. The tower then shows without the line.</summary>

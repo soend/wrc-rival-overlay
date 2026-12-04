@@ -1,4 +1,5 @@
 using System;
+using WrcRivalOverlay.Core.Gaps;
 using WrcRivalOverlay.Core.Overlay;
 
 namespace WrcRivalOverlay.Core.Tower
@@ -21,6 +22,9 @@ namespace WrcRivalOverlay.Core.Tower
 
         /// <summary>1 to 3. A change applies from the next stage, since rivals stay fixed until the finish.</summary>
         public int RivalsPerSide { get; set; } = 2;
+
+        /// <summary>What a club rally tower's rows are sorted by. A change applies at once.</summary>
+        public TowerOrder TowerOrder { get; set; } = TowerOrder.RallyTime;
 
         /// <summary>The club to search alone, or null for all the Driver's clubs.</summary>
         public string? PinnedClubId { get; set; }

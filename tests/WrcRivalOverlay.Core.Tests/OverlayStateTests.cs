@@ -75,6 +75,17 @@ public class OverlayStateTests
     }
 
     [Fact]
+    public void Stage_order_is_written_and_rally_order_is_left_out()
+    {
+        static OverlayState State(OverlayOrder order) => new(OverlayPhase.Running, OverlaySource.Live,
+            new OverlayStage("SS2 Metsalaane", 8, 1), new[] { OverlayRow.Driver(1, "Driver", 60_000) }, null, 1,
+            OverlayAppearance.Default, order: order);
+
+        Assert.Equal("stage", (string?)JObject.Parse(State(OverlayOrder.Stage).ToJson())["order"]);
+        Assert.Null(JObject.Parse(State(OverlayOrder.Rally).ToJson())["order"]);
+    }
+
+    [Fact]
     public void A_hidden_state_carries_only_its_phase_and_source()
     {
         var json = JObject.Parse(OverlayState.Hidden(OverlaySource.Test).ToJson());
