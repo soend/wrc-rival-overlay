@@ -64,7 +64,8 @@ public sealed class RivalTowerTests : IDisposable
         var state = _tower.State;
         Assert.Equal(OverlayPhase.BeforeFirstSplit, state.Phase);
         Assert.Equal("SS2 Ljosdalstjønn", state.Stage!.Label);
-        Assert.Equal(new[] { "P3 Rival19 - 4535", "P5 Driver -" }, RivalTowerScandiaTests.Describe(state.Rows!));
+        Assert.Equal(new[] { "P3 Rival19 - 4535", "P4 Rival13 - 3214", "P5 Driver -", "P6 Rival04 - -8356", "P7 Rival16 - -9708" },
+            RivalTowerScandiaTests.Describe(state.Rows!));
         Assert.Equal(5, state.PositionLine!.Position);
         Assert.Equal(TowerStatusKind.Matched, _tower.Status.Kind);
         Assert.Equal(new[] { "Rival19", "Rival13", "Rival04", "Rival16" }, _tower.Status.Rivals);

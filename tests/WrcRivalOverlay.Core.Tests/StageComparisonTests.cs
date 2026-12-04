@@ -161,6 +161,19 @@ public class StageComparisonTests
     }
 
     [Fact]
+    public void Rival_splits_arriving_before_the_first_split_are_used_at_once()
+    {
+        // Seen on stream: SS1 showed one rival until split 1, though all four were picked at the start.
+        var comparison = Ss3Comparison(new HeldSplits());
+
+        comparison.RivalSplitsArrived(Rival07, Ss3Splits(Rival07));
+        comparison.RivalSplitsArrived(Rival04, Ss3Splits(Rival04));
+
+        Assert.True(comparison.UsesSplitsOf(Rival07));
+        Assert.True(comparison.UsesSplitsOf(Rival04));
+    }
+
+    [Fact]
     public void Splits_added_to_the_held_splits_after_the_comparison_starts_do_not_change_gaps_on_their_own()
     {
         var held = Ss3HeldSplits(except: Rival04);
@@ -211,12 +224,13 @@ public class StageComparisonTests
     public void Tells_which_rivals_have_splits_in_use()
     {
         var comparison = Ss3Comparison(Ss3HeldSplits(except: Rival04));
+        comparison.SplitCrossed(DriverSplits[0]);
         comparison.RivalSplitsArrived(Rival04, Ss3Splits(Rival04));
 
         Assert.True(comparison.UsesSplitsOf(Rival07));
         Assert.False(comparison.UsesSplitsOf(Rival04));
 
-        comparison.SplitCrossed(DriverSplits[0]);
+        comparison.SplitCrossed(DriverSplits[1]);
         Assert.True(comparison.UsesSplitsOf(Rival04));
     }
 

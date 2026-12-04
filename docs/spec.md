@@ -249,7 +249,7 @@ Whether the plugin can listen on this port without administrator rights is also 
 - A footer line reads "Up to P2 in the rally", "Down to P4 in the rally" or "Holding P3 in the rally", comparing the projected position with the going-in position.
 - The tower is visible from stage start to the finish. When a split is crossed, the numbers that changed flash once.
 - After the finish it holds the final state for the configured time, 15 seconds by default, then hides until the next stage.
-- When data arrives late, the tower appears as soon as one rival's splits are held, already filled for the splits passed. A rival whose splits arrive later joins at the next split.
+- When data arrives late, the tower appears as soon as one rival's splits are held, already filled for the splits passed. A rival whose splits arrive before the Driver's first split joins at once. One whose splits arrive later joins at the next split.
 - The look follows the WRC television graphics, taken from a Rally.TV frame of the 2026 Rally de Portugal: a navy panel, the stage label in an orange block, each position in a white chip cut on a slant with a slash in the highlight colour after it, text in capitals, and an orange line closing the panel. The Driver's row is filled with the highlight colour from the slash to the edge, the way television fills the car on stage. Its text is white, or navy when the highlight colour is too pale for white.
 - The typeface is Titillium Web, the nearest open match to the squared sans on television, with tabular figures. It is bundled with the page so the tower does not depend on a network font.
 - The page respects a reduced-motion preference by dropping the flash.

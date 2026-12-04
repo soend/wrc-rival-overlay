@@ -82,14 +82,15 @@ namespace WrcRivalOverlay.Core.Gaps
         }
 
         /// <summary>
-        /// A rival's splits came in after the comparison started. The first rival splits to arrive are used at once,
-        /// filled for the splits already passed. Any later ones wait for the next split, so gaps only change there.
+        /// A rival's splits came in after the comparison started. Before the Driver's first split there are no stage
+        /// gaps yet, so they are used at once. After it, the first rival splits to arrive are used at once, filled for
+        /// the splits already passed, and any later ones wait for the next split, so gaps only change there.
         /// </summary>
         public void RivalSplitsArrived(string wrcPlayerId, IReadOnlyList<long>? durations)
         {
             if (durations == null || durations.Count == 0 || _rivals.All(r => r.WrcPlayerId != wrcPlayerId))
                 return;
-            if (HasRivalSplits)
+            if (HasRivalSplits && _driverSplits.Count > 0)
                 _waitingSplits[wrcPlayerId] = durations;
             else
                 _rivalSplits[wrcPlayerId] = durations;

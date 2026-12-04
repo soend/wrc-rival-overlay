@@ -57,12 +57,10 @@ internal sealed class ScandiaExpected
 
     private long OverallGap(JObject rival, int k) => _driverGoingIn - GoingInOf(rival) + (StageGap(rival, k) ?? 0);
 
-    /// <summary>Before the first split only the first rival's splits are in, unless they were fetched after the previous stage.</summary>
-    private IEnumerable<JObject> Shown(int k) => k == 0 && _stage == 1 ? _rivals.Take(1) : _rivals;
 
     public string[] Rows(int k)
     {
-        var shown = Shown(k).ToList();
+        var shown = _rivals;
         var places = _stage == 1
             ? Enumerable.Range(1, shown.Count + 1).ToList()
             : shown.Select(r => _goingIn.FindIndex(e => Id(e) == Id(r)) + 1).Append(_driverPlace).OrderBy(p => p).ToList();
@@ -79,7 +77,7 @@ internal sealed class ScandiaExpected
         var goingIn = _stage == 1 ? "-" : _driverPlace.ToString(CultureInfo.InvariantCulture);
         if (k == 0)
             return _stage == 1 ? "none" : $"P{_driverPlace} from {goingIn}";
-        var projected = (long)Math.Round(Shown(k).Average(r => (double)(BoardTime(Entries($"ss{_stage}-board-stage.json")
+        var projected = (long)Math.Round(_rivals.Average(r => (double)(BoardTime(Entries($"ss{_stage}-board-stage.json")
             .Single(e => Id(e) == Id(r))["time"]!) + StageGap(r, k)!.Value)), MidpointRounding.AwayFromZero);
         var position = 1 + _standingsAfter.Count(t => t < _driverGoingIn + projected);
         return $"P{position} from {goingIn}";
