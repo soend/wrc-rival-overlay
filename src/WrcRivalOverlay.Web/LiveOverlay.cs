@@ -51,7 +51,7 @@ namespace WrcRivalOverlay.Web
             _log = log ?? (_ => { });
             Client = new RaceNetClient(transport, tokens, clock, splitsCache);
             Identifier = new StageIdentifier(Client, previousRally);
-            _tower = new RivalTower(Client, Identifier, clock, settings, accountName);
+            _tower = new RivalTower(Client, Identifier, clock, settings, accountName, log);
             _tower.StatusChanged += _ => StatusChanged?.Invoke();
             _feed = new OverlayFeed(_tower, clock, settings, log);
             _feed.Changed += OnFeedState;

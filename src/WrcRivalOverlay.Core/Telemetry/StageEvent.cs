@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+
 namespace WrcRivalOverlay.Core.Telemetry
 {
     /// <summary>Something the Driver did on a stage, derived from telemetry by <see cref="StageEventDeriver"/>.</summary>
@@ -55,12 +58,19 @@ namespace WrcRivalOverlay.Core.Telemetry
     /// <summary>The run finished. <see cref="StageTimeMs"/> is <c>stage_result_time</c>.</summary>
     public sealed class StageFinished : StageEvent
     {
-        public StageFinished(long stageTimeMs)
+        public StageFinished(long stageTimeMs, IReadOnlyList<long>? gameSplitsMs = null)
         {
             StageTimeMs = stageTimeMs;
+            GameSplitsMs = gameSplitsMs ?? Array.Empty<long>();
         }
 
         public long StageTimeMs { get; }
+
+        /// <summary>
+        /// Every split time the game sent in the run, in order, including the last one sent with the finish. Taken
+        /// whether or not N is known. On a stage the game timed in full they add up to <see cref="StageTimeMs"/>.
+        /// </summary>
+        public IReadOnlyList<long> GameSplitsMs { get; }
     }
 
     /// <summary>The run ended without a finish: terminal damage (3), retired (4) or disqualified (5).</summary>

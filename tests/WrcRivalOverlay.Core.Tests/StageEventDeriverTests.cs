@@ -71,6 +71,44 @@ public class StageEventDeriverTests
         Assert.Equal(Enumerable.Range(1, splitsTotal - 1), splits.Select(s => s.Split));
     }
 
+    [Fact]
+    public void The_finish_carries_every_split_time_the_game_sent_and_they_add_up_to_the_result()
+    {
+        var events = PushAll(new StageEventDeriver(), Recording.Scandia.Select(r => r.Sample));
+
+        var finishes = events.OfType<StageFinished>().ToList();
+        Assert.Empty(finishes[0].GameSplitsMs);
+        for (var stage = 1; stage <= 6; stage++)
+        {
+            Assert.Equal(DriverSplits(stage), finishes[stage].GameSplitsMs);
+            Assert.Equal(finishes[stage].StageTimeMs, finishes[stage].GameSplitsMs.Sum());
+        }
+    }
+
+    [Fact]
+    public void The_Time_Trial_run_s_split_times_add_up_to_its_result()
+    {
+        var events = PushAll(new StageEventDeriver(), RecordingReader.ReadFile(Fixtures.TimeTrialRecording).Select(r => r.Sample));
+
+        var finish = Assert.Single(events.OfType<StageFinished>());
+        Assert.Equal(4, finish.GameSplitsMs.Count);
+        Assert.Equal(finish.StageTimeMs, finish.GameSplitsMs.Sum());
+    }
+
+    [Fact]
+    public void The_game_s_split_times_do_not_need_a_split_count()
+    {
+        var run = new SyntheticRun(previousSplit: 53.354);
+        var deriver = new StageEventDeriver();
+        deriver.Push(run.Next(progress: 0));
+
+        PushAll(deriver, run.Drive(toProgress: 0.3, splitAt: 0.25, splitSeconds: 60));
+        PushAll(deriver, run.Drive(toProgress: 0.99));
+        var finish = deriver.Push(run.Finish(resultSeconds: 240, lastSplitSeconds: 62)).OfType<StageFinished>().Single();
+
+        Assert.Equal(new long[] { 60_000, 62_000 }, finish.GameSplitsMs);
+    }
+
     // Made-up runs on a 4-split stage, for what the recording does not have.
 
     [Fact]
