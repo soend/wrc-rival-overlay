@@ -328,19 +328,101 @@ public sealed class RivalTowerTests : IDisposable
     }
 
     [Fact]
-    public void The_notice_goes_after_ten_seconds_while_samples_keep_coming()
+    public void The_notice_stays_while_the_stage_runs_and_goes_at_the_finish()
     {
         AddTieInClub3();
         Push(_run.Next(progress: 0));
 
-        _clock.Advance(TimeSpan.FromSeconds(9.9));
-        Push(_run.Next(progress: 0));
+        _clock.Advance(TimeSpan.FromMinutes(3));
+        DriveThrough(3);
         Assert.Equal(AmbiguousNotice, _tower.State.Notice);
 
-        _clock.Advance(TimeSpan.FromSeconds(0.2));
-        Push(_run.Next(progress: 0));
+        Push(_run.Finish(DriverResult, DriverSplits[3]));
         Assert.Null(_tower.State.Notice);
         Assert.Equal(OverlayPhase.Hidden, _tower.State.Phase);
+    }
+
+    [Fact]
+    public void The_notice_goes_at_a_retirement()
+    {
+        AddTieInClub3();
+        Push(_run.Next(progress: 0));
+
+        Push(_run.Drive(toProgress: 0.3, splitAt: 0.25, splitSeconds: DriverSplits[0], status: 3));
+
+        Assert.Null(_tower.State.Notice);
+    }
+
+    [Fact]
+    public async Task Pinning_a_club_mid_stage_shows_the_tower_at_once_with_the_splits_passed()
+    {
+        AddTieInClub3();
+        Push(_run.Next(progress: 0));
+        DriveThrough(2);
+        Assert.Equal(AmbiguousNotice, _tower.State.Notice);
+
+        _settings.PinnedClubId = "10002";
+        _tower.Refresh();
+        await _tower.Pending;
+
+        var state = _tower.State;
+        Assert.Null(state.Notice);
+        Assert.Equal(OverlayPhase.Running, state.Phase);
+        Assert.Equal("SS2 Ljosdalstjønn", state.Stage!.Label);
+        Assert.Equal(2, state.Stage.SplitsDone);
+        Assert.Equal(TowerStatusKind.Matched, _tower.Status.Kind);
+    }
+
+    [Fact]
+    public async Task Pinning_another_club_mid_stage_searches_again_at_once()
+    {
+        Push(_run.Next(progress: 0));
+        DriveThrough(1);
+        Assert.Equal(OverlayPhase.Running, _tower.State.Phase);
+
+        _settings.PinnedClubId = "10003";
+        _tower.Refresh();
+        await _tower.Pending;
+
+        Assert.Equal(TowerStatusKind.NoOpenStageOnRoute, _tower.Status.Kind);
+        Assert.Equal(OverlayPhase.Hidden, _tower.State.Phase);
+
+        _settings.PinnedClubId = null;
+        _tower.Refresh();
+        await _tower.Pending;
+
+        Assert.Equal(OverlayPhase.Running, _tower.State.Phase);
+        Assert.Equal(1, _tower.State.Stage!.SplitsDone);
+    }
+
+    [Fact]
+    public async Task A_pin_changed_after_the_finish_waits_for_the_next_stage()
+    {
+        Push(_run.Next(progress: 0));
+        DriveThrough(3);
+        Push(_run.Finish(DriverResult, DriverSplits[3]));
+        await _tower.Pending;
+        var asked = _transport.Sent.Count;
+
+        _settings.PinnedClubId = "10003";
+        _tower.Refresh();
+
+        Assert.Equal(asked, _transport.Sent.Count);
+        Assert.Equal(OverlayPhase.Finished, _tower.State.Phase);
+    }
+
+    [Fact]
+    public void A_setting_change_other_than_the_pin_does_not_search_again()
+    {
+        AddTieInClub3();
+        Push(_run.Next(progress: 0));
+        var asked = _transport.Sent.Count;
+
+        _settings.RivalsPerSide = 3;
+        _tower.Refresh();
+
+        Assert.Equal(asked, _transport.Sent.Count);
+        Assert.Equal(AmbiguousNotice, _tower.State.Notice);
     }
 
     [Fact]

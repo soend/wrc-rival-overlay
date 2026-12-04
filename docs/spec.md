@@ -115,7 +115,9 @@ When a stage starts in clubs mode and is not a shakedown:
 6. The rally matched last outlives SimHub: the plugin saves its club and rally ids in its settings, not shown on the screen, and hands them back at start. A rally that has closed is never a candidate, so an old value settles nothing.
 7. After the finish of a stage with no match because several fitted, the core asks each candidate's stage board once. When exactly one lists the Driver, that stage counts as driven and its rally becomes the rally matched last.
 
-With no match the tower stays hidden and the status line gives the reason. When several candidates fitted, the page also shows a notice in the tower's place for 10 seconds from the moment the search ends: "More than one club fits this stage. Pin your club in SimHub." It shows on every such stage, and not while Tower on is off.
+With no match the tower stays hidden and the status line gives the reason. When several candidates fitted, the page also shows a notice in the tower's place from the moment the search ends until the stage ends, by a finish or a retirement: "More than one club fits this stage. Pin your club in SimHub." It shows on every such stage, and not while Tower on is off.
+
+A change of pinned club during a club rally stage, before the finish or a retirement, applies at once. The stage is searched again with the new pin, and the comparison catches up with the splits already passed, as it does when rival splits arrive late. After the finish a change waits for the next stage.
 
 ## Picking rivals
 

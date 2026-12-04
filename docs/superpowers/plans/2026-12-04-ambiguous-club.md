@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Notice text: head "Rival tower", body "More than one club fits this stage. Pin your club in SimHub."
-- Notice time: 10 seconds from the ambiguous result. Tower on switched off suppresses it.
+- Notice time: from the ambiguous result until the stage ends. Tower on switched off suppresses it. A pin changed mid-stage searches again at once.
 - Fixtures use made-up names (repo is public).
 - Prose follows the repo's plain style: no em dashes.
 
@@ -55,7 +55,7 @@ Test: drive an ambiguous stage to the finish with the Driver listed on one candi
 
 **Produces:** `OverlayState.Notice : string?` (JSON `notice`), `OverlayState.WithNotice(OverlaySource, string notice, OverlayAppearance?, int splitSeq)` with phase hidden. `StageRun.ShowNotice(string text)`.
 
-Tests: JSON of a notice state; an ambiguous stage publishes the notice with the appearance; it is gone after 10 s on `Push` with no events; Tower on off gives no notice; the next stage start clears it.
+Tests: JSON of a notice state; an ambiguous stage publishes the notice with the appearance; it stays until the finish or a retirement; pinning mid-stage brings the tower up caught up with the splits passed; Tower on off gives no notice; the next stage start clears it.
 
 ### Task 4: The page draws the notice
 

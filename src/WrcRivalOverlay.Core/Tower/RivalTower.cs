@@ -28,9 +28,6 @@ namespace WrcRivalOverlay.Core.Tower
     /// </summary>
     public sealed class RivalTower : IDisposable
     {
-        /// <summary>How long a notice stays on stream.</summary>
-        internal static readonly TimeSpan NoticeTime = TimeSpan.FromSeconds(10);
-
         private readonly RaceNetClient _client;
         private readonly StageIdentifier _identifier;
         private readonly IClock _clock;
@@ -45,6 +42,10 @@ namespace WrcRivalOverlay.Core.Tower
 
         private StageRun? _run;
         private RunMode? _mode;
+
+        // The start of the current run and the club pinned then, to search again when a club is pinned mid-stage.
+        private StageStarted? _started;
+        private string? _pinnedAtStart;
         private int _splitSeq;
         private string? _lastJson;
 
@@ -107,8 +108,8 @@ namespace WrcRivalOverlay.Core.Tower
                 var events = _deriver.Push(sample);
                 foreach (var e in events)
                     Handle(e);
-                // Between events only the end of the result hold or of a notice can change the state.
-                if (events.Count > 0 || _run?.HoldUntil != null && State.Phase != OverlayPhase.Hidden || State.Notice != null)
+                // Between events only the end of the result hold can change the state.
+                if (events.Count > 0 || _run?.HoldUntil != null && State.Phase != OverlayPhase.Hidden)
                     Publish();
             }
         }
@@ -120,7 +121,16 @@ namespace WrcRivalOverlay.Core.Tower
         public void Refresh()
         {
             lock (_lock)
+            {
+                // A change of pinned club during a club rally stage applies at once: the stage is searched again, and the
+                // tower fills in for the splits already passed.
+                if (_run != null && !_run.Ended && _mode is ClubRallyMode && _started != null && _settings().PinnedClubId != _pinnedAtStart)
+                {
+                    _deriver.ForgetSplitsTotal();
+                    StartRun(_started);
+                }
                 Publish();
+            }
         }
 
         private void Handle(StageEvent e)
@@ -157,6 +167,8 @@ namespace WrcRivalOverlay.Core.Tower
             _run?.Cancel();
             _run = null;
             _mode = null;
+            _started = started;
+            _pinnedAtStart = _settings().PinnedClubId;
             var timeTrial = started.IsTimeTrial && _settings().TimeTrialOn;
             if (!started.IsClubStage && !timeTrial)
             {
@@ -181,7 +193,6 @@ namespace WrcRivalOverlay.Core.Tower
 
         internal object Lock => _lock;
 
-        internal DateTimeOffset Now => _clock.UtcNow;
 
         internal bool IsCurrent(StageRun run) => ReferenceEquals(run, _run);
 
@@ -236,7 +247,7 @@ namespace WrcRivalOverlay.Core.Tower
             if (!settings.TowerOn || run == null || comparison == null || run.Retired || run.Label == null
                 || run.HoldUntil != null && _clock.UtcNow >= run.HoldUntil)
             {
-                return settings.TowerOn && run?.Notice != null && _clock.UtcNow < run.NoticeUntil
+                return settings.TowerOn && run?.Notice != null && !run.Ended
                     ? OverlayState.WithNotice(OverlaySource.Live, run.Notice, settings.Appearance, _splitSeq)
                     : OverlayState.Hidden(OverlaySource.Live, _splitSeq);
             }
