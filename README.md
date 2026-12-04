@@ -90,7 +90,7 @@ The plugin learns where you are on a stage from the game's telemetry, which reac
 3. On the Telemetry tab, Automatic Game configuration should read "Game is properly configured". If it shows a problem instead, use the fix it offers there. Leave the UDP port as it is.
 4. If the game was running, restart it.
 
-![SimHub's game configuration for EA WRC, reading "Game is properly configured"](docs/images/setup/simhub-game-config.png)
+<img src="docs/images/setup/simhub-game-config.png" alt="SimHub's game configuration for EA WRC, reading Game is properly configured" width="480">
 
 To check it works, start driving. SimHub shows whether it is receiving data from the game. If it is not, go through the steps above again.
 
@@ -100,29 +100,29 @@ If you use other telemetry apps, such as a motion rig or a wheel tool, they may 
 
 The plugin's screen is "WRC rival tower" in SimHub's left menu. At the top, under Status, it shows the browser source address, `http://127.0.0.1:8889/` by default, with a Copy button next to it.
 
-![The top of the plugin's screen, with the status line and the browser source address](docs/images/setup/plugin-status.png)
+<img src="docs/images/setup/plugin-status.png" alt="The top of the plugin's screen, with the status line and the browser source address" width="600">
 
 The screenshots below are from Streamlabs Desktop. OBS has the same steps and fields.
 
 1. Press + next to Sources.
 
-   ![The + button next to Sources in Streamlabs](docs/images/setup/streamlabs-sources-add.png)
+   <img src="docs/images/setup/streamlabs-sources-add.png" alt="The + button next to Sources in Streamlabs" width="340">
 
 2. Choose Browser Source under Capture Sources and press Add Source. Give it a name, such as "rival tower", and confirm.
 
-   ![Browser Source under Capture Sources in Streamlabs' Add Source window](docs/images/setup/streamlabs-add-browser-source.png)
+   <img src="docs/images/setup/streamlabs-add-browser-source.png" alt="Browser Source under Capture Sources in Streamlabs' Add Source window" width="450">
 
 3. In the URL field, enter `http://127.0.0.1:8889/`. If you changed Port under Advanced, paste the address from the plugin's screen instead. Set Width to `1920` and Height to `1080`, then close the window.
 
-   ![The browser source settings with the URL, width and height filled in](docs/images/setup/streamlabs-browser-source-settings.png)
+   <img src="docs/images/setup/streamlabs-browser-source-settings.png" alt="The browser source settings with the URL, width and height filled in" width="300">
 
 4. The source should cover the whole scene. If your scene is bigger than 1920 by 1080, the source only fills part of it, like the top-left quarter here:
 
-   ![A 1920 by 1080 browser source filling only the top-left quarter of a bigger scene](docs/images/setup/streamlabs-source-too-small.png)
+   <img src="docs/images/setup/streamlabs-source-too-small.png" alt="A 1920 by 1080 browser source filling only the top-left quarter of a bigger scene" width="480">
 
    To fix that, right-click the source in the preview and choose Transform, then Fit to Screen.
 
-   ![The right-click menu with Transform and Fit to Screen](docs/images/setup/streamlabs-fit-to-screen.png)
+   <img src="docs/images/setup/streamlabs-fit-to-screen.png" alt="The right-click menu with Transform and Fit to Screen" width="380">
 
 5. In the Sources list, drag the source above your game capture.
 
@@ -133,12 +133,12 @@ The page is transparent apart from the tower, and the tower only shows during a 
 1. Keep OBS or Streamlabs open on the scene with the browser source.
 2. On the plugin's screen in SimHub, tick Show test tower at the bottom of the Tower section.
 
-   ![The Tower section of the plugin's screen, with Show test tower at the bottom](docs/images/setup/plugin-tower.png)
+   <img src="docs/images/setup/plugin-tower.png" alt="The Tower section of the plugin's screen, with Show test tower at the bottom" width="400">
 
 3. Within a few seconds the tower appears in the OBS or Streamlabs preview and plays a made-up stage, split by split. The status line on the plugin's screen reads "Showing the test tower."
 4. Move and size the tower with Corner, Distance from edges and Size under Appearance. Leave the browser source itself covering the whole scene, so those settings line up with the screen.
 
-   ![The Appearance section of the plugin's screen](docs/images/setup/plugin-appearance.png)
+   <img src="docs/images/setup/plugin-appearance.png" alt="The Appearance section of the plugin's screen" width="400">
 
 5. Untick Show test tower when you are done. If you forget, it turns itself off when a real stage starts.
 
