@@ -3,7 +3,7 @@
 The plugin compiles against these six files. They are SimHub's, not ours, so git ignores them and they are not in the repo. Put them here before building:
 
 - `tools/install-from-source.ps1` copies any that are missing from the SimHub folder it installs into.
-- The release workflow installs SimHub 9.13.8 from SimHub's GitHub releases on the build machine, checks each file against the SHA-256 in the table below, and copies them here.
+- The release workflow extracts them from the SimHub 9.13.8 installer on SimHub's GitHub releases, checks each file against the SHA-256 in the table below, and copies them here.
 - On any other machine, copy them from a SimHub folder by hand.
 
 The table lists the files from the official SimHub 9.13.8 installer, which releases are built against. `tools/install-from-source.ps1` warns when the installed `SimHub.Plugins.dll` or either WebView2 file has a different version, or when SimHub has no `WebView2Loader.dll`.
