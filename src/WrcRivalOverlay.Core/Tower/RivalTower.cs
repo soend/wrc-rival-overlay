@@ -28,6 +28,9 @@ namespace WrcRivalOverlay.Core.Tower
     /// </summary>
     public sealed class RivalTower : IDisposable
     {
+        /// <summary>How long a notice stays on stream.</summary>
+        internal static readonly TimeSpan NoticeTime = TimeSpan.FromSeconds(10);
+
         private readonly RaceNetClient _client;
         private readonly StageIdentifier _identifier;
         private readonly IClock _clock;
@@ -104,8 +107,8 @@ namespace WrcRivalOverlay.Core.Tower
                 var events = _deriver.Push(sample);
                 foreach (var e in events)
                     Handle(e);
-                // Between events only the end of the result hold can change the state.
-                if (events.Count > 0 || _run?.HoldUntil != null && State.Phase != OverlayPhase.Hidden)
+                // Between events only the end of the result hold or of a notice can change the state.
+                if (events.Count > 0 || _run?.HoldUntil != null && State.Phase != OverlayPhase.Hidden || State.Notice != null)
                     Publish();
             }
         }
@@ -178,6 +181,8 @@ namespace WrcRivalOverlay.Core.Tower
 
         internal object Lock => _lock;
 
+        internal DateTimeOffset Now => _clock.UtcNow;
+
         internal bool IsCurrent(StageRun run) => ReferenceEquals(run, _run);
 
         /// <summary>True while the run's result still shows after the finish.</summary>
@@ -230,7 +235,11 @@ namespace WrcRivalOverlay.Core.Tower
             var comparison = run?.Comparison;
             if (!settings.TowerOn || run == null || comparison == null || run.Retired || run.Label == null
                 || run.HoldUntil != null && _clock.UtcNow >= run.HoldUntil)
-                return OverlayState.Hidden(OverlaySource.Live, _splitSeq);
+            {
+                return settings.TowerOn && run?.Notice != null && _clock.UtcNow < run.NoticeUntil
+                    ? OverlayState.WithNotice(OverlaySource.Live, run.Notice, settings.Appearance, _splitSeq)
+                    : OverlayState.Hidden(OverlaySource.Live, _splitSeq);
+            }
 
             var phase = comparison.IsFinished ? OverlayPhase.Finished
                 : comparison.SplitsDone == 0 ? OverlayPhase.BeforeFirstSplit
