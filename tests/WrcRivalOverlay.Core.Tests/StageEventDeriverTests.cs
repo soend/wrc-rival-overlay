@@ -69,7 +69,6 @@ public class StageEventDeriverTests
         // The finish is the last split, so the splits reported are all but the last.
         Assert.Equal(DriverSplits(stage).Take(splitsTotal - 1), splits.Select(s => s.DurationMs));
         Assert.Equal(Enumerable.Range(1, splitsTotal - 1), splits.Select(s => s.Split));
-        Assert.All(splits, s => Assert.False(s.FromStageClock));
     }
 
     // Made-up runs on a 4-split stage, for what the recording does not have.
@@ -88,22 +87,63 @@ public class StageEventDeriverTests
     }
 
     [Fact]
-    public void A_split_time_that_never_changes_comes_from_the_stage_clock_halfway_to_the_next_split()
+    public void Without_a_split_time_from_the_game_no_split_is_reported_wherever_progress_is()
     {
         var run = new SyntheticRun(previousSplit: 0);
         var deriver = new StageEventDeriver();
         deriver.Push(run.Next(progress: 0));
         deriver.SetSplitsTotal(4);
 
-        var events = PushAll(deriver, run.Drive(toProgress: 0.24));
-        var crossing = run.Next(progress: 0.25);
-        Assert.Empty(deriver.Push(crossing));
-        Assert.Empty(PushAll(deriver, run.Drive(toProgress: 0.374)));
-        var split = Assert.IsType<SplitCrossed>(Assert.Single(PushAll(deriver, run.Drive(toProgress: 0.375))));
+        Assert.Empty(PushAll(deriver, run.Drive(toProgress: 0.99)));
+    }
 
-        Assert.True(split.FromStageClock);
-        Assert.Equal((long)Math.Round(crossing.StageCurrentTime * 1000), split.DurationMs);
-        Assert.Empty(events);
+    [Fact]
+    public void Each_new_split_time_is_the_next_split_however_far_along_progress_is()
+    {
+        // Where the game's split points sit along stage_progress varies by stage, so progress plays no part.
+        var run = new SyntheticRun(previousSplit: 0);
+        var deriver = new StageEventDeriver();
+        deriver.Push(run.Next(progress: 0));
+        deriver.SetSplitsTotal(4);
+
+        var events = PushAll(deriver, run.Drive(toProgress: 0.1, splitAt: 0.05, splitSeconds: 20.125));
+        events.AddRange(PushAll(deriver, run.Drive(toProgress: 0.7, splitAt: 0.65, splitSeconds: 95.5)));
+        events.AddRange(PushAll(deriver, run.Drive(toProgress: 0.72, splitAt: 0.71, splitSeconds: 4.25)));
+
+        var splits = events.Cast<SplitCrossed>().ToList();
+        Assert.Equal(new[] { 1, 2, 3 }, splits.Select(s => s.Split));
+        Assert.Equal(new long[] { 20_125, 95_500, 4_250 }, splits.Select(s => s.DurationMs));
+    }
+
+    [Fact]
+    public void The_last_split_time_sent_with_the_finish_is_not_a_split_when_the_game_sent_none_for_a_split_before()
+    {
+        var run = new SyntheticRun(previousSplit: 0);
+        var deriver = new StageEventDeriver();
+        deriver.Push(run.Next(progress: 0));
+        deriver.SetSplitsTotal(4);
+
+        var events = PushAll(deriver, run.Drive(toProgress: 0.3, splitAt: 0.25, splitSeconds: 60));
+        events.AddRange(PushAll(deriver, run.Drive(toProgress: 0.99)));
+        events.AddRange(deriver.Push(run.Finish(resultSeconds: 240, lastSplitSeconds: 62)));
+
+        Assert.Equal(1, Assert.Single(events.OfType<SplitCrossed>()).Split);
+        Assert.IsType<StageFinished>(events.Last());
+    }
+
+    [Fact]
+    public void A_new_split_time_after_split_N_minus_1_is_not_a_split()
+    {
+        // Split N is the finish, which comes from stage_result_time.
+        var run = new SyntheticRun(previousSplit: 0);
+        var deriver = new StageEventDeriver();
+        deriver.Push(run.Next(progress: 0));
+        deriver.SetSplitsTotal(2);
+
+        var events = PushAll(deriver, run.Drive(toProgress: 0.6, splitAt: 0.5, splitSeconds: 60));
+        events.AddRange(PushAll(deriver, run.Drive(toProgress: 0.99, splitAt: 0.98, splitSeconds: 59)));
+
+        Assert.Equal(1, Assert.Single(events.Cast<SplitCrossed>()).Split);
     }
 
     [Fact]
@@ -121,7 +161,6 @@ public class StageEventDeriverTests
         var split = Assert.IsType<SplitCrossed>(Assert.Single(deriver.Push(run.Next(progress: 0.2682, previousSplit: 51.343))));
 
         Assert.Empty(waiting);
-        Assert.False(split.FromStageClock);
         Assert.Equal(51_343, split.DurationMs);
     }
 
@@ -139,7 +178,6 @@ public class StageEventDeriverTests
         var split = Assert.IsType<SplitCrossed>(Assert.Single(events.OfType<SplitCrossed>()));
         Assert.Equal(1, split.Split);
         Assert.Equal(48_500, split.DurationMs);
-        Assert.False(split.FromStageClock);
     }
 
     [Fact]
@@ -159,7 +197,6 @@ public class StageEventDeriverTests
 
         Assert.Empty(repeats);
         Assert.Empty(waiting);
-        Assert.False(split.FromStageClock);
         Assert.Equal(59_900, split.DurationMs);
     }
 

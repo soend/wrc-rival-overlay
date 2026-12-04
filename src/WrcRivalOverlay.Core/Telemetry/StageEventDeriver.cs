@@ -41,7 +41,8 @@ namespace WrcRivalOverlay.Core.Telemetry
                 events.Add(new StageStarted(sample.GameMode, sample.Shakedown, sample.RouteId, sample.VehicleClassId));
             }
 
-            var reading = new Reading(sample, countsForSplits: !_ended);
+            // The packet that ends the run carries the last split's time, which is split N, the finish.
+            var reading = new Reading(sample, countsForSplits: !_ended && !IsEnd(sample.StageResultStatus));
             _run.Add(reading);
             if (reading.CountsForSplits)
                 _splits?.Add(reading, events);
@@ -54,7 +55,7 @@ namespace WrcRivalOverlay.Core.Telemetry
                     _ended = true;
                     events.Add(new StageFinished(Milliseconds(sample.StageResultTime)));
                 }
-                else if (sample.StageResultStatus >= 3 && sample.StageResultStatus <= 5)
+                else if (IsEnd(sample.StageResultStatus))
                 {
                     _ended = true;
                     events.Add(new StageRetired(sample.StageResultStatus));
@@ -87,6 +88,8 @@ namespace WrcRivalOverlay.Core.Telemetry
             return events;
         }
 
+        private static bool IsEnd(int status) => status == StatusFinished || (status >= 3 && status <= 5);
+
         private static bool IsFreshRun(TelemetrySample previous, TelemetrySample sample) =>
             (sample.SessionStartUid != null && previous.SessionStartUid != null && sample.SessionStartUid != previous.SessionStartUid)
             || sample.StageCurrentTime < previous.StageCurrentTime;
@@ -98,14 +101,8 @@ namespace WrcRivalOverlay.Core.Telemetry
             public Reading(TelemetrySample sample, bool countsForSplits)
             {
                 CountsForSplits = countsForSplits;
-                Progress = sample.StageProgress;
-                ClockMs = Milliseconds(sample.StageCurrentTime);
                 PreviousSplitMs = Milliseconds(sample.StagePreviousSplitTime);
             }
-
-            public double Progress { get; }
-
-            public long ClockMs { get; }
 
             public long PreviousSplitMs { get; }
 
@@ -114,20 +111,16 @@ namespace WrcRivalOverlay.Core.Telemetry
         }
 
         /// <summary>
-        /// Finds splits 1 to N-1 in one run. The game's split points sit near k/N of <c>stage_progress</c> but not on it:
-        /// on a Japan stage the game set <c>stage_previous_split_time</c> about 1.4 s after progress reached k/N. So split
-        /// k is the next new value of <c>stage_previous_split_time</c> once progress is past (k - 1/2)/N, early or late.
-        /// A value held before that never counts, which covers the stale value some runs start with. If no new value
-        /// has come by (k + 1/2)/N, the duration comes from the stage clock when progress reached k/N.
+        /// Finds splits 1 to N-1 in one run. Split k is the k-th new value of <c>stage_previous_split_time</c> the game
+        /// sends after the run's first packet, and that value is its duration. Nothing else marks a split: where the
+        /// game's split points sit along <c>stage_progress</c> varies by stage, so progress is never used, and a split
+        /// the game sends no time for is not reported. The value held in the run's first packet never counts, which
+        /// covers the stale value some runs start with.
         /// </summary>
         private sealed class SplitTracker
         {
             private long? _lastSeenSplitMs;
             private int _crossed;
-            private long _cumulativeMs;
-
-            // The stage clock when progress reached the next split's k/N, for when the game sends no split time.
-            private long? _clockAtCrossingMs;
 
             public SplitTracker(int splitsTotal)
             {
@@ -140,25 +133,10 @@ namespace WrcRivalOverlay.Core.Telemetry
             {
                 var changed = _lastSeenSplitMs != null && reading.PreviousSplitMs != _lastSeenSplitMs && reading.PreviousSplitMs > 0;
                 _lastSeenSplitMs = reading.PreviousSplitMs;
-
-                var next = _crossed + 1;
-                if (next >= SplitsTotal)
+                if (!changed || _crossed + 1 >= SplitsTotal)
                     return;
-                if (_clockAtCrossingMs == null && reading.Progress >= (double)next / SplitsTotal)
-                    _clockAtCrossingMs = reading.ClockMs;
-
-                if (changed && reading.Progress >= (next - 0.5) / SplitsTotal)
-                    Report(reading.PreviousSplitMs, fromStageClock: false, events);
-                else if (_clockAtCrossingMs != null && reading.Progress >= (next + 0.5) / SplitsTotal)
-                    Report(_clockAtCrossingMs.Value - _cumulativeMs, fromStageClock: true, events);
-            }
-
-            private void Report(long durationMs, bool fromStageClock, List<StageEvent> events)
-            {
                 _crossed++;
-                _cumulativeMs += durationMs;
-                _clockAtCrossingMs = null;
-                events.Add(new SplitCrossed(_crossed, durationMs, fromStageClock));
+                events.Add(new SplitCrossed(_crossed, reading.PreviousSplitMs));
             }
         }
     }

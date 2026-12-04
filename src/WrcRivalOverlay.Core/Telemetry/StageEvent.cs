@@ -40,23 +40,16 @@ namespace WrcRivalOverlay.Core.Telemetry
     /// <summary>The Driver crossed split <see cref="Split"/> of N, counting from 1. The finish is reported as <see cref="StageFinished"/>, not as split N.</summary>
     public sealed class SplitCrossed : StageEvent
     {
-        public SplitCrossed(int split, long durationMs, bool fromStageClock)
+        public SplitCrossed(int split, long durationMs)
         {
             Split = split;
             DurationMs = durationMs;
-            FromStageClock = fromStageClock;
         }
 
         public int Split { get; }
 
-        /// <summary>The time since the previous split, in whole milliseconds.</summary>
+        /// <summary>The time since the previous split as the game reported it, in whole milliseconds.</summary>
         public long DurationMs { get; }
-
-        /// <summary>
-        /// True when the game did not report the split's duration within one second of stage time after the crossing, so it was
-        /// worked out from the stage clock at the crossing, to the precision of one packet.
-        /// </summary>
-        public bool FromStageClock { get; }
     }
 
     /// <summary>The run finished. <see cref="StageTimeMs"/> is <c>stage_result_time</c>.</summary>
