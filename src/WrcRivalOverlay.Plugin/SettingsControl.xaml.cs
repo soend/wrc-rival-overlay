@@ -26,6 +26,7 @@ namespace WrcRivalOverlay.Plugin
         };
 
         private readonly OverlayHost _host;
+        private readonly UpdateChecker _updates;
         private readonly Action _openPreview;
         private List<ClubChoice> _clubs = new List<ClubChoice>();
         private bool _showing;
@@ -38,14 +39,17 @@ namespace WrcRivalOverlay.Plugin
         {
             InitializeComponent();
             _host = null!;
+            _updates = null!;
             _openPreview = () => { };
         }
 
-        public SettingsControl(OverlayHost host, string version, string toggleActionName, Action openPreview) : this()
+        /// <param name="version">The About section's line from <see cref="BuildVersion.Line"/>.</param>
+        public SettingsControl(OverlayHost host, UpdateChecker updates, string version, string toggleActionName, Action openPreview) : this()
         {
             _host = host;
+            _updates = updates;
             _openPreview = openPreview;
-            Version.Text = "Installed version " + version + ".";
+            Version.Text = version;
             ToggleBinding.ActionName = toggleActionName;
             RivalsPerSide.ItemsSource = new[] { 1, 2, 3 };
             TimeTrialSurface.ItemsSource = Surfaces;
@@ -71,6 +75,8 @@ namespace WrcRivalOverlay.Plugin
             _host.SignInLineChanged += OnSignInLine;
             _host.SettingsChanged += OnSettings;
             _host.TestTowerChanged += OnTestTower;
+            _updates.Found += OnUpdate;
+            ShowUpdate(_updates.Available);
             ShowStatus(_host.StatusLine);
             ShowSignIn(_host.SignInLine);
             Show(_host.Settings);
@@ -82,6 +88,23 @@ namespace WrcRivalOverlay.Plugin
             _host.SignInLineChanged -= OnSignInLine;
             _host.SettingsChanged -= OnSettings;
             _host.TestTowerChanged -= OnTestTower;
+            _updates.Found -= OnUpdate;
+        }
+
+        private void OnUpdate(PluginRelease release) => Dispatcher.BeginInvoke(new Action(() => ShowUpdate(release)));
+
+        /// <summary>The banner at the top, shown only while a newer release is out.</summary>
+        private void ShowUpdate(PluginRelease? release)
+        {
+            if (release == null)
+            {
+                UpdateBanner.Visibility = Visibility.Collapsed;
+                return;
+            }
+            UpdateText.Text = $"Version {release.Tag} is out. ";
+            UpdateLink.NavigateUri = release.Page;
+            UpdateLink.ToolTip = release.Page.AbsoluteUri;
+            UpdateBanner.Visibility = Visibility.Visible;
         }
 
         // Host events come from any thread.

@@ -42,6 +42,15 @@ namespace WrcRivalOverlay.Plugin
             new TokenStore(Paths.SignInFile, new DpapiProtector()),
             new WebViewSignInBrowser(Paths.BrowserProfileFolder, Log),
             (title, text) => WindowsNotification.Show(title, text, Log));
+        private static readonly UpdateChecker Updates = new UpdateChecker(
+            BuildVersion.ReleaseOf(typeof(RivalTowerPlugin).Assembly),
+            new HttpClient { Timeout = TimeSpan.FromSeconds(30) },
+            Paths.UpdateNotifiedFile,
+            release => WindowsNotification.Show(
+                $"WRC rival tower {release.Tag} is out",
+                "Click here for the download page. Your settings and RaceNet sign-in are kept when you update.",
+                Log, () => WindowsNotification.OpenPage(release.Page, Log), info: true),
+            Log);
 
         private readonly UpdateRate _rate = new UpdateRate();
         private OverlayHost? _host;
@@ -64,6 +73,7 @@ namespace WrcRivalOverlay.Plugin
                 SystemClock.Instance, port => new HttpListenerOverlayListener(port),
                 saved => this.SaveCommonSettings(SettingsName, saved), Log, splits);
             _host.Start();
+            Updates.Start();
             _preview = new TowerPreview(_host, Paths.PreviewProfileFolder, Log);
             this.AddAction(ToggleActionName, (manager, action) => _host?.ToggleTower());
         }
@@ -104,7 +114,7 @@ namespace WrcRivalOverlay.Plugin
         }
 
         public System.Windows.Controls.Control GetWPFSettingsControl(PluginManager pluginManager) =>
-            new SettingsControl(_host!, BuildVersion.Of(typeof(RivalTowerPlugin).Assembly),
+            new SettingsControl(_host!, Updates, BuildVersion.Line(typeof(RivalTowerPlugin).Assembly),
                 nameof(RivalTowerPlugin) + "." + ToggleActionName, _preview!.Open);
 
         private static void Log(string line) => SimHub.Logging.Current.Info("WRC rival tower: " + line);

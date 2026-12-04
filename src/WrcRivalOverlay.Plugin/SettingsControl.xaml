@@ -50,6 +50,16 @@
                 A timing tower for streaming EA Sports WRC. It works only with EA Sports WRC, in club rally stages and Time Trial. With any other game the tower stays hidden.
             </TextBlock>
 
+            <!-- Shown only while GitHub has a newer release than this one. -->
+            <Border x:Name="UpdateBanner" Visibility="Collapsed" BorderThickness="6,0,0,0" CornerRadius="3" Padding="14,10" Margin="0,8,0,4"
+                    BorderBrush="#3d8bff" Background="#263d8bff">
+                <TextBlock TextWrapping="Wrap" FontSize="15">
+                    <Run x:Name="UpdateText" FontWeight="SemiBold" />
+                    <Hyperlink x:Name="UpdateLink" NavigateUri="https://github.com/soend/wrc-rival-overlay/releases/latest" RequestNavigate="Link_RequestNavigate">Download it from GitHub</Hyperlink>,
+                    then close SimHub and copy the new files over the old ones, the same way you installed it. Your settings and RaceNet sign-in are kept.
+                </TextBlock>
+            </Border>
+
             <styles:SHSection Title="STATUS" ShowSeparator="True">
                 <StackPanel>
                     <Border x:Name="StatusBanner" BorderThickness="6,0,0,0" CornerRadius="3" Padding="14,10" Margin="0,4,0,10"

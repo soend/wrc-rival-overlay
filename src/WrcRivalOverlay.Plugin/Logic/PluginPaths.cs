@@ -28,5 +28,8 @@ namespace WrcRivalOverlay.Plugin.Logic
 
         /// <summary>The appearance preview's browser profile, kept apart from the sign-in window's.</summary>
         public string PreviewProfileFolder => Path.Combine(DataFolder, "preview");
+
+        /// <summary>The release tag the update check notified last.</summary>
+        public string UpdateNotifiedFile => Path.Combine(DataFolder, "update-notified.txt");
     }
 }
