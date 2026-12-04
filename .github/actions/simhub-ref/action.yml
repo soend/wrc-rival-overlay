@@ -1,0 +1,48 @@
+name: SimHub reference files
+description: >-
+  Restores SimHub's six reference files from the cache into the runner's temp folder, or installs SimHub and copies
+  them there when the cache has none. The files land in $RUNNER_TEMP/simhub-ref.
+
+inputs:
+  version:
+    description: The SimHub release to take the files from.
+    required: true
+  lookup-only:
+    description: Only check that the cache has the files, without downloading them. On a miss the files are still installed and saved.
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - name: Cache SimHub reference files
+      id: cache
+      uses: actions/cache@v6
+      with:
+        path: ${{ runner.temp }}/simhub-ref
+        key: simhub-ref-${{ inputs.version }}
+        lookup-only: ${{ inputs.lookup-only }}
+
+    - name: Install SimHub into a temporary folder
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: pwsh
+      env:
+        SIMHUB_VERSION: ${{ inputs.version }}
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $zip = Join-Path $env:RUNNER_TEMP 'simhub.zip'
+        $unpacked = Join-Path $env:RUNNER_TEMP 'simhub-setup'
+        $installed = Join-Path $env:RUNNER_TEMP 'SimHub'
+        $ref = Join-Path $env:RUNNER_TEMP 'simhub-ref'
+        $url = "https://github.com/SHWotever/SimHub/releases/download/$env:SIMHUB_VERSION/SimHub.$env:SIMHUB_VERSION.zip"
+        Invoke-WebRequest $url -OutFile $zip
+        Expand-Archive $zip -DestinationPath $unpacked
+        $setup = Get-ChildItem $unpacked -Filter 'SimHubSetup_*.exe' | Select-Object -First 1
+        # SimHub's installer is Inno Setup. These switches install without any window and without starting SimHub.
+        $process = Start-Process $setup.FullName -Wait -PassThru -ArgumentList @(
+          '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', '/NOICONS', "/DIR=$installed")
+        if ($process.ExitCode -ne 0) { throw "SimHub setup exited with $($process.ExitCode)" }
+        New-Item -ItemType Directory -Force $ref | Out-Null
+        foreach ($file in 'SimHub.Plugins.dll', 'GameReaderCommon.dll', 'SimHub.Logging.dll', 'log4net.dll',
+                          'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.Wpf.dll') {
+          Copy-Item (Join-Path $installed $file) $ref
+        }

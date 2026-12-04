@@ -3,11 +3,16 @@
 # SimHub's DLLs are not ours to publish, so the job installs SimHub from its own GitHub release into a temporary
 # folder, checks the six reference files against the hashes in lib/simhub/README.md and copies them into lib/simhub.
 # The tests run on Linux, where they have always run, and need none of SimHub's files.
-# Pull requests and manual runs only run the tests. The plugin is built for a v* tag alone.
+# Pull requests and manual runs only run the tests, and pushes to main also fill the cache described below.
+# The plugin is built for a v* tag alone.
+#
+# A run for a tag can only read caches saved by that tag or by main, so a cache saved while building one tag is lost to
+# the next. Pushes to main fill the cache instead, which saves each release the 2.5 minutes the SimHub install takes.
 name: Release
 
 on:
   push:
+    branches: [main]
     tags: ['v*']
   pull_request:
   workflow_dispatch:
@@ -32,6 +37,17 @@ jobs:
         run: dotnet format whitespace . --folder --verify-no-changes
       - run: dotnet test tests/WrcRivalOverlay.Core.Tests -c Release --nologo
 
+  # On a cache hit this only looks the key up. It installs SimHub when the cache has expired or SIMHUB_VERSION changed.
+  simhub-cache:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/simhub-ref
+        with:
+          version: ${{ env.SIMHUB_VERSION }}
+          lookup-only: true
+
   build:
     needs: test
     if: github.ref_type == 'tag'
@@ -45,35 +61,9 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Cache SimHub reference files
-        id: simhub-cache
-        uses: actions/cache@v6
+      - uses: ./.github/actions/simhub-ref
         with:
-          path: ${{ runner.temp }}/simhub-ref
-          key: simhub-ref-${{ env.SIMHUB_VERSION }}
-
-      - name: Install SimHub into a temporary folder
-        if: steps.simhub-cache.outputs.cache-hit != 'true'
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $zip = Join-Path $env:RUNNER_TEMP 'simhub.zip'
-          $unpacked = Join-Path $env:RUNNER_TEMP 'simhub-setup'
-          $installed = Join-Path $env:RUNNER_TEMP 'SimHub'
-          $ref = Join-Path $env:RUNNER_TEMP 'simhub-ref'
-          $url = "https://github.com/SHWotever/SimHub/releases/download/$env:SIMHUB_VERSION/SimHub.$env:SIMHUB_VERSION.zip"
-          Invoke-WebRequest $url -OutFile $zip
-          Expand-Archive $zip -DestinationPath $unpacked
-          $setup = Get-ChildItem $unpacked -Filter 'SimHubSetup_*.exe' | Select-Object -First 1
-          # SimHub's installer is Inno Setup. These switches install without any window and without starting SimHub.
-          $process = Start-Process $setup.FullName -Wait -PassThru -ArgumentList @(
-            '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', '/NOICONS', "/DIR=$installed")
-          if ($process.ExitCode -ne 0) { throw "SimHub setup exited with $($process.ExitCode)" }
-          New-Item -ItemType Directory -Force $ref | Out-Null
-          foreach ($file in 'SimHub.Plugins.dll', 'GameReaderCommon.dll', 'SimHub.Logging.dll', 'log4net.dll',
-                            'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.Wpf.dll') {
-            Copy-Item (Join-Path $installed $file) $ref
-          }
+          version: ${{ env.SIMHUB_VERSION }}
 
       - name: Check and place SimHub reference files
         shell: pwsh
