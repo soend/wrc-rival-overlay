@@ -193,15 +193,23 @@ namespace WrcRivalOverlay.Core.Tower
                 }
             }
 
-            await PrefetchNextAsync(match).ConfigureAwait(false);
-            if (_settings().SaveRaceNetData)
-                await FetchOwnSplitsAsync(match, ownId).ConfigureAwait(false);
+            try
+            {
+                await PrefetchNextAsync(match).ConfigureAwait(false);
+            }
+            finally
+            {
+                // Started even when a newer run cut the prefetch short, and not stopped by one.
+                if (_settings().SaveRaceNetData)
+                    Run.TrackLasting(FetchOwnSplitsAsync(match, ownId));
+            }
         }
 
         /// <summary>
         /// Fetches the Driver's own splits for the stage just finished, for the saved RaceNet data. RaceNet can take a
         /// while to list a result, so a board that does not list the Driver yet is asked again, up to
-        /// <see cref="OwnResultTries"/> more times, <see cref="OwnResultWait"/> apart. A newer run stops it.
+        /// <see cref="OwnResultTries"/> more times, <see cref="OwnResultWait"/> apart. A newer run does not stop it, since
+        /// RaceNet can list the result only once the next stage has started.
         /// </summary>
         private async Task FetchOwnSplitsAsync(StageMatch match, string? ownId)
         {
@@ -211,13 +219,13 @@ namespace WrcRivalOverlay.Core.Tower
             {
                 for (var tries = 0; ownId == null && tries < OwnResultTries; tries++)
                 {
-                    await _clock.Delay(OwnResultWait, run.Token).ConfigureAwait(false);
-                    var board = await _client.GetBoardAsync(match.ClubId, leaderboardId, cumulative: false, run.Token, run.RetryUntil).ConfigureAwait(false);
+                    await _clock.Delay(OwnResultWait, run.LastingToken).ConfigureAwait(false);
+                    var board = await _client.GetBoardAsync(match.ClubId, leaderboardId, cumulative: false, run.LastingToken, run.RetryUntil).ConfigureAwait(false);
                     ownId = board.IsSuccess ? board.Value!.Entries.FirstOrDefault(e => e.IsPlayerEntry)?.WrcPlayerId : null;
                 }
                 if (ownId == null)
                     return;
-                var splits = await _client.GetSplitsAsync(leaderboardId, ownId, run.Token, run.RetryUntil).ConfigureAwait(false);
+                var splits = await _client.GetSplitsAsync(leaderboardId, ownId, run.LastingToken, run.RetryUntil).ConfigureAwait(false);
                 if (splits.IsSuccess && run.GameSplitsMs != null)
                     run.Log(SplitLog.AgainstRaceNet(run.LogLabel, run.GameSplitsMs, splits.Value!));
             }

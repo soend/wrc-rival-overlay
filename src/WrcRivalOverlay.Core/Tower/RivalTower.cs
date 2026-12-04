@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using WrcRivalOverlay.Core.Gaps;
 using WrcRivalOverlay.Core.Overlay;
@@ -36,6 +38,12 @@ namespace WrcRivalOverlay.Core.Tower
         private readonly Action<string> _log;
         private int _splitsLogged;
         private readonly object _lock = new object();
+
+        // Work that outlives its run, cancelled only when the tower is thrown away. Not disposed: it has no timer or
+        // linked tokens, and that work can still be reading its token.
+        [SuppressMessage("Usage", "CA2213:Disposable fields should be disposed", Justification = "See above.")]
+        private readonly CancellationTokenSource _disposed = new CancellationTokenSource();
+        private readonly List<Task> _lasting = new List<Task>();
         private readonly StageEventDeriver _deriver = new StageEventDeriver();
 
         // Kept across runs for the modes: route names seen this run of SimHub, and the Driver's last club rally finish.
@@ -105,7 +113,7 @@ namespace WrcRivalOverlay.Core.Tower
             get
             {
                 lock (_lock)
-                    return _run == null ? Task.CompletedTask : Task.WhenAll(_run.Work);
+                    return Task.WhenAll((_run?.Work ?? Enumerable.Empty<Task>()).Concat(_lasting).ToList());
             }
         }
 
@@ -205,12 +213,28 @@ namespace WrcRivalOverlay.Core.Tower
         public void Dispose()
         {
             lock (_lock)
+            {
                 _run?.Cancel();
+                _disposed.Cancel();
+            }
         }
 
         internal object Lock => _lock;
 
         internal void Log(string line) => _log(line);
+
+        /// <summary>Cancelled only when the tower is thrown away.</summary>
+        internal CancellationToken DisposedToken => _disposed.Token;
+
+        /// <summary>Keeps work that a newer run does not stop, for <see cref="Pending"/>, and swallows its cancellation.</summary>
+        internal void TrackLasting(Task task)
+        {
+            lock (_lock)
+            {
+                _lasting.RemoveAll(t => t.IsCompleted);
+                _lasting.Add(task.ContinueWith(t => { _ = t.Exception; }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default));
+            }
+        }
 
         /// <summary>Logs the split times the game has sent since the last call, in a run the tower follows.</summary>
         private void LogSplitsSent()
