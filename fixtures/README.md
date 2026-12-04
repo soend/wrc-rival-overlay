@@ -12,4 +12,18 @@ python3 fixtures/trim_recording.py <recording.shreplay> fixtures/<folder>/record
 
 It keeps every sample and prints SimHub's metadata for the recording, the file's SHA-256 and the sample count. Put the SHA-256 and the count in the folder's README, so the fixture can be traced back to its recording.
 
-A recording holds no player names or ids, so it needs no anonymizing. RaceNet responses do: see the spec's Fixtures section before committing any.
+A recording holds no player names or ids, so it needs no anonymizing.
+
+## Turning saved RaceNet data into fixtures
+
+Turn on "Save RaceNet data" under Advanced on the plugin's screen before driving, and "Open folder" shows where it goes. Each run of SimHub saves into its own folder. Turn one into fixtures with:
+
+```
+python3 fixtures/make_racenet_fixtures.py <saved folder> fixtures/<folder>/racenet
+```
+
+It keeps the last answer for each request and writes it with a `manifest.json`, which the replay host and the tests read. Every name and id is replaced as the spec's Fixtures section describes: the Driver is `Driver` and `driverId`, everyone else `Rival07` and `player07`, clubs `Club 01` and `10001`. Splits answers lose their trace data.
+
+It writes nothing if a real name or id is still anywhere in the output, or if RaceNet sent a text field the script has not seen before. Both print what they found. A short real value can turn up inside an unrelated word: check it by eye, then pass it with `--allow`. A new field needs the script taught what it holds.
+
+The script's tests run in CI: `python3 -m unittest discover -s fixtures -p 'test_*.py'`.

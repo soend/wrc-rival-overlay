@@ -32,6 +32,8 @@ jobs:
       - name: Check formatting
         run: dotnet format whitespace . --folder --verify-no-changes
       - run: dotnet test tests/WrcRivalOverlay.Core.Tests -c Release --nologo
+      - name: Test the fixture scripts
+        run: python3 -m unittest discover -s fixtures -p 'test_*.py'
 
   build:
     needs: test
