@@ -43,7 +43,7 @@ The plugin reads the game's raw `SessionUpdate` object from SimHub on every data
 | `route_id` | Equals RaceNet's `routeID`. Used to identify the stage. |
 | `vehicle_class_id` | Matched against the rally's car class. |
 | `stage_current_time` | Stage clock. A drop means a fresh run. |
-| `stage_progress` | 0 to 1 along the stage. Splits sit at equal fractions. |
+| `stage_progress` | 0 to 1 along the stage. Splits sit near equal fractions, but not exactly on them. |
 | `stage_previous_split_time` | Duration of the split just completed, exact to the millisecond. |
 | `stage_result_status` | 0 running, 1 finished, 3 terminal damage, 4 retired, 5 disqualified. |
 | `stage_result_time` | The Driver's stage time once finished. |
@@ -51,7 +51,7 @@ The plugin reads the game's raw `SessionUpdate` object from SimHub on every data
 The core derives these events:
 
 - **Stage start.** A new session start, or `stage_current_time` falling back. Any splits held for the Driver are discarded. A restart looks the same and is handled the same.
-- **Split crossed.** `stage_progress` passes k/N, where N is the number of splits in the rivals' RaceNet results for this stage, 4 or 8 in everything seen so far. The split's duration is then read from `stage_previous_split_time`. The game updates it 3 to 5 packets after the crossing. If it has not changed one second of stage time after the crossing, the stage clock at the crossing is used.
+- **Split crossed.** N is the number of splits in the rivals' RaceNet results for this stage, 4 or 8 in everything seen so far. Split k is crossed when `stage_previous_split_time` takes a new value once `stage_progress` is past (k - 1/2)/N, and that value is its duration. On the Scandia recording the game set it 3 to 5 packets after progress passed k/N. On a Japan stage it came about 1.4 s after. If no new value has come by (k + 1/2)/N, the stage clock when progress passed k/N is used.
 - **Finish.** `stage_result_status` becomes 1. The Driver's stage time is `stage_result_time`.
 - **Retired.** `stage_result_status` becomes 3, 4 or 5. The tower hides. A restart from the pause menu also sets 3, and a new run follows on the same route.
 
