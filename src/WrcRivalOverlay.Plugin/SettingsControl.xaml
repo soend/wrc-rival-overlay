@@ -69,7 +69,7 @@
                         <styles:SHButtonSecondary x:Name="CopyAddress" Click="CopyAddress_Click" Margin="8,0,0,0">Copy</styles:SHButtonSecondary>
                     </DockPanel>
                     <TextBlock Style="{StaticResource Note}">
-                        In Streamlabs Desktop or OBS, add a Browser Source with this address, 1920 wide and 1080 high, and put it above the game capture. The page is transparent apart from the tower. If Streamlabs starts before SimHub, the source shows an error page until SimHub is running. It then recovers by itself within about 15 seconds.
+                        In Streamlabs Desktop or OBS, add a Browser Source with this address, 1920 wide and 1080 high, and drag it above the game capture. If your scene is bigger than 1920 by 1080, right-click the source and choose Transform, then Fit to Screen, so it covers the whole scene. The page is transparent and the tower only shows during a stage, so tick Show test tower under Tower to check it. If Streamlabs or OBS starts before SimHub, the source shows an error page until SimHub is running. It then recovers by itself within about 15 seconds.
                     </TextBlock>
                 </StackPanel>
             </styles:SHSection>
