@@ -23,6 +23,7 @@ public sealed class RivalTowerTests : IDisposable
     private readonly TowerSettings _settings = new();
     private readonly RivalTower _tower;
     private readonly List<OverlayState> _states = new();
+    private readonly List<string> _log = new();
     private readonly SyntheticRun _run = new(previousSplit: 71.302, routeId: 95);
 
     public RivalTowerTests()
@@ -30,7 +31,7 @@ public sealed class RivalTowerTests : IDisposable
         _transport = new FakeTransport(_clock);
         LiveScandia.Before(_transport, 2);
         var client = new RaceNetClient(_transport, new FakeTokens(), _clock);
-        _tower = new RivalTower(client, new StageIdentifier(client), _clock, () => _settings, "Driver");
+        _tower = new RivalTower(client, new StageIdentifier(client), _clock, () => _settings, () => "Driver", _log.Add);
         _tower.StateChanged += _states.Add;
     }
 
@@ -163,6 +164,102 @@ public sealed class RivalTowerTests : IDisposable
         Assert.Equal(new[] { "P3 Rival19 7374 11909" }, RivalTowerScandiaTests.Describe(finished[1].Rows!).Take(1));
         Assert.Equal(341_073, finished[1].Rows!.Single(r => r.IsDriver).StageTimeMs);
         Assert.Equal(finished[0].SplitSeq, finished[1].SplitSeq);
+    }
+
+    // ---- The log of split times
+
+    [Fact]
+    public void Each_split_time_from_the_game_is_logged_as_it_comes()
+    {
+        Push(_run.Next(progress: 0));
+        DriveThrough(2);
+
+        Assert.Equal(new[] { "SS2 Ljosdalstjønn: split time 1 from the game is 1:09.612", "SS2 Ljosdalstjønn: split time 2 from the game is 1:22.429" }, _log);
+    }
+
+    [Fact]
+    public void At_the_finish_the_log_says_the_split_times_add_up_to_the_result()
+    {
+        Push(_run.Next(progress: 0));
+        DriveThrough(3);
+        Push(_run.Finish(DriverResult, DriverSplits[3]));
+
+        Assert.Equal(new[]
+        {
+            "SS2 Ljosdalstjønn: split time 4 from the game is 1:11.645",
+            "SS2 Ljosdalstjønn: finished in 5:31.073, and the game's 4 split times add up to it",
+        }, _log.Skip(3));
+    }
+
+    [Fact]
+    public void A_result_the_split_times_do_not_add_up_to_is_logged_as_a_warning()
+    {
+        Push(_run.Next(progress: 0));
+        DriveThrough(3);
+        Push(_run.Finish(DriverResult + 1.5, DriverSplits[3]));
+
+        Assert.Equal("Warning: SS2 Ljosdalstjønn: the game's 4 split times add up to 5:31.073, but its result is 5:32.573", _log.Last());
+    }
+
+    [Fact]
+    public void Fewer_split_times_than_RaceNet_has_splits_is_logged_as_a_warning()
+    {
+        Push(_run.Next(progress: 0));
+        DriveThrough(1);
+        // The game sends nothing at split 2, and split 3's time covers both.
+        Push(_run.Drive(toProgress: 0.76, splitAt: 0.75, splitSeconds: DriverSplits[1] + DriverSplits[2]));
+        Push(_run.Finish(DriverResult, DriverSplits[3]));
+
+        Assert.Equal(new[]
+        {
+            "SS2 Ljosdalstjønn: finished in 5:31.073, and the game's 3 split times add up to it",
+            "Warning: SS2 Ljosdalstjønn: the game sent 3 split times, but RaceNet has 4 splits for this stage",
+        }, _log.TakeLast(2));
+    }
+
+    [Fact]
+    public void A_run_the_tower_does_not_follow_logs_nothing()
+    {
+        var shakedown = new SyntheticRun(previousSplit: 0, shakedown: true);
+        Push(shakedown.Next(progress: 0));
+        Push(shakedown.Drive(toProgress: 0.3, splitAt: 0.25, splitSeconds: 60));
+        Push(shakedown.Finish(resultSeconds: 240, lastSplitSeconds: 180));
+
+        Assert.Empty(_log);
+    }
+
+    [Fact]
+    public async Task While_saving_the_log_says_the_split_times_match_RaceNet()
+    {
+        _settings.SaveRaceNetData = true;
+
+        FinishSS2Listed();
+        await _tower.Pending;
+
+        Assert.Equal("SS2 Ljosdalstjønn: your split times match RaceNet's", _log.Last());
+    }
+
+    [Fact]
+    public async Task While_saving_split_times_that_differ_from_RaceNet_are_logged_as_a_warning()
+    {
+        _settings.SaveRaceNetData = true;
+        var splits = JObject.Parse(Fixtures.Read("ss2-splits-driverId.json"));
+        splits["data"]!["player"]!["performanceAnalysisMetadata"]!["sectorTimes"]![1] = "01:22:679";
+        _transport.Bodies[DriverSplitsPath] = splits.ToString();
+
+        FinishSS2Listed();
+        await _tower.Pending;
+
+        Assert.Equal("Warning: SS2 Ljosdalstjønn: your split times differ from RaceNet's. The game: 1:09.612, 1:22.429, 1:47.387, 1:11.645. " +
+            "RaceNet: 1:09.612, 1:22.679, 1:47.387, 1:11.645", _log.Last());
+    }
+
+    [Fact]
+    public void Without_saving_RaceNet_is_not_compared()
+    {
+        FinishSS2Listed();
+
+        Assert.DoesNotContain(_log, l => l.Contains("RaceNet's"));
     }
 
     // ---- Saving RaceNet data

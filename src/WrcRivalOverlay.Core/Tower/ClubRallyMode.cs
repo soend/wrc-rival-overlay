@@ -215,8 +215,11 @@ namespace WrcRivalOverlay.Core.Tower
                     var board = await _client.GetBoardAsync(match.ClubId, leaderboardId, cumulative: false, run.Token, run.RetryUntil).ConfigureAwait(false);
                     ownId = board.IsSuccess ? board.Value!.Entries.FirstOrDefault(e => e.IsPlayerEntry)?.WrcPlayerId : null;
                 }
-                if (ownId != null)
-                    await _client.GetSplitsAsync(leaderboardId, ownId, run.Token, run.RetryUntil).ConfigureAwait(false);
+                if (ownId == null)
+                    return;
+                var splits = await _client.GetSplitsAsync(leaderboardId, ownId, run.Token, run.RetryUntil).ConfigureAwait(false);
+                if (splits.IsSuccess && run.GameSplitsMs != null)
+                    run.Log(SplitLog.AgainstRaceNet(run.LogLabel, run.GameSplitsMs, splits.Value!));
             }
             catch (OperationCanceledException)
             {

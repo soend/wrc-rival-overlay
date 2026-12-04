@@ -57,6 +57,8 @@ The core derives these events:
 
 A pause changes nothing. Nothing is sent between stages.
 
+The log gets the split times the game sends in every run the tower follows, so a stage the game times oddly shows up there. Each new value of `stage_previous_split_time` is logged as it comes, counted the same way as splits but whether or not N is known, up to and including the one sent with the finish. At the finish the log says whether they add up to `stage_result_time`, as they did on every stage recorded so far, and warns when they do not, or when their count differs from N. The shakedown and runs the tower does not follow log nothing.
+
 ## RaceNet
 
 All calls are GET requests to `https://web-api.racenet.com/api/` with `Authorization: Bearer <access token>`. The API is unofficial and can change without notice, so the client lives in one place and every response is parsed defensively.
@@ -280,7 +282,7 @@ Settings are edited on the plugin's screen in SimHub, apply at once, and are sav
 | Save RaceNet data | Off | On, off. Under Advanced. See below. |
 | Show test tower | Off | On, off. Never saved as on. Turns off when the tower starts following a run: a club rally stage, or a Time Trial run with Time Trial on. |
 
-**Save RaceNet data** is for making test fixtures. While it is on, every RaceNet answer with status 200 or 204 is kept under `%LOCALAPPDATA%\WrcRivalOverlay\racenet-saves`, in one folder per run of SimHub named by the time of the first answer saved. Each answer with a body goes into a numbered file, and `requests.jsonl` lists every answer in order with its time, path, status and file, so a path asked twice is kept twice. The access token is never saved, and a write that fails is logged once and changes nothing else. After each club stage it also fetches the Driver's own splits once the stage board lists the Driver, asking the board again every 30 s, up to 10 more times. An "Open folder" button next to it opens the folder. The saved answers hold real names and ids, so they are anonymized before any of them is committed.
+**Save RaceNet data** is for making test fixtures. While it is on, every RaceNet answer with status 200 or 204 is kept under `%LOCALAPPDATA%\WrcRivalOverlay\racenet-saves`, in one folder per run of SimHub named by the time of the first answer saved. Each answer with a body goes into a numbered file, and `requests.jsonl` lists every answer in order with its time, path, status and file, so a path asked twice is kept twice. The access token is never saved, and a write that fails is logged once and changes nothing else. After each club stage it also fetches the Driver's own splits once the stage board lists the Driver, asking the board again every 30 s, up to 10 more times. The log then says whether they match the split times the game sent, and lists both when they differ. An "Open folder" button next to it opens the folder. The saved answers hold real names and ids, so they are anonymized before any of them is committed.
 
 The screen also has:
 

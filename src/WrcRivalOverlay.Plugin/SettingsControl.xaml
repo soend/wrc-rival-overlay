@@ -324,7 +324,7 @@
                                     <TextBlock Text="Save RaceNet data" VerticalAlignment="Center" />
                                     <ContentControl Style="{StaticResource Help}">
                                         <ContentControl.ToolTip>
-                                            <TextBlock Style="{StaticResource Tip}" Text="Keeps a copy of everything the plugin gets from RaceNet, for the plugin's developer to test with. After each club stage it also gets your own split times. Leave it off unless you were asked to turn it on." />
+                                            <TextBlock Style="{StaticResource Tip}" Text="Saves every RaceNet answer, for making test data. After each club stage it also gets your split times from RaceNet and logs whether they match the game's." />
                                         </ContentControl.ToolTip>
                                     </ContentControl>
                                 </StackPanel>
@@ -332,7 +332,7 @@
                                 <styles:SHButtonSecondary x:Name="OpenSavesFolder" Click="OpenSavesFolder_Click" Margin="8,0,0,0" HorizontalAlignment="Left">Open folder</styles:SHButtonSecondary>
                             </DockPanel>
                             <TextBlock Style="{StaticResource Note}">
-                                The saved data has the names of the drivers in your clubs. Send it to the developer only, not anywhere public.
+                                Holds real names. Anonymize it before committing any of it.
                             </TextBlock>
                         </StackPanel>
                     </Expander>

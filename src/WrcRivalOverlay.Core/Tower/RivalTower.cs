@@ -33,6 +33,8 @@ namespace WrcRivalOverlay.Core.Tower
         private readonly IClock _clock;
         private readonly Func<TowerSettings> _settings;
         private readonly Func<string> _accountName;
+        private readonly Action<string> _log;
+        private int _splitsLogged;
         private readonly object _lock = new object();
         private readonly StageEventDeriver _deriver = new StageEventDeriver();
 
@@ -55,7 +57,7 @@ namespace WrcRivalOverlay.Core.Tower
         /// first stage no board does.
         /// </param>
         public RivalTower(RaceNetClient client, StageIdentifier identifier, IClock clock, Func<TowerSettings> settings, string accountName)
-            : this(client, identifier, clock, settings, () => accountName)
+            : this(client, identifier, clock, settings, () => accountName, null)
         {
         }
 
@@ -63,8 +65,15 @@ namespace WrcRivalOverlay.Core.Tower
         /// Read again on every use, so the plugin can create the tower before the Driver signs in and fill the name in
         /// once RaceNet gives it.
         /// </param>
-        public RivalTower(RaceNetClient client, StageIdentifier identifier, IClock clock, Func<TowerSettings> settings, Func<string> accountName)
+        /// <param name="log">
+        /// Gets a line for each split time the game sends in a run the tower follows, a check of them at the finish, and
+        /// while RaceNet data is saved, how they compare with RaceNet's. Called under the tower's lock or from its RaceNet
+        /// work, so it must return quickly.
+        /// </param>
+        public RivalTower(RaceNetClient client, StageIdentifier identifier, IClock clock, Func<TowerSettings> settings, Func<string> accountName,
+            Action<string>? log = null)
         {
+            _log = log ?? (_ => { });
             _client = client;
             _identifier = identifier;
             _clock = clock;
@@ -108,6 +117,7 @@ namespace WrcRivalOverlay.Core.Tower
                 var events = _deriver.Push(sample);
                 foreach (var e in events)
                     Handle(e);
+                LogSplitsSent();
                 // Between events only the end of the result hold can change the state.
                 if (events.Count > 0 || _run?.HoldUntil != null && State.Phase != OverlayPhase.Hidden)
                     Publish();
@@ -149,7 +159,13 @@ namespace WrcRivalOverlay.Core.Tower
                     break;
                 case StageFinished finished:
                     if (_run != null && !_run.Ended)
+                    {
+                        LogSplitsSent();
+                        _run.GameSplitsMs = finished.GameSplitsMs;
+                        foreach (var line in SplitLog.AtFinish(_run.LogLabel, finished.StageTimeMs, finished.GameSplitsMs, _run.SplitsTotal))
+                            _log(line);
                         Finish(_run, finished.StageTimeMs);
+                    }
                     break;
                 case StageRetired _:
                     if (_run != null && !_run.Ended)
@@ -168,6 +184,7 @@ namespace WrcRivalOverlay.Core.Tower
             _run = null;
             _mode = null;
             _started = started;
+            _splitsLogged = 0;
             _pinnedAtStart = _settings().PinnedClubId;
             var timeTrial = started.IsTimeTrial && _settings().TimeTrialOn;
             if (!started.IsClubStage && !timeTrial)
@@ -192,6 +209,21 @@ namespace WrcRivalOverlay.Core.Tower
         }
 
         internal object Lock => _lock;
+
+        internal void Log(string line) => _log(line);
+
+        /// <summary>Logs the split times the game has sent since the last call, in a run the tower follows.</summary>
+        private void LogSplitsSent()
+        {
+            var sent = _deriver.GameSplitsMs;
+            if (_run == null || _run.Ended)
+            {
+                _splitsLogged = sent.Count;
+                return;
+            }
+            for (; _splitsLogged < sent.Count; _splitsLogged++)
+                _log(SplitLog.SplitSent(_run.LogLabel, _splitsLogged + 1, sent[_splitsLogged]));
+        }
 
 
         internal bool IsCurrent(StageRun run) => ReferenceEquals(run, _run);

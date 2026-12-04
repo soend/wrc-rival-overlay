@@ -20,6 +20,10 @@ namespace WrcRivalOverlay.Core.Telemetry
         private readonly List<Reading> _run = new List<Reading>();
         private bool _ended;
         private SplitTracker? _splits;
+        private readonly List<long> _gameSplits = new List<long>();
+
+        /// <summary>Every split time the game has sent in the current run so far, as <see cref="StageFinished.GameSplitsMs"/> has them.</summary>
+        public IReadOnlyList<long> GameSplitsMs => _gameSplits;
 
         /// <summary>N for the current run, or null until <see cref="SetSplitsTotal"/> is called.</summary>
         public int? SplitsTotal => _splits?.SplitsTotal;
@@ -38,11 +42,14 @@ namespace WrcRivalOverlay.Core.Telemetry
                 _run.Clear();
                 _ended = false;
                 _splits = null;
+                _gameSplits.Clear();
                 events.Add(new StageStarted(sample.GameMode, sample.Shakedown, sample.RouteId, sample.VehicleClassId));
             }
 
             // The packet that ends the run carries the last split's time, which is split N, the finish.
             var reading = new Reading(sample, countsForSplits: !_ended && !IsEnd(sample.StageResultStatus));
+            if (!_ended && _run.Count > 0 && reading.PreviousSplitMs > 0 && reading.PreviousSplitMs != _run[_run.Count - 1].PreviousSplitMs)
+                _gameSplits.Add(reading.PreviousSplitMs);
             _run.Add(reading);
             if (reading.CountsForSplits)
                 _splits?.Add(reading, events);
@@ -53,7 +60,7 @@ namespace WrcRivalOverlay.Core.Telemetry
                 if (sample.StageResultStatus == StatusFinished)
                 {
                     _ended = true;
-                    events.Add(new StageFinished(Milliseconds(sample.StageResultTime)));
+                    events.Add(new StageFinished(Milliseconds(sample.StageResultTime), _gameSplits.ToArray()));
                 }
                 else if (IsEnd(sample.StageResultStatus))
                 {

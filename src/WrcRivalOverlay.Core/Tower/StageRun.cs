@@ -64,6 +64,14 @@ namespace WrcRivalOverlay.Core.Tower
 
         public long? FinishMs { get; set; }
 
+        /// <summary>Every split time the game sent in the run, set at the finish.</summary>
+        public IReadOnlyList<long>? GameSplitsMs { get; set; }
+
+        /// <summary>The run's header label, or a stand-in while the stage is not known, for the log.</summary>
+        public string LogLabel => Label ?? "Stage";
+
+        public void Log(string line) => _tower.Log(line);
+
         public DateTimeOffset? HoldUntil { get; set; }
 
         public bool Retired { get; set; }
