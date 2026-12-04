@@ -5,3 +5,4 @@ obj/
 TestResults/
 # SimHub's files. See lib/simhub/README.md.
 lib/simhub/*.dll
+__pycache__/
