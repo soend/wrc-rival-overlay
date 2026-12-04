@@ -194,7 +194,9 @@ If two or more of your clubs run rallies on the same stage and car class at the 
 
 <img src="docs/images/tower-notice.png" alt="The notice in the tower's corner: More than one club fits this stage. Pin your club in SimHub." width="440">
 
-The plugin tries to work it out by itself first. Club rally stages are driven in order, so it rules out a rally if you have not yet driven the stage before this one in it. After you finish a stage where it showed the notice, it checks which club got your time and uses that club for the rest of the rally, even after SimHub restarts. So usually only the first stage of a rally is affected. The plugin can also pick the wrong club. If the tower shows drivers from a club you are not racing in, pin the right one with the steps below.
+The plugin tries to work it out by itself first. Club rally stages are driven in order, so it rules out any rally where you have not yet driven the previous stage. After you finish a stage where it showed the notice, it checks which club got your time and uses that club for the rest of the rally, even after SimHub restarts. So usually only the first stage of a rally is affected.
+
+The plugin can also pick the wrong club. If the tower shows drivers from a club you are not racing in, pin the right one with the steps below.
 
 To pick the club you are racing in:
 
@@ -228,7 +230,7 @@ To uninstall, press Sign out first if you want the RaceNet token removed too. Th
 - If SimHub does not list the plugin, Windows may be blocking the files you downloaded. Close SimHub, right-click the zip, choose Properties, tick Unblock at the bottom of the General tab and press OK. Then open or extract the zip again and copy the six files from it into the SimHub folder, replacing the old ones.
 - If the sign-in window fails to open, and you are on Windows 10, install WebView2 from [Microsoft](https://go.microsoft.com/fwlink/p/?LinkId=2124703) and try again. If it still fails, or you are on Windows 11, your SimHub may be newer than the plugin expects. Report your SimHub version on the [Issues page](https://github.com/soend/wrc-rival-overlay/issues).
 - If the browser source stays empty, turn on Show test tower first, because the tower hides outside a stage. If it still shows nothing, check that Tower on is ticked and that the browser source has the same address as the plugin's screen.
-- If the tower stays hidden during a club stage or a Time Trial run, first check that SimHub is receiving data from the game. If it is not, see [Set up EA Sports WRC in SimHub](#set-up-ea-sports-wrc-in-simhub). Otherwise check the status line on the plugin's screen, which says why. If an old club is still pinned, see [Pinning a club](#pinning-a-club).
+- If the tower stays hidden during a club stage or a Time Trial run, first check that SimHub is receiving data from the game. If it is not, see [Set up EA Sports WRC in SimHub](#set-up-ea-sports-wrc-in-simhub). Otherwise check the status line on the plugin's screen, which says why. If it reads "No open club rally has a stage you have not driven on this route with this car class." and you race in more than one club, an old club may still be pinned. See [Pinning a club](#pinning-a-club).
 - If the stream shows "More than one club fits this stage. Pin your club in SimHub." in place of the tower, see [Pinning a club](#pinning-a-club).
 - If the sign-in is stuck, close SimHub, paste `%LOCALAPPDATA%` into File Explorer's address bar and delete the `WrcRivalOverlay` folder there. Then start SimHub and sign in again.
 
