@@ -196,6 +196,9 @@ The plugin tries to work it out by itself first. It skips a rally where you have
 To pick the club you are racing in:
 
 1. Open the plugin's screen in SimHub and find Pinned club under Tower.
+
+   <img src="docs/images/setup/plugin-pinned-club.png" alt="Pinned club and the Load my clubs button in the Tower section of the plugin's screen" width="400">
+
 2. Press Load my clubs to fetch your clubs from RaceNet. The list only shows "None, search all my clubs" until you load them.
 3. Choose the club you are racing in from the Pinned club list.
 
