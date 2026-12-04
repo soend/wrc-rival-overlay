@@ -315,6 +315,77 @@
     }
   },
   {
+    "durationMs": 8000,
+    "state": {
+      "version": 1,
+      "phase": "standings",
+      "source": "test",
+      "stage": {
+        "label": "Test rally",
+        "splitsTotal": 6,
+        "splitsDone": 1
+      },
+      "standings": {
+        "of": "rally",
+        "rows": [
+          {
+            "position": 1,
+            "name": "L. Saar",
+            "isDriver": false,
+            "timeMs": 249310,
+            "gapMs": null
+          },
+          {
+            "position": 2,
+            "name": "R. Mägi",
+            "isDriver": false,
+            "timeMs": 250874,
+            "gapMs": 1564
+          },
+          {
+            "position": 3,
+            "name": "M. Kask",
+            "isDriver": false,
+            "timeMs": 251147,
+            "gapMs": 1837
+          },
+          {
+            "position": 4,
+            "name": "P. Lepp",
+            "isDriver": false,
+            "timeMs": 253902,
+            "gapMs": 4592
+          },
+          {
+            "position": 5,
+            "name": "K. Rebane",
+            "isDriver": false,
+            "timeMs": 254257,
+            "gapMs": 4947
+          },
+          {
+            "position": 7,
+            "name": "Driver",
+            "isDriver": true,
+            "timeMs": 256587,
+            "gapMs": 7277
+          }
+        ]
+      },
+      "splitSeq": 0,
+      "appearance": {
+        "corner": "top-right",
+        "offsetX": 40,
+        "offsetY": 40,
+        "scale": 1.0,
+        "aheadColor": "#3ddc84",
+        "behindColor": "#ff5a4d",
+        "highlightColor": "#f84800",
+        "panelOpacity": 0.88
+      }
+    }
+  },
+  {
     "durationMs": 3000,
     "state": {
       "version": 1,

@@ -198,6 +198,10 @@ html, body {
   clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
 
+/* The standings board between stages: each driver's time, then the gap to the leader. */
+.board .row .gap { font-size: 24px; }
+.board .row.apart { margin-top: 10px; }
+
 /* A Time Trial has no rally total, so one gap column. */
 .tt .cols { grid-template-columns: minmax(0, 1fr) 124px; }
 .tt .row { grid-template-columns: 66px minmax(0, 1fr) 124px; }
@@ -477,7 +481,61 @@ function drawNotice(state) {
   notice.hidden = false;
 }
 
+// Between stages: the rally standings, or the first stage's times, in the tower's panel.
+function standingsProgress(stage, of) {
+  if (of === "stage") return "Stage times";
+  if (stage.splitsTotal && stage.splitsDone >= stage.splitsTotal) return "Final standings";
+  return "After SS" + stage.splitsDone + " of " + stage.splitsTotal;
+}
+
+function drawStandings(state) {
+  notice.hidden = true;
+  applyAppearance(state.appearance, tower);
+  tower.hidden = false;
+  tower.classList.remove("finished", "tt");
+  tower.classList.add("board");
+  const stage = state.stage;
+  document.getElementById("stage").textContent = String(stage.label || "");
+  document.getElementById("progress").textContent = standingsProgress(stage, state.standings.of);
+  const stageCol = document.getElementById("stage-col");
+  const rallyCol = document.getElementById("rally-col");
+  stageCol.textContent = "Time";
+  rallyCol.textContent = "Gap";
+  stageCol.classList.add("sorted");
+  rallyCol.classList.remove("sorted");
+
+  const ticks = document.getElementById("ticks");
+  ticks.replaceChildren();
+  const total = number(stage.splitsTotal, 0, 0, 40);
+  for (let i = 0; i < total; i++) {
+    const t = document.createElement("i");
+    if (i < stage.splitsDone) t.className = "done";
+    ticks.appendChild(t);
+  }
+
+  let last = 0;
+  rowsEl.replaceChildren.apply(rowsEl, state.standings.rows.map(function (row) {
+    const el = document.createElement("div");
+    el.className = (row.isDriver ? "row driver" : "row") + (last && row.position > last + 1 ? " apart" : "");
+    last = row.position;
+    el.appendChild(cell("span", "pos", String(row.position)));
+    el.appendChild(cell("span", "name", String(row.name)));
+    el.appendChild(cell("span", "gap stage", timeText(row.timeMs)));
+    el.appendChild(cell("span", "gap rally", row.gapMs == null ? "" : gapText(row.gapMs)));
+    return el;
+  }));
+
+  const foot = document.getElementById("foot");
+  foot.replaceChildren();
+  foot.hidden = true;
+  previous = null;
+}
+
 function draw(state) {
+  if (state && state.phase === "standings" && state.stage && state.standings && Array.isArray(state.standings.rows)) {
+    drawStandings(state);
+    return;
+  }
   if (!state || SHOWN.indexOf(state.phase) < 0 || !state.stage || !Array.isArray(state.rows)) {
     hide();
     drawNotice(state);
@@ -489,6 +547,8 @@ function draw(state) {
 
   applyAppearance(state.appearance, tower);
   tower.hidden = false;
+  tower.classList.remove("board");
+  document.getElementById("rally-col").textContent = "Rally";
   tower.classList.toggle("finished", state.phase === "finished");
   const timeTrial = state.mode === "time-trial";
   tower.classList.toggle("tt", timeTrial);

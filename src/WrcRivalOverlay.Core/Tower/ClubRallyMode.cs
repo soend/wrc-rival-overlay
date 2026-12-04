@@ -78,6 +78,9 @@ namespace WrcRivalOverlay.Core.Tower
                 run.Label = match.Label;
                 if (run.FinishMs != null)
                     _identifier.RecordFinished(match.Stage.LeaderboardId!);
+                // A stage that ended before it was found still leaves its standings for between stages.
+                if (run.Ended)
+                    run.ShowStandingsAfter(new StandingsBoard(match.ClubId, match.Rally, run.FinishMs != null ? match.StageNumber : match.StageIndex));
                 run.SetStatus(new TowerStatus(TowerStatusKind.Matched, match, error: identification.Error));
             }
             var leaderboardId = match.Stage.LeaderboardId!;
@@ -151,7 +154,10 @@ namespace WrcRivalOverlay.Core.Tower
         public override void Finished()
         {
             if (_match != null)
+            {
                 _identifier.RecordFinished(_match.Stage.LeaderboardId!);
+                Run.ShowStandingsAfter(new StandingsBoard(_match.ClubId, _match.Rally, _match.StageNumber));
+            }
             RememberFinish();
         }
 
@@ -253,7 +259,13 @@ namespace WrcRivalOverlay.Core.Tower
                 _identifier.Learn(listed[0]);
         }
 
-        public override TowerStatus Retired() => new TowerStatus(TowerStatusKind.Retired, _match, Run.RivalNames);
+        public override TowerStatus Retired()
+        {
+            // The Driver has no result on this stage, so the board is the one going into it.
+            if (_match != null)
+                Run.ShowStandingsAfter(new StandingsBoard(_match.ClubId, _match.Rally, _match.StageIndex));
+            return new TowerStatus(TowerStatusKind.Retired, _match, Run.RivalNames);
+        }
 
         private async Task PrefetchNextAsync(StageMatch match)
         {
@@ -315,12 +327,18 @@ namespace WrcRivalOverlay.Core.Tower
         /// RaceNet can take a while to list a result. When the standings lack the Driver but this tower saw the Driver
         /// finish that stage, the Driver is added to them at the rally total the tower worked out.
         /// </summary>
-        private Board WithDriverListed(Board standings, string? leaderboardId)
+        private Board WithDriverListed(Board standings, string? leaderboardId) =>
+            WithDriverListed(standings, leaderboardId, _lastFinish.Value, _accountName());
+
+        /// <summary>
+        /// <paramref name="standings"/> after <paramref name="leaderboardId"/>, with the Driver added from
+        /// <paramref name="finished"/> when they lack the Driver and that is a finish of the same stage.
+        /// </summary>
+        internal static Board WithDriverListed(Board standings, string? leaderboardId, FinishedStage? finished, string accountName)
         {
-            var finished = _lastFinish.Value;
             if (standings.Entries.Any(e => e.IsPlayerEntry) || finished == null || finished.LeaderboardId != leaderboardId)
                 return standings;
-            var driver = new BoardEntry(finished.DisplayName ?? _accountName(), finished.DriverId ?? "", leaderboardId, 0,
+            var driver = new BoardEntry(finished.DisplayName ?? accountName, finished.DriverId ?? "", leaderboardId, 0,
                 finished.StageTimeMs, finished.TotalMs, 0, isPlayerEntry: true);
             // A tie goes the Driver's way, as everywhere in the field.
             var entries = standings.Entries.Where(e => e.TimeAccumulatedMs < finished.TotalMs)

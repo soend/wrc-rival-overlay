@@ -59,6 +59,9 @@ namespace WrcRivalOverlay.Core.Tower
         private int _splitSeq;
         private string? _lastJson;
 
+        // The board shown between club rally stages, from the last club stage that ended or else the pinned club.
+        private StandingsBoard? _standings;
+
         /// <param name="settings">Read again on every use, so changes apply at once.</param>
         /// <param name="accountName">
         /// The signed-in account's display name, for the Driver's row until a board lists the Driver. On a rally's
@@ -126,6 +129,7 @@ namespace WrcRivalOverlay.Core.Tower
                 foreach (var e in events)
                     Handle(e);
                 LogSplitsSent();
+                FetchStandingsIfDue();
                 // Between events only the end of the result hold can change the state.
                 if (events.Count > 0 || _run?.HoldUntil != null && State.Phase != OverlayPhase.Hidden)
                     Publish();
@@ -147,6 +151,7 @@ namespace WrcRivalOverlay.Core.Tower
                     _deriver.ForgetSplitsTotal();
                     StartRun(_started);
                 }
+                FetchStandingsIfDue();
                 Publish();
             }
         }
@@ -201,6 +206,10 @@ namespace WrcRivalOverlay.Core.Tower
                 return;
             }
 
+            // The board belongs to a club rally, so a Time Trial run puts it away.
+            if (timeTrial)
+                _standings = null;
+
             var run = _run = new StageRun(this);
             var mode = _mode = timeTrial
                 ? (RunMode)new TimeTrialMode(run, started, _client, _settings, _routeNames)
@@ -252,6 +261,49 @@ namespace WrcRivalOverlay.Core.Tower
 
         internal bool IsCurrent(StageRun run) => ReferenceEquals(run, _run);
 
+        /// <summary>Makes <paramref name="board"/> the one shown between stages. It is fetched once the run has ended.</summary>
+        internal void ShowStandingsAfter(StandingsBoard board) => _standings = board;
+
+        /// <summary>
+        /// While the standings board is on and no run the tower follows is under way, fetches the board when it is new
+        /// or <see cref="StandingsBoard.RefreshEvery"/> old. With no board from a stage, the pinned club gives one.
+        /// </summary>
+        private void FetchStandingsIfDue()
+        {
+            var settings = _settings();
+            if (!settings.StandingsOn || _run != null && !_run.Ended)
+                return;
+            if (_standings == null || _standings.PinnedClubId != null && _standings.PinnedClubId != settings.PinnedClubId)
+                _standings = settings.PinnedClubId == null ? null : StandingsBoard.ForPinnedClub(settings.PinnedClubId);
+            var board = _standings;
+            if (board == null || !board.IsDue(_clock.UtcNow))
+                return;
+            board.Fetching = true;
+            TrackLasting(FetchStandingsAsync(board));
+        }
+
+        private async Task FetchStandingsAsync(StandingsBoard board)
+        {
+            StandingsBoard.Fetched? fetched = null;
+            try
+            {
+                fetched = await board.FetchAsync(_client, _identifier.PreviousRally, _disposed.Token).ConfigureAwait(false);
+            }
+            finally
+            {
+                lock (_lock)
+                {
+                    // A failure waits as long as a refresh before the next try.
+                    board.Fetching = false;
+                    board.FetchedAt = _clock.UtcNow;
+                    if (fetched != null)
+                        board.Take(fetched);
+                    if (ReferenceEquals(board, _standings))
+                        Publish();
+                }
+            }
+        }
+
         /// <summary>True while the run's result still shows after the finish.</summary>
         internal bool IsHolding(StageRun run) => run.HoldUntil != null && _clock.UtcNow < run.HoldUntil;
 
@@ -300,9 +352,17 @@ namespace WrcRivalOverlay.Core.Tower
         {
             var run = _run;
             var comparison = run?.Comparison;
+            var inRun = run != null && !run.Ended;
+            var standings = settings.TowerOn && settings.StandingsOn && !inRun
+                ? _standings?.State(settings.ClampedStandingsRows, _lastFinish.Value, _accountName(), settings.Appearance, _splitSeq)
+                : null;
+            var holding = run?.HoldUntil != null && _clock.UtcNow < run.HoldUntil;
+            // After the result hold the standings take over, or with Always show and none to show, the tower stays.
             if (!settings.TowerOn || run == null || comparison == null || run.Retired || run.Label == null
-                || run.HoldUntil != null && _clock.UtcNow >= run.HoldUntil)
+                || !(inRun || holding || settings.AlwaysShow && standings == null))
             {
+                if (standings != null)
+                    return standings;
                 return settings.TowerOn && run?.Notice != null && !run.Ended
                     ? OverlayState.WithNotice(OverlaySource.Live, run.Notice, settings.Appearance, _splitSeq)
                     : OverlayState.Hidden(OverlaySource.Live, _splitSeq);

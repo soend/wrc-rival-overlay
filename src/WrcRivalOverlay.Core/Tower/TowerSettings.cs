@@ -50,7 +50,25 @@ namespace WrcRivalOverlay.Core.Tower
         /// <summary>How long the final state stays after the finish, 0 to 120 seconds.</summary>
         public TimeSpan ResultHold { get; set; } = TimeSpan.FromSeconds(15);
 
+        /// <summary>
+        /// Keeps the finished tower up until the next run instead of hiding it after <see cref="ResultHold"/>. The
+        /// standings board still takes its place after the hold when there is one.
+        /// </summary>
+        public bool AlwaysShow { get; set; }
+
+        /// <summary>Whether the rally standings show between club rally stages.</summary>
+        public bool StandingsOn { get; set; }
+
+        /// <summary>How many drivers from the top the standings board lists, 3 to 20.</summary>
+        public int StandingsRows { get; set; } = 10;
+
         public OverlayAppearance Appearance { get; set; } = OverlayAppearance.Default;
+
+        internal int ClampedStandingsRows => Math.Max(MinStandingsRows, Math.Min(MaxStandingsRows, StandingsRows));
+
+        public const int MinStandingsRows = 3;
+
+        public const int MaxStandingsRows = 20;
 
         internal int ClampedRivalsPerSide => Math.Max(1, Math.Min(3, RivalsPerSide));
 

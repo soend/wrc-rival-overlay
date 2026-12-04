@@ -20,6 +20,18 @@ public class TestTowerTests
             Steps().Select(s => s.State.Phase));
     }
 
+    [Fact]
+    public void With_the_standings_on_the_rally_standings_follow_the_finish()
+    {
+        var steps = TestTower.Sequence(OverlayAppearance.Default, Hold, standings: true);
+
+        Assert.Equal(new[] { OverlayPhase.Finished, OverlayPhase.Standings, OverlayPhase.Hidden },
+            steps.Skip(5).Select(s => s.State.Phase));
+        var board = steps[6].State.Standings!;
+        Assert.Single(board.Rows, r => r.IsDriver);
+        Assert.Null(board.Rows[0].GapMs);
+    }
+
     private static IEnumerable<OverlayState> Shown() => Steps().Select(s => s.State).Where(s => s.Phase != OverlayPhase.Hidden);
 
     private static OverlayRow? Row(OverlayState state, string name) => state.Rows!.SingleOrDefault(r => r.Name == name);

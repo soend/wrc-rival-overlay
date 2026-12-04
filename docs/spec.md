@@ -220,7 +220,8 @@ The core produces one state object. The plugin serialises it as JSON and pushes 
 }
 ```
 
-- `phase` is `hidden`, `before-first-split`, `running` or `finished`. In `hidden` the other fields may be absent and the page draws no tower.
+- `phase` is `hidden`, `before-first-split`, `running`, `finished` or `standings`. In `hidden` the other fields may be absent and the page draws no tower.
+- `standings` comes only with the `standings` phase, which has no `rows` or `positionLine`. `standings.of` is `rally` for rally totals or `stage` for the first stage's times, and `standings.rows` lists `position`, `name`, `isDriver`, `timeMs` and `gapMs`, the gap to the leader, which is `null` on the leader's row. `stage.label` is then the rally's location, or `SS1` and the route name for the first stage's times, and `stage.splitsTotal` and `stage.splitsDone` count the rally's stages and those the Driver has finished.
 - `notice` comes only with `hidden`, together with `appearance`. The page draws it where the tower would be, in the tower's panel under a "Rival tower" header. A new line in it starts a new line. It is absent when there is nothing to say, and a page that predates it draws nothing.
 - `source` is `live` or `test`.
 - `mode` is `time-trial` in a Time Trial and absent in a club rally. In a Time Trial the page draws one gap column headed "Gap", ignores `overallGapMs`, and words the position line for the board. `positionLine.outOf` is then the number of drivers the place is among, `positionLine.among` is `everyone` against every player and absent against friends, and `positionLine.bound` is `or-better` or `or-worse` when the place is only a limit, absent when it is exact.
@@ -255,11 +256,23 @@ Whether the plugin can listen on this port without administrator rights is also 
 - A small arrow in the highlight colour sits before the heading of the column the rows are sorted by: Rally in rally order, Stage in stage order, and Gap in a Time Trial.
 - A footer line reads "Up to P2 in the rally", "Down to P4 in the rally" or "Holding P3 in the rally", comparing the projected position with the going-in position.
 - The tower is visible from stage start to the finish. When a split is crossed, the numbers that changed flash once: a gap flashes green if the Driver gained time on that rival since the last split and red if they lost time, and the footer flashes in the colour of its move. A gap with nothing before it, as at the first split, takes the colour of its sign. The Driver's own time flashes white.
-- After the finish it holds the final state for the configured time, 15 seconds by default, then hides until the next stage.
+- After the finish it holds the final state for the configured time, 15 seconds by default, then hides until the next stage. With Always show on it stays until the next stage instead. With Rally standings on, the standings board takes its place after the hold, see [Standings board](#standings-board).
 - When data arrives late, the tower appears as soon as one rival's splits are held, already filled for the splits passed. A rival whose splits arrive before the Driver's first split joins at once. One whose splits arrive later joins at the next split.
 - The look follows the WRC television graphics, taken from a Rally.TV frame of the 2026 Rally de Portugal: a navy panel, the stage label in an orange block, each position in a white chip cut on a slant with a slash in the highlight colour after it, text in capitals, and an orange line closing the panel. The Driver's row is filled with the highlight colour from the slash to the edge, the way television fills the car on stage. Its text is white, or navy when the highlight colour is too pale for white.
 - The typeface is Titillium Web, the nearest open match to the squared sans on television, with tabular figures. It is bundled with the page so the tower does not depend on a network font.
 - The page respects a reduced-motion preference by dropping the flash.
+
+## Standings board
+
+With Rally standings on, a board in the tower's panel shows the rally between club rally stages.
+
+- It shows after the result hold of a club rally stage the Driver finished, and at once after a retirement. It stays until the next run the tower follows starts. A shakedown or another game mode leaves it up, and a Time Trial run puts it away.
+- It lists the top `standings rows` drivers of the overall standings after the last stage the Driver finished, with each one's rally total and gap to the leader. When the Driver is lower, the Driver's own row follows them, set apart. A board that does not list the Driver yet gets the Driver from the tower's own finish, as the standings going into a stage do.
+- While the Driver has finished no stage of the rally, as after retiring on the first stage, it lists the first stage's times instead.
+- Before the tower has followed a club rally stage in this run of SimHub, the board comes from the pinned club. Its open rally is the one matched last if that is open, else its only open rally. The stages the Driver has finished are those up to the first stage whose board does not list the Driver. Without a pinned club, or with several open rallies and none matched last, nothing shows. Unpinning the club puts that board away.
+- The board is fetched when it first can show and every 60 seconds while it can, since other drivers keep finishing. A failed fetch waits as long before the next try.
+- The header shows the rally's location, or the first stage's label, and the segments under it count the rally's stages, filled for those the Driver has finished. The line under them reads "After SS2 of 6", "Final standings" after the last stage, or "Stage times". The columns are Time and Gap, with the sort arrow on Time.
+- The test tower ends with a made-up standings board while Rally standings is on.
 
 ## Settings
 
@@ -282,6 +295,9 @@ Settings are edited on the plugin's screen in SimHub, apply at once, and are sav
 | Highlight colour | `#f84800` | Any colour |
 | Panel opacity | 88% | 0% to 100% |
 | Result hold | 15 s | 0 to 120 s |
+| Always show | Off | On, off. Keeps the final state up until the next run. |
+| Rally standings | Off | On, off. See [Standings board](#standings-board). |
+| Standings rows | 10 | 3 to 20 |
 | Port | 8889 | 1024 to 65535 |
 | Save RaceNet data | Off | On, off. Under Advanced. See below. |
 | Show test tower | Off | On, off. Never saved as on. Turns off when the tower starts following a run: a club rally stage, or a Time Trial run with Time Trial on. |

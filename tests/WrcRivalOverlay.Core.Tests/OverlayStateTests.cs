@@ -86,6 +86,31 @@ public class OverlayStateTests
     }
 
     [Fact]
+    public void A_standings_state_carries_its_board_and_writes_the_leaders_gap_as_null()
+    {
+        var state = OverlayState.ShowStandings(OverlaySource.Live, new OverlayStage("Rally Scandia", 6, 2),
+            new OverlayStandings(OverlayStandingsOf.Rally, new[]
+            {
+                new OverlayStandingsRow(1, "Rival12", false, 818_496, null),
+                new OverlayStandingsRow(4, "Driver", true, 827_351, 8_855),
+            }), OverlayAppearance.Default);
+
+        var json = JObject.Parse(state.ToJson());
+
+        Assert.Equal("standings", (string?)json["phase"]);
+        Assert.Null(json["rows"]);
+        Assert.True(JToken.DeepEquals(JObject.Parse("""
+            {
+              "of": "rally",
+              "rows": [
+                { "position": 1, "name": "Rival12", "isDriver": false, "timeMs": 818496, "gapMs": null },
+                { "position": 4, "name": "Driver", "isDriver": true, "timeMs": 827351, "gapMs": 8855 }
+              ]
+            }
+            """), json["standings"]), json.ToString());
+    }
+
+    [Fact]
     public void A_hidden_state_carries_only_its_phase_and_source()
     {
         var json = JObject.Parse(OverlayState.Hidden(OverlaySource.Test).ToJson());

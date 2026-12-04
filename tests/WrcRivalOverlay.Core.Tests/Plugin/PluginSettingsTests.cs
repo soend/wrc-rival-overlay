@@ -19,6 +19,9 @@ public class PluginSettingsTests
         Assert.Equal(8889, s.Port);
         Assert.False(s.SaveRaceNetData);
         Assert.Equal(TowerOrder.RallyTime, s.TowerOrder);
+        Assert.False(s.AlwaysShow);
+        Assert.False(s.StandingsOn);
+        Assert.Equal(10, s.StandingsRows);
         Assert.Equal(OverlayAppearance.Default.ToJsonish(), s.ToAppearance().ToJsonish());
     }
 
@@ -36,6 +39,7 @@ public class PluginSettingsTests
             Port = 80,
             Corner = (OverlayCorner)42,
             TowerOrder = (TowerOrder)42,
+            StandingsRows = 50,
             PinnedClubId = "  ",
             PinnedClubName = "Old",
         }.Normalized();
@@ -49,6 +53,8 @@ public class PluginSettingsTests
         Assert.Equal(1024, s.Port);
         Assert.Equal(OverlayCorner.TopRight, s.Corner);
         Assert.Equal(TowerOrder.RallyTime, s.TowerOrder);
+        Assert.Equal(20, s.StandingsRows);
+        Assert.Equal(3, new PluginSettings { StandingsRows = 0 }.Normalized().StandingsRows);
         Assert.Null(s.PinnedClubId);
         Assert.Null(s.PinnedClubName);
         Assert.Equal(1, new PluginSettings { RivalsPerSide = 0, Port = 70000 }.Normalized().RivalsPerSide);
@@ -111,6 +117,9 @@ public class PluginSettingsTests
             PanelOpacityPercent = 50,
             SaveRaceNetData = true,
             TowerOrder = TowerOrder.StageTime,
+            AlwaysShow = true,
+            StandingsOn = true,
+            StandingsRows = 7,
         }.ToTowerSettings();
 
         Assert.False(tower.TowerOn);
@@ -122,6 +131,9 @@ public class PluginSettingsTests
         Assert.Equal(0.5, tower.Appearance.PanelOpacity);
         Assert.True(tower.SaveRaceNetData);
         Assert.Equal(TowerOrder.StageTime, tower.TowerOrder);
+        Assert.True(tower.AlwaysShow);
+        Assert.True(tower.StandingsOn);
+        Assert.Equal(7, tower.StandingsRows);
     }
 
     [Fact]

@@ -90,6 +90,9 @@ namespace WrcRivalOverlay.Core.Tower
 
         public void Publish() => _tower.Publish();
 
+        /// <summary>Makes <paramref name="board"/> the one shown between stages from now on.</summary>
+        public void ShowStandingsAfter(StandingsBoard board) => _tower.ShowStandingsAfter(board);
+
         /// <summary>Shows <paramref name="text"/> on stream in the tower's place until the run ends, and publishes.</summary>
         public void ShowNotice(string text)
         {
