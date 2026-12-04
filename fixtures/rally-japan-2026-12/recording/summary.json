@@ -1,0 +1,81 @@
+{
+ "source": "rally-japan.shreplay",
+ "source_sha256": "3496d13ef3a8922abd0f71217fab7f8736300ef7d8d7a477d71338a4c3778467",
+ "metadata": {
+  "IsEmpty": false,
+  "StartDate": "2026-12-04T18:22:50.5225909Z",
+  "EndDate": "2026-12-04T19:07:22.9789981Z",
+  "CarModel": "Toyota GR Yaris Rally2",
+  "TrackName": "Forum8 Rally Japan - Hokono Lake",
+  "Description": null,
+  "ScreenCaptureFrameCount": 0,
+  "GameAndReader": "EAWRC23",
+  "Thumbnail": null
+ },
+ "sample_count": 145637,
+ "recording_seconds_last": 2672.4564072,
+ "columns": [
+  "recording_seconds",
+  "session_start_uid",
+  "packet_uid",
+  "game_total_time",
+  "game_mode",
+  "stage_shakedown",
+  "route_id",
+  "vehicle_class_id",
+  "stage_length",
+  "stage_current_time",
+  "stage_current_distance",
+  "stage_progress",
+  "stage_previous_split_time",
+  "stage_result_status",
+  "stage_result_time",
+  "stage_result_time_penalty",
+  "vehicle_speed"
+ ],
+ "stages": [
+  {
+   "stage": "shakedown",
+   "route_id": 316,
+   "stage_shakedown": 1,
+   "first_sample_seconds": 0.001,
+   "result_seconds": 52.492
+  },
+  {
+   "stage": "SS1 Higashino",
+   "route_id": 316,
+   "first_sample_seconds": 81.366,
+   "result_seconds": 229.691
+  },
+  {
+   "stage": "SS2 Tegano",
+   "route_id": 315,
+   "first_sample_seconds": 372.916,
+   "result_seconds": 479.545
+  },
+  {
+   "stage": "SS3 Oninotaira",
+   "route_id": 310,
+   "first_sample_seconds": 929.478,
+   "result_seconds": 432.676
+  },
+  {
+   "stage": "SS4 Habu Dam",
+   "route_id": 312,
+   "first_sample_seconds": 1456.389,
+   "result_seconds": 348.982
+  },
+  {
+   "stage": "SS5 Nenoue Plateau",
+   "route_id": 314,
+   "first_sample_seconds": 1901.907,
+   "result_seconds": 475.527
+  },
+  {
+   "stage": "SS6 Hokono Lake",
+   "route_id": 317,
+   "first_sample_seconds": 2422.386,
+   "result_seconds": 227.399
+  }
+ ]
+}
