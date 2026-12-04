@@ -19,7 +19,7 @@ namespace WrcRivalOverlay.Core.Tower
     internal sealed class ClubRallyMode : RunMode
     {
         /// <summary>Shown on stream when the stage fits open rallies in more than one club.</summary>
-        internal const string AmbiguousNotice = "More than one club fits this stage. Pin your club in SimHub.";
+        internal const string AmbiguousNotice = "More than one club fits this stage.\nPin your club in SimHub.";
 
         private readonly StageStarted _started;
         private readonly RaceNetClient _client;
