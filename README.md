@@ -168,7 +168,7 @@ If the test tower does not show up, check that Tower on is ticked. When it is of
 
 ## Settings
 
-All settings are on the plugin's screen in SimHub, and SimHub saves them. Most apply at once. Rivals per side, Pinned club and the three Time Trial settings take effect from the next stage or run. Hover over the question mark next to a setting to see what it does.
+All settings are on the plugin's screen in SimHub, and SimHub saves them. Most apply at once. Rivals per side and the three Time Trial settings take effect from the next stage or run. Hover over the question mark next to a setting to see what it does.
 
 | Setting | Default | Notes |
 | --- | --- | --- |
@@ -190,13 +190,13 @@ All settings are on the plugin's screen in SimHub, and SimHub saves them. Most a
 
 EA Sports WRC does not tell SimHub which club you are driving in, only the stage and car class. When a stage starts, the plugin searches your active clubs on RaceNet and picks the one with an open rally on that stage.
 
-If two or more of your clubs run rallies on the same stage and car class at the same time, the plugin cannot always tell which club you are in. When it can't, the tower stays hidden and the status line reads "More than one open club rally fits this stage. Pin a club to choose." If the tower shows drivers from the wrong club instead, pin the right one with the steps below.
+If two or more of your clubs run rallies on the same stage and car class at the same time, the plugin cannot always tell which club you are in. When it can't, the tower stays hidden and the status line reads "More than one open club rally fits this stage. Pin a club to choose."
 
 When that happens, the stream shows this notice in the tower's corner until you pin a club or the stage ends, so you notice it even when you are not watching SimHub:
 
 <img src="docs/images/tower-notice.png" alt="The notice in the tower's corner: More than one club fits this stage. Pin your club in SimHub." width="440">
 
-The plugin tries to work it out by itself first. It skips a rally where you have not driven the stage before this one yet, since club rally stages are driven in order. After you finish a stage it did not show, it checks which club got your time and uses that club for the rest of the rally, even after SimHub restarts. So usually only the first stage of a rally is affected.
+The plugin tries to work it out by itself first. It skips a rally where you have not driven the stage before this one yet, since club rally stages are driven in order. After you finish a stage it did not show, it checks which club got your time and uses that club for the rest of the rally, even after SimHub restarts. So usually only the first stage of a rally is affected. If the tower shows drivers from the wrong club instead, pin the right one with the steps below.
 
 To pick the club you are racing in:
 
