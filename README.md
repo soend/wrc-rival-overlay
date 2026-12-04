@@ -86,19 +86,29 @@ To uninstall, close SimHub and delete the six `WrcRivalOverlay.*` files from the
 The plugin learns where you are on a stage from the game's telemetry, which reaches it through SimHub. EA Sports WRC sends no telemetry until it is told to, so SimHub has to switch it on once. Without this step the tower never appears during a stage.
 
 1. Start EA Sports WRC once and quit it, so the game creates its settings folder.
-2. In SimHub, choose EA WRC as the game and open its game configuration.
+2. On SimHub's Home screen, make EA WRC the active game and press Game config.
+
+   <img src="docs/images/setup/simhub-game-config-button.png" alt="EA WRC as the active game on SimHub's Home screen, with the Game config. button" width="450">
+
 3. On the Telemetry tab, Automatic Game configuration should read "Game is properly configured". If it shows a problem instead, use the fix it offers there. Leave the UDP port as it is.
+
+   <img src="docs/images/setup/simhub-game-config.png" alt="SimHub's game configuration for EA WRC, reading Game is properly configured" width="480">
+
 4. If the game was running, restart it.
 
-<img src="docs/images/setup/simhub-game-config.png" alt="SimHub's game configuration for EA WRC, reading Game is properly configured" width="480">
+To check it works, start driving. On SimHub's Home screen, the line under Game config. reads "Waiting for data" until the game sends its telemetry. If it still says that while you drive, go through the steps above again.
 
-To check it works, start driving. SimHub shows whether it is receiving data from the game. If it is not, go through the steps above again.
+<img src="docs/images/setup/simhub-waiting-for-data.png" alt="Waiting for data under Game config. on SimHub's Home screen" width="450">
 
 If you use other telemetry apps, such as a motion rig or a wheel tool, they may have changed the game's telemetry settings. Run SimHub's fix again after setting them up.
 
 ## Add it to your stream
 
-The plugin's screen is "WRC rival tower" in SimHub's left menu. At the top, under Status, it shows the browser source address, `http://127.0.0.1:8889/` by default, with a Copy button next to it.
+The plugin's screen is "WRC rival tower" in SimHub's left menu.
+
+<img src="docs/images/setup/simhub-menu.png" alt="WRC rival tower in SimHub's left menu" width="212">
+
+At the top of that screen, under Status, is the browser source address, `http://127.0.0.1:8889/` by default, with a Copy button next to it.
 
 <img src="docs/images/setup/plugin-status.png" alt="The top of the plugin's screen, with the status line and the browser source address" width="600">
 
@@ -136,6 +146,9 @@ The page is transparent apart from the tower, and the tower only shows during a 
    <img src="docs/images/setup/plugin-tower.png" alt="The Tower section of the plugin's screen, with Show test tower at the bottom" width="400">
 
 3. Within a few seconds the tower appears in the OBS or Streamlabs preview and plays a made-up stage, split by split. The status line on the plugin's screen reads "Showing the test tower."
+
+   <img src="docs/images/setup/streamlabs-test-tower.png" alt="The test tower in the top right of the Streamlabs preview" width="560">
+
 4. Move and size the tower with Corner, Distance from edges and Size under Appearance. Leave the browser source itself covering the whole scene, so those settings line up with the screen.
 
    <img src="docs/images/setup/plugin-appearance.png" alt="The Appearance section of the plugin's screen" width="400">
