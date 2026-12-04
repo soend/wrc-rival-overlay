@@ -41,15 +41,17 @@ namespace WrcRivalOverlay.Web
         /// <param name="listen">Opens the listener for a port.</param>
         /// <param name="refreshEvery">How often the tower is refreshed when no sample comes.</param>
         /// <param name="splitsCache">Where splits are kept between runs, or null for none.</param>
+        /// <param name="previousRally">The rally matched last in an earlier run, as saved from <see cref="Identifier"/>.</param>
         public LiveOverlay(IRaceNetTransport transport, IAccessTokenProvider tokens, IClock clock, Func<TowerSettings> settings,
             Func<string> accountName, Func<int, IOverlayListener> listen, TimeSpan refreshEvery, Action<string>? log = null,
-            SplitsCache? splitsCache = null)
+            SplitsCache? splitsCache = null, PreviousRally? previousRally = null)
         {
             _listen = listen;
             _refreshEvery = refreshEvery;
             _log = log ?? (_ => { });
             Client = new RaceNetClient(transport, tokens, clock, splitsCache);
-            _tower = new RivalTower(Client, new StageIdentifier(Client), clock, settings, accountName);
+            Identifier = new StageIdentifier(Client, previousRally);
+            _tower = new RivalTower(Client, Identifier, clock, settings, accountName);
             _tower.StatusChanged += _ => StatusChanged?.Invoke();
             _feed = new OverlayFeed(_tower, clock, settings, log);
             _feed.Changed += OnFeedState;
@@ -67,6 +69,9 @@ namespace WrcRivalOverlay.Web
 
         /// <summary>The one RaceNet client, so other calls, like the settings screen's list of clubs, share its pacing and lists.</summary>
         public RaceNetClient Client { get; }
+
+        /// <summary>Finds the club rally stage. Its <see cref="StageIdentifier.PreviousRallyChanged"/> is for saving.</summary>
+        public StageIdentifier Identifier { get; }
 
         /// <summary>The live tower, for its events and its pending RaceNet work. Samples go through <see cref="Push"/>.</summary>
         public RivalTower Tower => _tower;

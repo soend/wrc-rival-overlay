@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using WrcRivalOverlay.Core.Overlay;
 using WrcRivalOverlay.Core.RaceNet;
+using WrcRivalOverlay.Core.Stages;
 using WrcRivalOverlay.Core.Telemetry;
 using WrcRivalOverlay.Core.Time;
 using WrcRivalOverlay.Core.Tower;
@@ -68,7 +69,8 @@ namespace WrcRivalOverlay.Plugin.Logic
             _signIn.LineChanged += OnSignInLine;
 
             _overlay = new LiveOverlay(transport, signIn, clock, () => _towerSettings, () => AccountName, listen, RefreshInterval,
-                log, splitsCache);
+                log, splitsCache, _settings.LastRally);
+            _overlay.Identifier.PreviousRallyChanged += RememberRally;
             _overlay.StatusChanged += UpdateStatusLine;
             _overlay.ServerChanged += UpdateStatusLine;
             _overlay.TestTowerChanged += on =>
@@ -196,6 +198,18 @@ namespace WrcRivalOverlay.Plugin.Logic
             _signIn.LineChanged -= OnSignInLine;
             _overlay.Dispose();
             SaveIfChanged();
+        }
+
+        /// <summary>Keeps the rally matched last for the next run of SimHub. It changes no setting the tower reads.</summary>
+        private void RememberRally(PreviousRally rally)
+        {
+            lock (_settingsLock)
+            {
+                var copy = _settings.Clone();
+                (copy.LastClubId, copy.LastRallyId) = (rally.ClubId, rally.RallyId);
+                _settings = copy;
+                _dirty = true;
+            }
         }
 
         private void SaveIfChanged()

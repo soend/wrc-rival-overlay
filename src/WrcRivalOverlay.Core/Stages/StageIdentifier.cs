@@ -33,6 +33,9 @@ namespace WrcRivalOverlay.Core.Stages
         /// </summary>
         public event Action<PreviousRally>? PreviousRallyChanged;
 
+        /// <summary>The rally matched or learned last, or null before the first.</summary>
+        public PreviousRally? PreviousRally => _previousRally;
+
         /// <summary>
         /// Takes the stage an ambiguous identification turned out to be, once RaceNet lists the Driver's result on it:
         /// the stage counts as driven, and its club and rally settle the next tie.
