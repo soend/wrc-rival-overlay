@@ -73,13 +73,19 @@ If it is not there, right-click the SimHub shortcut on your desktop or Start men
 2. It asks whether to enable the new plugin "WRC rival tower". Press Yes.
 3. "WRC rival tower" now appears in SimHub's left menu. That screen has all its settings.
 
+   <img src="docs/images/setup/simhub-menu.png" alt="WRC rival tower in SimHub's left menu" width="212">
+
 If SimHub did not ask, open Settings, then Plugins, find "WRC rival tower" in the list and tick it.
 
-### Updating and uninstalling
+## Sign in to RaceNet
 
-To update, download the newer zip and repeat step 3. Say yes when Windows asks to replace the files. Your settings and RaceNet sign-in are kept.
+Press Sign in to RaceNet on the plugin's screen, under RaceNet, and sign in with your EA account in the window that opens. The window closes by itself once you are signed in, and the screen then reads "Signed in as" and your account name in green, with a Sign out button in place of Sign in to RaceNet. Your password stays in that window. The plugin never sees it.
 
-To uninstall, close SimHub and delete the six `WrcRivalOverlay.*` files from the SimHub folder.
+<img src="docs/images/setup/plugin-racenet.png" alt="The RaceNet section of the plugin's screen, with the Sign in to RaceNet button" width="600">
+
+The plugin keeps the RaceNet token on your PC and renews it while SimHub runs. If SimHub stays closed for more than a day, the token runs out. The plugin then tries to sign in again by itself. If that fails too, Windows shows a notification and the screen reads "Sign in again". The tower on stream never shows anything about the sign-in.
+
+Sign out deletes the RaceNet token and the saved sign-in from your PC.
 
 ## Set up EA Sports WRC in SimHub
 
@@ -104,11 +110,7 @@ If you use other telemetry apps, such as a motion rig or a wheel tool, they may 
 
 ## Add it to your stream
 
-The plugin's screen is "WRC rival tower" in SimHub's left menu.
-
-<img src="docs/images/setup/simhub-menu.png" alt="WRC rival tower in SimHub's left menu" width="212">
-
-At the top of that screen, under Status, is the browser source address, `http://127.0.0.1:8889/` by default, with a Copy button next to it.
+The plugin's screen is "WRC rival tower" in SimHub's left menu. At the top of that screen, under Status, is the browser source address, `http://127.0.0.1:8889/` by default, with a Copy button next to it.
 
 <img src="docs/images/setup/plugin-status.png" alt="The top of the plugin's screen, with the status line and the browser source address" width="600">
 
@@ -159,14 +161,6 @@ If the test tower does not show up, check that Tower on is ticked, because it hi
 
 To try out a look, press Preview under Appearance. It opens a window with the test tower at half size, which follows your changes as you make them. While that window is open, the test tower also shows on the browser source.
 
-## Sign in to RaceNet
-
-Press Sign in to RaceNet on the plugin's screen and sign in with your EA account in the window that opens. The window closes by itself once you are signed in, and the screen then reads "Signed in as" and your account name in green, with a Sign out button in place of Sign in to RaceNet. Your password stays in that window. The plugin never sees it.
-
-The plugin keeps the RaceNet token on your PC and renews it while SimHub runs. If SimHub stays closed for more than a day, the token runs out. The plugin then tries to sign in again by itself. If that fails too, Windows shows a notification and the screen reads "Sign in again". The tower on stream never shows anything about the sign-in.
-
-Sign out deletes the RaceNet token and the saved sign-in from your PC.
-
 ## Settings
 
 All settings are on the plugin's screen in SimHub. They apply at once and SimHub saves them. Hover over the question mark next to a setting to see what it does.
@@ -202,6 +196,12 @@ To pick the club you are racing in:
 The plugin matches the club when a stage starts. If you pin a club after a stage has already started, it takes effect on the next stage, or on a restart if the rally allows restarts.
 
 While a club is pinned, the plugin searches only that club. When you race in another club later, set Pinned club back to "None, search all my clubs" or choose the new club.
+
+## Updating and uninstalling
+
+To update, download the newer zip and repeat [Copy the files into SimHub](#3-copy-the-files-into-simhub). Say yes when Windows asks to replace the files. Your settings and RaceNet sign-in are kept.
+
+To uninstall, close SimHub and delete the six `WrcRivalOverlay.*` files from the SimHub folder.
 
 ## Troubleshooting
 
