@@ -130,6 +130,17 @@
                     </DockPanel>
                     <DockPanel Style="{StaticResource Row}">
                         <StackPanel Style="{StaticResource LabelCell}">
+                            <TextBlock Text="Tower order" VerticalAlignment="Center" />
+                            <ContentControl Style="{StaticResource Help}">
+                                <ContentControl.ToolTip>
+                                    <TextBlock Style="{StaticResource Tip}" Text="Rally time sorts the rows by the gap in the rally. Stage time sorts them by the gap on this stage alone, and each driver keeps their own rally place. Time Trial and the first stage of a rally look the same either way." />
+                                </ContentControl.ToolTip>
+                            </ContentControl>
+                        </StackPanel>
+                        <ComboBox x:Name="TowerOrder" Width="120" SelectionChanged="TowerOrder_SelectionChanged" />
+                    </DockPanel>
+                    <DockPanel Style="{StaticResource Row}">
+                        <StackPanel Style="{StaticResource LabelCell}">
                             <TextBlock Text="Pinned club" VerticalAlignment="Center" />
                             <ContentControl Style="{StaticResource Help}">
                                 <ContentControl.ToolTip>

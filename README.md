@@ -10,6 +10,8 @@ It is a SimHub plugin. The plugin serves the tower as a web page, and Streamlabs
 
 Each rival's row has two gaps. The Stage column is your time minus theirs at the last split you crossed, so a minus gap means you are ahead on this stage. Gaps where you are ahead show in green, and gaps where you are behind show in red. A dash means the tower has no stage gap for that rival yet. That happens before the first split, and when RaceNet's splits for that rival can't be used. The Rally column is your overall gap going into the stage plus that stage gap, so it shows where you would stand overall if the stage ended now. The orange row is you, with your stage time. The line at the bottom says whether you are gaining or losing places.
 
+The rows are in rally order, so anyone above you is ahead of you overall. To see who is quickest on the stage you are driving instead, set Tower order to Stage time. The rows then sort by the Stage column, each driver keeps their own rally place, and the bottom line still counts rally places. A small orange arrow over the Stage or Rally column shows which one the rows follow.
+
 In Time Trial the tower has one gap column, Gap, and the bottom line shows the place your run is on pace for among your friends or all players.
 
 | After split 1 | At the finish |
@@ -174,6 +176,7 @@ All settings are on the plugin's screen in SimHub, and SimHub saves them. Most a
 | --- | --- | --- |
 | Tower on | On | To turn it on and off from your wheel or keyboard, press Click to configure under it, then press the button you want to use |
 | Rivals per side | 2 | 1 to 3 drivers above and below you |
+| Tower order | Rally time | Rally time, or Stage time to sort the rows by the stage gap. Time Trial and a rally's first stage look the same either way. |
 | Pinned club | None | Only needed if two or more of your clubs run a rally on the same stage and car class at once. See [Pinning a club](#pinning-a-club) below. |
 | Time Trial tower | On | |
 | Time Trial surface | Dry | Set it to Wet before a wet stage. See [Time Trial surface](#time-trial-surface) below. |

@@ -1,5 +1,6 @@
 using System;
 using System.Text.RegularExpressions;
+using WrcRivalOverlay.Core.Gaps;
 using WrcRivalOverlay.Core.Overlay;
 using WrcRivalOverlay.Core.Stages;
 using WrcRivalOverlay.Core.Tower;
@@ -17,6 +18,9 @@ namespace WrcRivalOverlay.Plugin.Logic
         public bool TowerOn { get; set; } = true;
 
         public int RivalsPerSide { get; set; } = 2;
+
+        /// <summary>Sort a club rally tower's rows by rally time or by stage time.</summary>
+        public TowerOrder TowerOrder { get; set; } = TowerOrder.RallyTime;
 
         /// <summary>The club to search alone, or null for all the Driver's clubs.</summary>
         public string? PinnedClubId { get; set; }
@@ -92,6 +96,8 @@ namespace WrcRivalOverlay.Plugin.Logic
                 (s.LastClubId, s.LastRallyId) = (null, null);
             if (!Enum.IsDefined(typeof(OverlayCorner), s.Corner))
                 s.Corner = defaults.Corner;
+            if (!Enum.IsDefined(typeof(TowerOrder), s.TowerOrder))
+                s.TowerOrder = defaults.TowerOrder;
             if (!Enum.IsDefined(typeof(TimeTrialBoard), s.TimeTrialBoard))
                 s.TimeTrialBoard = defaults.TimeTrialBoard;
             s.OffsetX = Clamp(s.OffsetX, 0, 1920);
@@ -128,6 +134,7 @@ namespace WrcRivalOverlay.Plugin.Logic
         {
             TowerOn = TowerOn,
             RivalsPerSide = RivalsPerSide,
+            TowerOrder = TowerOrder,
             PinnedClubId = PinnedClubId,
             TimeTrialOn = TimeTrialOn,
             TimeTrialWet = TimeTrialWet,

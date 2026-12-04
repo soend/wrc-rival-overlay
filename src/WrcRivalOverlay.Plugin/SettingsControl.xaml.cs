@@ -52,6 +52,7 @@ namespace WrcRivalOverlay.Plugin
             Version.Text = version;
             ToggleBinding.ActionName = toggleActionName;
             RivalsPerSide.ItemsSource = new[] { 1, 2, 3 };
+            TowerOrder.ItemsSource = Orders;
             TimeTrialSurface.ItemsSource = Surfaces;
             TimeTrialBoard.ItemsSource = Boards;
             Corner.ItemsSource = Corners.Select(c => c.Name).ToList();
@@ -166,6 +167,7 @@ namespace WrcRivalOverlay.Plugin
             {
                 TowerOn.IsChecked = s.TowerOn;
                 RivalsPerSide.SelectedItem = s.RivalsPerSide;
+                TowerOrder.SelectedIndex = s.TowerOrder == Core.Gaps.TowerOrder.StageTime ? 1 : 0;
                 ShowClubs(s);
                 TimeTrialOn.IsChecked = s.TimeTrialOn;
                 TimeTrialSurface.SelectedIndex = s.TimeTrialWet ? 1 : 0;
@@ -246,6 +248,16 @@ namespace WrcRivalOverlay.Plugin
                 return;
             if (RivalsPerSide.SelectedItem is int count)
                 Change(s => s.RivalsPerSide = count);
+        }
+
+        private static readonly string[] Orders = { "Rally time", "Stage time" };
+
+        private void TowerOrder_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (!_ready || TowerOrder.SelectedIndex < 0)
+                return;
+            var order = TowerOrder.SelectedIndex == 1 ? Core.Gaps.TowerOrder.StageTime : Core.Gaps.TowerOrder.RallyTime;
+            Change(s => s.TowerOrder = order);
         }
 
         private static readonly string[] Surfaces = { "Dry", "Wet" };

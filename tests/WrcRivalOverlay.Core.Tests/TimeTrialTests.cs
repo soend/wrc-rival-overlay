@@ -277,6 +277,15 @@ public sealed class TimeTrialTests : IDisposable
     }
 
     [Fact]
+    public void A_time_trial_state_has_no_order_even_with_stage_order_chosen()
+    {
+        _settings.TowerOrder = WrcRivalOverlay.Core.Gaps.TowerOrder.StageTime;
+        DriveRecording();
+
+        Assert.Null(JObject.Parse(ShownAt(4).ToJson())["order"]);
+    }
+
+    [Fact]
     public void A_club_rally_state_still_has_no_mode()
     {
         var state = new OverlayState(OverlayPhase.Running, OverlaySource.Live, new OverlayStage("SS1", 4, 1),

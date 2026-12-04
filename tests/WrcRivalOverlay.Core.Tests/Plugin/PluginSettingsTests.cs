@@ -1,4 +1,5 @@
 using Newtonsoft.Json;
+using WrcRivalOverlay.Core.Gaps;
 using WrcRivalOverlay.Core.Overlay;
 using WrcRivalOverlay.Plugin.Logic;
 
@@ -17,6 +18,7 @@ public class PluginSettingsTests
         Assert.Equal(15, s.ResultHoldSeconds);
         Assert.Equal(8889, s.Port);
         Assert.False(s.SaveRaceNetData);
+        Assert.Equal(TowerOrder.RallyTime, s.TowerOrder);
         Assert.Equal(OverlayAppearance.Default.ToJsonish(), s.ToAppearance().ToJsonish());
     }
 
@@ -33,6 +35,7 @@ public class PluginSettingsTests
             ResultHoldSeconds = 500,
             Port = 80,
             Corner = (OverlayCorner)42,
+            TowerOrder = (TowerOrder)42,
             PinnedClubId = "  ",
             PinnedClubName = "Old",
         }.Normalized();
@@ -45,6 +48,7 @@ public class PluginSettingsTests
         Assert.Equal(120, s.ResultHoldSeconds);
         Assert.Equal(1024, s.Port);
         Assert.Equal(OverlayCorner.TopRight, s.Corner);
+        Assert.Equal(TowerOrder.RallyTime, s.TowerOrder);
         Assert.Null(s.PinnedClubId);
         Assert.Null(s.PinnedClubName);
         Assert.Equal(1, new PluginSettings { RivalsPerSide = 0, Port = 70000 }.Normalized().RivalsPerSide);
@@ -106,6 +110,7 @@ public class PluginSettingsTests
             SizePercent = 125,
             PanelOpacityPercent = 50,
             SaveRaceNetData = true,
+            TowerOrder = TowerOrder.StageTime,
         }.ToTowerSettings();
 
         Assert.False(tower.TowerOn);
@@ -116,6 +121,7 @@ public class PluginSettingsTests
         Assert.Equal(1.25, tower.Appearance.Scale);
         Assert.Equal(0.5, tower.Appearance.PanelOpacity);
         Assert.True(tower.SaveRaceNetData);
+        Assert.Equal(TowerOrder.StageTime, tower.TowerOrder);
     }
 
     [Fact]

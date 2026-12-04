@@ -186,6 +186,18 @@ html, body {
 
 .row .rally { font-size: 24px; }
 
+/* A small arrow before the heading of the column the rows are sorted by. */
+.cols .sorted::before {
+  content: "";
+  display: inline-block;
+  width: 11px;
+  height: 7px;
+  margin-right: 6px;
+  vertical-align: 3px;
+  background: var(--highlight);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
 /* A Time Trial has no rally total, so one gap column. */
 .tt .cols { grid-template-columns: minmax(0, 1fr) 124px; }
 .tt .row { grid-template-columns: 66px minmax(0, 1fr) 124px; }
@@ -259,7 +271,7 @@ html, body {
   <div class="tower" id="tower" hidden>
     <div class="head"><span class="stage" id="stage"></span></div>
     <div class="ticks" id="ticks"></div>
-    <div class="cols"><b class="progress" id="progress"></b><span id="stage-col">Stage</span><span class="rally">Rally</span></div>
+    <div class="cols"><b class="progress" id="progress"></b><span id="stage-col">Stage</span><span class="rally" id="rally-col">Rally</span></div>
     <div id="rows"></div>
     <div class="foot" id="foot" hidden></div>
     <div class="base"></div>
@@ -481,6 +493,9 @@ function draw(state) {
   const timeTrial = state.mode === "time-trial";
   tower.classList.toggle("tt", timeTrial);
   document.getElementById("stage-col").textContent = timeTrial ? "Gap" : "Stage";
+  const byStage = timeTrial || state.order === "stage";
+  document.getElementById("stage-col").classList.toggle("sorted", byStage);
+  document.getElementById("rally-col").classList.toggle("sorted", !byStage);
 
   const stage = state.stage;
   document.getElementById("stage").textContent = String(stage.label || "");

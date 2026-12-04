@@ -141,6 +141,63 @@ public class FieldRowsTests
     }
 
     [Fact]
+    public void In_stage_order_the_rows_follow_the_stage_gap_and_keep_their_own_rally_places()
+    {
+        var (comparison, _) = Ss3();
+
+        // 65 seconds to the first split: Rival19 0.022 behind on the stage, the others ahead. Overall, Rival07 and
+        // Rival19 are still ahead of the Driver.
+        comparison.SplitCrossed(65_000);
+        var rows = Field.AfterStage(GoingIn, Fixtures.DriverId).Rows(comparison, "Driver", TowerOrder.StageTime);
+
+        Assert.Equal(new[]
+        {
+            "P3 Rival19 22 1931", "P4 Driver 65000", "P5 Rival16 -226 -18227", "P2 Rival07 -1266 2716", "P6 Rival04 -1655 -26491",
+        }, Describe(rows));
+    }
+
+    [Fact]
+    public void In_stage_order_before_the_first_split_the_rows_keep_the_going_in_order()
+    {
+        var (comparison, _) = Ss3();
+
+        var rows = Field.AfterStage(GoingIn, Fixtures.DriverId).Rows(comparison, "Driver", TowerOrder.StageTime);
+
+        Assert.Equal(new[]
+        {
+            "P2 Rival07 - 3982", "P3 Rival19 - 1909", "P4 Driver -", "P5 Rival16 - -18001", "P6 Rival04 - -24836",
+        }, Describe(rows));
+    }
+
+    [Fact]
+    public void In_stage_order_a_rival_level_on_the_stage_keeps_the_going_in_order()
+    {
+        var (comparison, _) = Ss3();
+
+        // Level with Rival16 at the first split, 65.226. Rival16 was behind going in, so stays below.
+        comparison.SplitCrossed(65_226);
+        var rows = Describe(Field.AfterStage(GoingIn, Fixtures.DriverId).Rows(comparison, "Driver", TowerOrder.StageTime));
+
+        Assert.Equal("P4 Driver 65226", rows[1]);
+        Assert.Equal("P5 Rival16 0 -18001", rows[2]);
+    }
+
+    [Fact]
+    public void On_a_first_stage_stage_order_is_the_rally_order()
+    {
+        var ss1 = Board.Parse(Fixtures.Read("ss1-board-stage.json"));
+        var held = new HeldSplits();
+        var rivals = RivalSelection.PickOnFirstStage(ss1, Fixtures.DriverId, held, rivalsPerSide: 2);
+        foreach (var rival in rivals)
+            held.Add(rival.WrcPlayerId, SplitsResponse.ParseSplitDurations(Fixtures.Read($"ss1-splits-{rival.WrcPlayerId}.json")));
+        var comparison = new StageComparison(rivals, held, splitsTotal: 8, driverGoingInMs: 0);
+        comparison.SplitCrossed(86_459);
+
+        Assert.Equal(Describe(Field.FirstStage().Rows(comparison, "Driver")),
+            Describe(Field.FirstStage().Rows(comparison, "Driver", TowerOrder.StageTime)));
+    }
+
+    [Fact]
     public void A_Driver_level_with_a_rival_going_in_takes_the_higher_place_on_the_rows_and_the_line()
     {
         // RaceNet lists Rival19 3rd and the Driver 4th, both at 13:47.351.

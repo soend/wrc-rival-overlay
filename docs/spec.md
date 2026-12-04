@@ -224,7 +224,8 @@ The core produces one state object. The plugin serialises it as JSON and pushes 
 - `notice` comes only with `hidden`, together with `appearance`. The page draws it where the tower would be, in the tower's panel under a "Rival tower" header. A new line in it starts a new line. It is absent when there is nothing to say, and a page that predates it draws nothing.
 - `source` is `live` or `test`.
 - `mode` is `time-trial` in a Time Trial and absent in a club rally. In a Time Trial the page draws one gap column headed "Gap", ignores `overallGapMs`, and words the position line for the board. `positionLine.outOf` is then the number of drivers the place is among, `positionLine.among` is `everyone` against every player and absent against friends, and `positionLine.bound` is `or-better` or `or-worse` when the place is only a limit, absent when it is exact.
-- `rows` are already in display order, ordered by overall gap with the Driver's row placed among the rivals. `position` is the place in the rally implied by that order and the going-in standings.
+- `order` is `stage` when a club rally tower's rows are sorted by stage gap, and absent in rally order and in a Time Trial.
+- `rows` are already in display order, ordered by overall gap with the Driver's row placed among the rivals. `position` is the place in the rally implied by that order and the going-in standings. With Tower order set to stage time, rows are ordered by stage gap and `position` is each driver's own place going in.
 - A blank gap is `null`.
 - `splitSeq` rises by one at every split crossing. The page flashes the changed numbers when it sees a new value.
 - Names come from RaceNet and are inserted as text, never as HTML.
@@ -247,9 +248,11 @@ Whether the plugin can listen on this port without administrator rights is also 
 
 - The page is a transparent 1920 by 1080 canvas scaled to the browser source. The tower sits in the configured corner, top right by default, clear of the game's progress bar, pace notes and speedometer.
 - A header shows the stage label and progress, such as "Split 3 of 8", "Split 1 not reached" or "Finish".
-- One row per rival and one for the Driver, in rally order. A rival's row has position, name, a Stage column and a Rally column. The Driver's row is highlighted and shows the Driver's own time at the last split.
+- One row per rival and one for the Driver, in rally order, or in stage order when Tower order is set to stage time. A rival's row has position, name, a Stage column and a Rally column. The Driver's row is highlighted and shows the Driver's own time at the last split.
 - Gaps are signed and shown to the thousandth, such as −1.033 or +0.412. Negative uses the ahead colour, positive the behind colour. A blank gap is a dash.
 - Rows change order when an overall gap changes sign.
+- With Tower order set to stage time, the rows on a club rally stage after the first are sorted by stage gap instead and change order when a stage gap changes sign. Before the first split, and for a rival whose stage gap is blank, the going-in order holds. Each row shows its driver's own place going into the stage, so the positions need not run in order. The position line still counts rivals as ahead or behind by their rally order. On a first stage and in a Time Trial both orders are the same.
+- A small arrow in the highlight colour sits before the heading of the column the rows are sorted by: Rally in rally order, Stage in stage order, and Gap in a Time Trial.
 - A footer line reads "Up to P2 in the rally", "Down to P4 in the rally" or "Holding P3 in the rally", comparing the projected position with the going-in position.
 - The tower is visible from stage start to the finish. When a split is crossed, the numbers that changed flash once: a gap flashes green if the Driver gained time on that rival since the last split and red if they lost time, and the footer flashes in the colour of its move. A gap with nothing before it, as at the first split, takes the colour of its sign. The Driver's own time flashes white.
 - After the finish it holds the final state for the configured time, 15 seconds by default, then hides until the next stage.
@@ -266,6 +269,7 @@ Settings are edited on the plugin's screen in SimHub, apply at once, and are sav
 | --- | --- | --- |
 | Tower on | On | On, off. Also flipped by the SimHub action `ToggleRivalTower`, which the screen offers to bind as "Button to show or hide the tower". Off hides the test tower too. |
 | Rivals per side | 2 | 1 to 3 |
+| Tower order | Rally time | Rally time, stage time. What a club rally tower's rows are sorted by. See [Tower design](#tower-design). |
 | Pinned club | None | None, or one of the Driver's clubs |
 | Time Trial tower | On | On, off. Applies from the next run. |
 | Time Trial surface | Dry | Dry, wet. The board to compare against. |
