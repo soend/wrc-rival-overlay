@@ -240,6 +240,18 @@ html, body {
 }
 
 .foot:not([hidden]) + .base { margin-top: 0; }
+
+/* A short message in the tower's place, such as why the tower is missing. It takes the tower's panel and look. */
+.notice .note {
+  padding: 12px 6px 14px;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-transform: none;
+  letter-spacing: 0.01em;
+  white-space: pre-line;
+  text-wrap: balance;
+}
 </style>
 </head>
 <body>
@@ -250,6 +262,11 @@ html, body {
     <div class="cols"><b class="progress" id="progress"></b><span id="stage-col">Stage</span><span class="rally">Rally</span></div>
     <div id="rows"></div>
     <div class="foot" id="foot" hidden></div>
+    <div class="base"></div>
+  </div>
+  <div class="tower notice" id="notice" hidden>
+    <div class="head"><span class="stage">Rival tower</span></div>
+    <div class="note" id="note"></div>
     <div class="base"></div>
   </div>
 </div>
@@ -266,6 +283,7 @@ const DASH = "\u2014";
 
 const canvas = document.getElementById("canvas");
 const tower = document.getElementById("tower");
+const notice = document.getElementById("notice");
 const rowsEl = document.getElementById("rows");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -353,14 +371,14 @@ function number(value, fallback, min, max) {
   return typeof value === "number" && isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
 }
 
-function applyAppearance(a) {
+function applyAppearance(a, el) {
   a = a || {};
   const corner = ["top-left", "top-right", "bottom-left", "bottom-right"].indexOf(a.corner) >= 0 ? a.corner : DEFAULTS.corner;
   const x = number(a.offsetX, DEFAULTS.offsetX, -1920, 1920) + "px";
   const y = number(a.offsetY, DEFAULTS.offsetY, -1080, 1080) + "px";
   const top = corner.startsWith("top");
   const left = corner.endsWith("left");
-  const s = tower.style;
+  const s = el.style;
   s.top = top ? y : "";
   s.bottom = top ? "" : y;
   s.left = left ? x : "";
@@ -417,19 +435,31 @@ function flash(el, onHighlight) {
 
 function hide() {
   tower.hidden = true;
+  notice.hidden = true;
   rowsEl.replaceChildren();
   previous = null;
+}
+
+// Only a hidden state carries a notice. The text is inserted as text, like names.
+function drawNotice(state) {
+  const text = state && state.phase === "hidden" && typeof state.notice === "string" ? state.notice : "";
+  if (!text) return;
+  applyAppearance(state.appearance, notice);
+  document.getElementById("note").textContent = text;
+  notice.hidden = false;
 }
 
 function draw(state) {
   if (!state || SHOWN.indexOf(state.phase) < 0 || !state.stage || !Array.isArray(state.rows)) {
     hide();
+    drawNotice(state);
     return;
   }
+  notice.hidden = true;
   const animate = !reducedMotion.matches && previous !== null;
   const isSplit = animate && state.splitSeq !== previous.splitSeq;
 
-  applyAppearance(state.appearance);
+  applyAppearance(state.appearance, tower);
   tower.hidden = false;
   tower.classList.toggle("finished", state.phase === "finished");
   const timeTrial = state.mode === "time-trial";

@@ -18,6 +18,9 @@ namespace WrcRivalOverlay.Core.Tower
     /// </summary>
     internal sealed class ClubRallyMode : RunMode
     {
+        /// <summary>Shown on stream when the stage fits open rallies in more than one club.</summary>
+        internal const string AmbiguousNotice = "More than one club fits this stage.\nPin your club in SimHub.";
+
         private readonly StageStarted _started;
         private readonly RaceNetClient _client;
         private readonly StageIdentifier _identifier;
@@ -25,6 +28,7 @@ namespace WrcRivalOverlay.Core.Tower
         private readonly Func<string> _accountName;
         private readonly LastFinish _lastFinish;
         private StageMatch? _match;
+        private IReadOnlyList<StageMatch> _candidates = Array.Empty<StageMatch>();
 
         /// <param name="lastFinish">The Driver's result on the last stage the tower saw finished. Read and written under the lock.</param>
         public ClubRallyMode(StageRun run, StageStarted started, RaceNetClient client, StageIdentifier identifier, Func<TowerSettings> settings,
@@ -54,6 +58,11 @@ namespace WrcRivalOverlay.Core.Tower
                 if (!identification.IsMatch)
                 {
                     run.SetStatus(new TowerStatus(StatusFor(identification.Reason), error: identification.Error));
+                    if (identification.Reason == NoMatchReason.Ambiguous)
+                    {
+                        _candidates = identification.Candidates;
+                        run.ShowNotice(AmbiguousNotice);
+                    }
                     return;
                 }
                 match = _match = identification.Match!;
@@ -147,10 +156,14 @@ namespace WrcRivalOverlay.Core.Tower
             // The loading may still be under way. It needs to have found the stage and the rivals first.
             await Task.WhenAll(run.Work.Take(1)).ConfigureAwait(false);
             StageMatch? match;
+            IReadOnlyList<StageMatch> candidates;
             lock (run.Lock)
-                match = _match;
+                (match, candidates) = (_match, _candidates);
             if (match == null)
+            {
+                await LearnAsync(candidates).ConfigureAwait(false);
                 return;
+            }
 
             var results = await _client.GetBoardAsync(match.ClubId, match.Stage.LeaderboardId!, cumulative: false, run.Token, run.RetryUntil).ConfigureAwait(false);
             lock (run.Lock)
@@ -169,6 +182,25 @@ namespace WrcRivalOverlay.Core.Tower
             }
 
             await PrefetchNextAsync(match).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// After an ambiguous stage, the one candidate whose board lists the Driver is the stage just driven. It settles
+        /// the next tie. RaceNet is asked once per candidate. A board that does not list the Driver yet teaches nothing.
+        /// </summary>
+        private async Task LearnAsync(IReadOnlyList<StageMatch> candidates)
+        {
+            var run = Run;
+            var listed = new List<StageMatch>();
+            foreach (var candidate in candidates)
+            {
+                var board = await _client.GetBoardAsync(candidate.ClubId, candidate.Stage.LeaderboardId!, cumulative: false, run.Token, run.RetryUntil)
+                    .ConfigureAwait(false);
+                if (board.IsSuccess && (board.Value!.IsPlayerInLeaderboard || board.Value.Entries.Any(e => e.IsPlayerEntry)))
+                    listed.Add(candidate);
+            }
+            if (listed.Count == 1 && !run.Token.IsCancellationRequested)
+                _identifier.Learn(listed[0]);
         }
 
         public override TowerStatus Retired() => new TowerStatus(TowerStatusKind.Retired, _match, Run.RivalNames);

@@ -72,8 +72,10 @@ namespace WrcRivalOverlay.Core.Overlay
             OverlayPositionLine? positionLine,
             int splitSeq,
             OverlayAppearance? appearance,
-            OverlayMode mode = OverlayMode.Club)
+            OverlayMode mode = OverlayMode.Club,
+            string? notice = null)
         {
+            Notice = notice;
             Mode = mode == OverlayMode.Club ? (OverlayMode?)null : mode;
             Phase = phase;
             Source = source;
@@ -87,6 +89,10 @@ namespace WrcRivalOverlay.Core.Overlay
         /// <summary>A state that draws nothing.</summary>
         public static OverlayState Hidden(OverlaySource source, int splitSeq = 0) =>
             new OverlayState(OverlayPhase.Hidden, source, null, null, null, splitSeq, null);
+
+        /// <summary>A hidden state with a short message drawn in the tower's place, in the tower's look.</summary>
+        public static OverlayState WithNotice(OverlaySource source, string notice, OverlayAppearance? appearance, int splitSeq = 0) =>
+            new OverlayState(OverlayPhase.Hidden, source, null, null, null, splitSeq, appearance, notice: notice);
 
         [SuppressMessage("Performance", "CA1822:Mark members as static",
             Justification = "Newtonsoft writes instance properties only, and the page reads version from the JSON.")]
@@ -114,6 +120,12 @@ namespace WrcRivalOverlay.Core.Overlay
         public int SplitSeq { get; }
 
         public OverlayAppearance? Appearance { get; }
+
+        /// <summary>
+        /// Only with the hidden phase: a short message the page draws where the tower would be, such as why the tower is
+        /// missing when the Driver has to act. Left out when there is none.
+        /// </summary>
+        public string? Notice { get; }
 
         public string ToJson() => JsonConvert.SerializeObject(this, Settings);
     }

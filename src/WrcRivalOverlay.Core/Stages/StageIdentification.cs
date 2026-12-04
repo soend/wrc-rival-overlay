@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using WrcRivalOverlay.Core.RaceNet;
 
 namespace WrcRivalOverlay.Core.Stages
@@ -23,11 +25,12 @@ namespace WrcRivalOverlay.Core.Stages
     /// <summary>The outcome of identifying the stage: a match, or the reason there is none.</summary>
     public sealed class StageIdentification
     {
-        private StageIdentification(StageMatch? match, NoMatchReason reason, string? error)
+        private StageIdentification(StageMatch? match, NoMatchReason reason, string? error, IReadOnlyList<StageMatch>? candidates = null)
         {
             Match = match;
             Reason = reason;
             Error = error;
+            Candidates = candidates ?? Array.Empty<StageMatch>();
         }
 
         public bool IsMatch => Match != null;
@@ -39,9 +42,31 @@ namespace WrcRivalOverlay.Core.Stages
         /// <summary>The last RaceNet error met on the way, for the status line. Can be set alongside a match.</summary>
         public string? Error { get; }
 
+        /// <summary>When ambiguous, the stages that still fit, so the club can be learned from the Driver's result after the finish.</summary>
+        public IReadOnlyList<StageMatch> Candidates { get; }
+
         internal static StageIdentification Matched(StageMatch match, string? error) => new StageIdentification(match, NoMatchReason.None, error);
 
         internal static StageIdentification NoMatch(NoMatchReason reason, string? error = null) => new StageIdentification(null, reason, error);
+
+        internal static StageIdentification Ambiguous(IReadOnlyList<StageMatch> candidates, string? error) =>
+            new StageIdentification(null, NoMatchReason.Ambiguous, error, candidates);
+    }
+
+    /// <summary>The club and rally last matched. The plugin saves it, so a tie can be settled after SimHub restarts.</summary>
+    public sealed class PreviousRally
+    {
+        public PreviousRally(string clubId, string rallyId)
+        {
+            ClubId = clubId;
+            RallyId = rallyId;
+        }
+
+        public string ClubId { get; }
+
+        public string RallyId { get; }
+
+        internal bool Is(StageMatch match) => match.ClubId == ClubId && match.Rally.RallyId == RallyId;
     }
 
     /// <summary>The club rally stage the Driver is on.</summary>

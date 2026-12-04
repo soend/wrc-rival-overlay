@@ -42,6 +42,10 @@ namespace WrcRivalOverlay.Core.Tower
 
         private StageRun? _run;
         private RunMode? _mode;
+
+        // The start of the current run and the club pinned then, to search again when a club is pinned mid-stage.
+        private StageStarted? _started;
+        private string? _pinnedAtStart;
         private int _splitSeq;
         private string? _lastJson;
 
@@ -117,7 +121,16 @@ namespace WrcRivalOverlay.Core.Tower
         public void Refresh()
         {
             lock (_lock)
+            {
+                // A change of pinned club during a club rally stage applies at once: the stage is searched again, and the
+                // tower fills in for the splits already passed.
+                if (_run != null && !_run.Ended && _mode is ClubRallyMode && _started != null && _settings().PinnedClubId != _pinnedAtStart)
+                {
+                    _deriver.ForgetSplitsTotal();
+                    StartRun(_started);
+                }
                 Publish();
+            }
         }
 
         private void Handle(StageEvent e)
@@ -154,6 +167,8 @@ namespace WrcRivalOverlay.Core.Tower
             _run?.Cancel();
             _run = null;
             _mode = null;
+            _started = started;
+            _pinnedAtStart = _settings().PinnedClubId;
             var timeTrial = started.IsTimeTrial && _settings().TimeTrialOn;
             if (!started.IsClubStage && !timeTrial)
             {
@@ -177,6 +192,7 @@ namespace WrcRivalOverlay.Core.Tower
         }
 
         internal object Lock => _lock;
+
 
         internal bool IsCurrent(StageRun run) => ReferenceEquals(run, _run);
 
@@ -230,7 +246,11 @@ namespace WrcRivalOverlay.Core.Tower
             var comparison = run?.Comparison;
             if (!settings.TowerOn || run == null || comparison == null || run.Retired || run.Label == null
                 || run.HoldUntil != null && _clock.UtcNow >= run.HoldUntil)
-                return OverlayState.Hidden(OverlaySource.Live, _splitSeq);
+            {
+                return settings.TowerOn && run?.Notice != null && !run.Ended
+                    ? OverlayState.WithNotice(OverlaySource.Live, run.Notice, settings.Appearance, _splitSeq)
+                    : OverlayState.Hidden(OverlaySource.Live, _splitSeq);
+            }
 
             var phase = comparison.IsFinished ? OverlayPhase.Finished
                 : comparison.SplitsDone == 0 ? OverlayPhase.BeforeFirstSplit

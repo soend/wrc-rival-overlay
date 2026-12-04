@@ -295,4 +295,200 @@ public sealed class RivalTowerTests : IDisposable
 
         Assert.Equal(new[] { "Rival13", "Driver", "Rival04" }, Names(_tower.State));
     }
+
+    // A stage that fits open rallies in two clubs: Scandia SS2 in Club 02, and SS2 of a made-up rally in Club 03.
+
+    private const string AmbiguousNotice = "More than one club fits this stage.\nPin your club in SimHub.";
+
+    private void AddTieInClub3()
+    {
+        _transport.Bodies[Paths.ClubOf("10003")] = """
+            { "clubID": "10003", "clubName": "Club 03", "currentChampionship": { "events": [
+                { "id": "other", "status": 1, "eventSettings": { "vehicleClassID": 21, "location": "Other rally" },
+                  "stages": [ { "leaderboardID": "otherSS1", "stageSettings": { "routeID": 50, "route": "Route 50" } },
+                              { "leaderboardID": "otherSS2", "stageSettings": { "routeID": 95, "route": "Ljosdalstjønn" } } ] } ] } }
+            """;
+        _transport.Bodies[Paths.Board("otherSS1", false, clubId: "10003")] = """{ "entries": [], "isPlayerInLeaderboard": true, "next": null }""";
+        _transport.Bodies[Paths.Board("otherSS2", false, clubId: "10003")] = """{ "entries": [], "isPlayerInLeaderboard": false, "next": null }""";
+    }
+
+    [Fact]
+    public void An_ambiguous_stage_puts_a_notice_where_the_tower_would_be()
+    {
+        AddTieInClub3();
+
+        Push(_run.Next(progress: 0));
+
+        var state = _tower.State;
+        Assert.Equal(TowerStatusKind.Ambiguous, _tower.Status.Kind);
+        Assert.Equal(OverlayPhase.Hidden, state.Phase);
+        Assert.Equal(AmbiguousNotice, state.Notice);
+        Assert.Equal(_settings.Appearance.Corner, state.Appearance!.Corner);
+        Assert.Null(state.Rows);
+    }
+
+    [Fact]
+    public void The_notice_stays_while_the_stage_runs_and_goes_at_the_finish()
+    {
+        AddTieInClub3();
+        Push(_run.Next(progress: 0));
+
+        _clock.Advance(TimeSpan.FromMinutes(3));
+        DriveThrough(3);
+        Assert.Equal(AmbiguousNotice, _tower.State.Notice);
+
+        Push(_run.Finish(DriverResult, DriverSplits[3]));
+        Assert.Null(_tower.State.Notice);
+        Assert.Equal(OverlayPhase.Hidden, _tower.State.Phase);
+    }
+
+    [Fact]
+    public void The_notice_goes_at_a_retirement()
+    {
+        AddTieInClub3();
+        Push(_run.Next(progress: 0));
+
+        Push(_run.Drive(toProgress: 0.3, splitAt: 0.25, splitSeconds: DriverSplits[0], status: 3));
+
+        Assert.Null(_tower.State.Notice);
+    }
+
+    [Fact]
+    public async Task Pinning_a_club_mid_stage_shows_the_tower_at_once_with_the_splits_passed()
+    {
+        AddTieInClub3();
+        Push(_run.Next(progress: 0));
+        DriveThrough(2);
+        Assert.Equal(AmbiguousNotice, _tower.State.Notice);
+
+        _settings.PinnedClubId = "10002";
+        _tower.Refresh();
+        await _tower.Pending;
+
+        var state = _tower.State;
+        Assert.Null(state.Notice);
+        Assert.Equal(OverlayPhase.Running, state.Phase);
+        Assert.Equal("SS2 Ljosdalstjønn", state.Stage!.Label);
+        Assert.Equal(2, state.Stage.SplitsDone);
+        Assert.Equal(TowerStatusKind.Matched, _tower.Status.Kind);
+    }
+
+    [Fact]
+    public async Task Pinning_another_club_mid_stage_searches_again_at_once()
+    {
+        Push(_run.Next(progress: 0));
+        DriveThrough(1);
+        Assert.Equal(OverlayPhase.Running, _tower.State.Phase);
+
+        _settings.PinnedClubId = "10003";
+        _tower.Refresh();
+        await _tower.Pending;
+
+        Assert.Equal(TowerStatusKind.NoOpenStageOnRoute, _tower.Status.Kind);
+        Assert.Equal(OverlayPhase.Hidden, _tower.State.Phase);
+
+        _settings.PinnedClubId = null;
+        _tower.Refresh();
+        await _tower.Pending;
+
+        Assert.Equal(OverlayPhase.Running, _tower.State.Phase);
+        Assert.Equal(1, _tower.State.Stage!.SplitsDone);
+    }
+
+    [Fact]
+    public async Task A_pin_changed_after_the_finish_waits_for_the_next_stage()
+    {
+        Push(_run.Next(progress: 0));
+        DriveThrough(3);
+        Push(_run.Finish(DriverResult, DriverSplits[3]));
+        await _tower.Pending;
+        var asked = _transport.Sent.Count;
+
+        _settings.PinnedClubId = "10003";
+        _tower.Refresh();
+
+        Assert.Equal(asked, _transport.Sent.Count);
+        Assert.Equal(OverlayPhase.Finished, _tower.State.Phase);
+    }
+
+    [Fact]
+    public void A_setting_change_other_than_the_pin_does_not_search_again()
+    {
+        AddTieInClub3();
+        Push(_run.Next(progress: 0));
+        var asked = _transport.Sent.Count;
+
+        _settings.RivalsPerSide = 3;
+        _tower.Refresh();
+
+        Assert.Equal(asked, _transport.Sent.Count);
+        Assert.Equal(AmbiguousNotice, _tower.State.Notice);
+    }
+
+    [Fact]
+    public void With_the_tower_off_there_is_no_notice()
+    {
+        AddTieInClub3();
+        _settings.TowerOn = false;
+
+        Push(_run.Next(progress: 0));
+
+        Assert.Equal(TowerStatusKind.Ambiguous, _tower.Status.Kind);
+        Assert.Null(_tower.State.Notice);
+    }
+
+    [Fact]
+    public void A_matched_stage_has_no_notice()
+    {
+        Push(_run.Next(progress: 0));
+
+        Assert.Null(_tower.State.Notice);
+    }
+
+    [Fact]
+    public async Task Finishing_an_ambiguous_stage_learns_the_rally_from_the_board_that_lists_the_Driver()
+    {
+        AddTieInClub3();
+        var client = new RaceNetClient(_transport, new FakeTokens(), _clock);
+        var identifier = new StageIdentifier(client);
+        using var tower = new RivalTower(client, identifier, _clock, () => _settings, "Driver");
+        var learned = new List<PreviousRally>();
+        identifier.PreviousRallyChanged += learned.Add;
+        tower.Push(_run.Next(progress: 0));
+        await tower.Pending;
+        Assert.Equal(TowerStatusKind.Ambiguous, tower.Status.Kind);
+        _transport.Bodies[Paths.Board("otherSS2", false, clubId: "10003")] = """{ "entries": [], "isPlayerInLeaderboard": true, "next": null }""";
+
+        foreach (var sample in _run.Drive(toProgress: 0.99, splitAt: 0.25, splitSeconds: DriverSplits[0]).Append(_run.Finish(DriverResult, DriverSplits[3])))
+        {
+            _clock.Advance(TimeSpan.FromSeconds(1.0 / 60));
+            tower.Push(sample);
+        }
+        await tower.Pending;
+
+        var rally = Assert.Single(learned);
+        Assert.Equal(("10003", "other"), (rally.ClubId, rally.RallyId));
+    }
+
+    [Fact]
+    public async Task Finishing_an_ambiguous_stage_learns_nothing_while_no_board_lists_the_Driver()
+    {
+        AddTieInClub3();
+        var client = new RaceNetClient(_transport, new FakeTokens(), _clock);
+        var identifier = new StageIdentifier(client);
+        using var tower = new RivalTower(client, identifier, _clock, () => _settings, "Driver");
+        var learned = new List<PreviousRally>();
+        identifier.PreviousRallyChanged += learned.Add;
+        // Neither SS2 board lists the Driver yet.
+        _transport.Bodies[Paths.Board(LiveScandia.Leaderboards[1], cumulative: false)] = """{ "entries": [], "isPlayerInLeaderboard": false, "next": null }""";
+
+        foreach (var sample in new[] { _run.Next(progress: 0) }.Concat(_run.Drive(toProgress: 0.99, splitAt: 0.25, splitSeconds: DriverSplits[0])).Append(_run.Finish(DriverResult, DriverSplits[3])))
+        {
+            _clock.Advance(TimeSpan.FromSeconds(1.0 / 60));
+            tower.Push(sample);
+        }
+        await tower.Pending;
+
+        Assert.Empty(learned);
+    }
 }

@@ -1,6 +1,7 @@
 using System;
 using System.Text.RegularExpressions;
 using WrcRivalOverlay.Core.Overlay;
+using WrcRivalOverlay.Core.Stages;
 using WrcRivalOverlay.Core.Tower;
 
 namespace WrcRivalOverlay.Plugin.Logic
@@ -31,6 +32,18 @@ namespace WrcRivalOverlay.Plugin.Logic
 
         /// <summary>The pinned club's name when it was pinned, so the screen can show it before RaceNet answers.</summary>
         public string? PinnedClubName { get; set; }
+
+        /// <summary>
+        /// The club of the rally matched last, so a tie between clubs can be settled after SimHub restarts. Not on the
+        /// screen. Set by the tower, with <see cref="LastRallyId"/>.
+        /// </summary>
+        public string? LastClubId { get; set; }
+
+        /// <summary>The rally matched last, in <see cref="LastClubId"/>.</summary>
+        public string? LastRallyId { get; set; }
+
+        /// <summary>The rally matched last, or null when either half is missing.</summary>
+        public PreviousRally? LastRally => LastClubId != null && LastRallyId != null ? new PreviousRally(LastClubId, LastRallyId) : null;
 
         public OverlayCorner Corner { get; set; } = OverlayCorner.TopRight;
 
@@ -70,6 +83,10 @@ namespace WrcRivalOverlay.Plugin.Logic
             s.PinnedClubId = string.IsNullOrWhiteSpace(s.PinnedClubId) ? null : s.PinnedClubId!.Trim();
             if (s.PinnedClubId == null)
                 s.PinnedClubName = null;
+            s.LastClubId = string.IsNullOrWhiteSpace(s.LastClubId) ? null : s.LastClubId!.Trim();
+            s.LastRallyId = string.IsNullOrWhiteSpace(s.LastRallyId) ? null : s.LastRallyId!.Trim();
+            if (s.LastClubId == null || s.LastRallyId == null)
+                (s.LastClubId, s.LastRallyId) = (null, null);
             if (!Enum.IsDefined(typeof(OverlayCorner), s.Corner))
                 s.Corner = defaults.Corner;
             if (!Enum.IsDefined(typeof(TimeTrialBoard), s.TimeTrialBoard))

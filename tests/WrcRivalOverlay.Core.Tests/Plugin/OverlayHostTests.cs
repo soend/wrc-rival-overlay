@@ -333,6 +333,29 @@ public sealed class OverlayHostTests : IDisposable
         Assert.Equal(1.5, (double)(await StateAsync())["appearance"]!["scale"]!);
     }
 
+    [Fact]
+    public async Task The_rally_matched_is_saved_and_handed_back_after_a_restart()
+    {
+        LiveFixtures.Apply(_transport.Fixtures, 1);
+        var host = Start();
+        _signIn.Json(FakeHttp.Tokens("access-1"));
+        await SignIn(host, "refresh-1");
+        var samples = RecordingStages.From(
+            RecordingReader.ReadFile(Path.Combine(Fixtures.RepoRoot, "fixtures", "rally-scandia-2026-10", "recording", "samples.csv.gz")), 1);
+        foreach (var recorded in samples.TakeWhile(r => r.Sample.StageProgress < 0.1))
+            host.Push(recorded.Sample);
+        await host.Overlay.Tower.Pending;
+
+        Assert.Equal(("10002", "eventScandia"), (host.Settings.LastClubId, host.Settings.LastRallyId));
+        await Eventually(() => Task.FromResult(_saved.Count > 0));
+        lock (_saved)
+            Assert.Equal("eventScandia", _saved.Last().LastRallyId);
+
+        host.Dispose();
+        var restarted = Start(host.Settings);
+        Assert.Equal(("10002", "eventScandia"), (restarted.Overlay.Identifier.PreviousRally?.ClubId, restarted.Overlay.Identifier.PreviousRally?.RallyId));
+    }
+
     /// <summary>The Scandia fixtures, plus an answer for the account name lookup.</summary>
     private sealed class Transport : IRaceNetTransport
     {

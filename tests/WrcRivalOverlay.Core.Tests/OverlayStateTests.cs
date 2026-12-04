@@ -84,6 +84,18 @@ public class OverlayStateTests
             json), json.ToString());
     }
 
+    [Fact]
+    public void A_notice_is_a_hidden_state_with_its_text_and_the_appearance()
+    {
+        var json = JObject.Parse(OverlayState.WithNotice(OverlaySource.Live, "Pin your club.", OverlayAppearance.Default, 2).ToJson());
+
+        Assert.Equal("hidden", (string?)json["phase"]);
+        Assert.Equal("Pin your club.", (string?)json["notice"]);
+        Assert.Equal("top-right", (string?)json["appearance"]!["corner"]);
+        Assert.Null(json["rows"]);
+        Assert.Null(json["stage"]);
+    }
+
     [Theory]
     [InlineData(OverlayCorner.TopLeft, "top-left")]
     [InlineData(OverlayCorner.TopRight, "top-right")]

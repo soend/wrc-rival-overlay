@@ -109,9 +109,15 @@ When a stage starts in clubs mode and is not a shakedown:
 2. In each club, take the rallies with status open.
 3. In each rally, take the first stage in order that the Driver has no result on and whose `routeID` equals the telemetry `route_id`. The rally's car class must equal the telemetry class.
 4. A stage the core saw the Driver finish in this run of SimHub counts as driven even if RaceNet does not list the result yet.
-5. One candidate is the match. With several, prefer the club matched on the previous stage, then the pinned club. Otherwise there is no match.
+5. One candidate is the match. With several:
+   1. Drop a candidate whose previous stage in its rally the Driver has no result on, unless the core saw the Driver finish it. A club rally's stages are driven in order, so the Driver cannot be on it yet. A board that fails to load keeps the candidate. If this would drop every candidate, RaceNet may be slow to list a result, so keep them all.
+   2. Prefer the rally matched last, then the club matched on the previous stage. Otherwise there is no match.
+6. The rally matched last outlives SimHub: the plugin saves its club and rally ids in its settings, not shown on the screen, and hands them back at start. A rally that has closed is never a candidate, so an old value settles nothing.
+7. After the finish of a stage with no match because several fitted, the core asks each candidate's stage board once. When exactly one lists the Driver, that stage counts as driven and its rally becomes the rally matched last.
 
-With no match the tower stays hidden and the status line gives the reason.
+With no match the tower stays hidden and the status line gives the reason. When several candidates fitted, the page also shows a notice in the tower's place from the moment the search ends until the stage ends, by a finish or a retirement: "More than one club fits this stage. Pin your club in SimHub." It shows on every such stage, and not while Tower on is off.
+
+A change of pinned club during a club rally stage, before the finish or a retirement, applies at once. The stage is searched again with the new pin, and the comparison catches up with the splits already passed, as it does when rival splits arrive late. After the finish a change waits for the next stage.
 
 ## Picking rivals
 
@@ -210,7 +216,8 @@ The core produces one state object. The plugin serialises it as JSON and pushes 
 }
 ```
 
-- `phase` is `hidden`, `before-first-split`, `running` or `finished`. In `hidden` the other fields may be absent and the page draws nothing.
+- `phase` is `hidden`, `before-first-split`, `running` or `finished`. In `hidden` the other fields may be absent and the page draws no tower.
+- `notice` comes only with `hidden`, together with `appearance`. The page draws it where the tower would be, in the tower's panel under a "Rival tower" header. A new line in it starts a new line. It is absent when there is nothing to say, and a page that predates it draws nothing.
 - `source` is `live` or `test`.
 - `mode` is `time-trial` in a Time Trial and absent in a club rally. In a Time Trial the page draws one gap column headed "Gap", ignores `overallGapMs`, and words the position line for the board. `positionLine.outOf` is then the number of drivers the place is among, `positionLine.among` is `everyone` against every player and absent against friends, and `positionLine.bound` is `or-better` or `or-worse` when the place is only a limit, absent when it is exact.
 - `rows` are already in display order, ordered by overall gap with the Driver's row placed among the rivals. `position` is the place in the rally implied by that order and the going-in standings.
