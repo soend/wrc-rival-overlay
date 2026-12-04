@@ -228,7 +228,7 @@ public class StageIdentificationTests
     }
 
     [Fact]
-    public async Task Two_candidates_in_the_previous_club_stay_ambiguous()
+    public async Task Two_candidates_in_the_previous_club_go_to_the_previous_rally()
     {
         LiveScandia.Before(_transport, 1);
         var club = JObject.Parse(_transport.Bodies[Paths.Club]);
@@ -240,7 +240,135 @@ public class StageIdentificationTests
 
         var result = await _identifier.IdentifyAsync(89, 21, pinnedClubId: null);
 
+        Assert.Equal(LiveScandia.RallyId, result.Match!.Rally.RallyId);
+    }
+
+    // Rule 5's first tie-break: stages are driven in order, so a candidate whose previous stage is undriven is dropped.
+
+    [Fact]
+    public async Task A_tied_candidate_whose_previous_stage_is_undriven_is_dropped()
+    {
+        LiveScandia.Before(_transport, 2);
+        AddRallyInClub3(("otherSS1", 50, false), ("otherSS2", 95, false));
+
+        var result = await _identifier.IdentifyAsync(95, 21, pinnedClubId: null);
+
+        Assert.Equal("10002", result.Match!.ClubId);
+        Assert.Equal(2, result.Match.StageNumber);
+    }
+
+    [Fact]
+    public async Task A_tied_candidate_whose_previous_stage_was_seen_finished_stays()
+    {
+        LiveScandia.Before(_transport, 2);
+        AddRallyInClub3(("otherSS1", 50, false), ("otherSS2", 95, false));
+        _identifier.RecordFinished("otherSS1");
+
+        var result = await _identifier.IdentifyAsync(95, 21, pinnedClubId: null);
+
         Assert.Equal(NoMatchReason.Ambiguous, result.Reason);
+    }
+
+    [Fact]
+    public async Task A_tied_candidate_stays_when_its_previous_stage_fails_to_load()
+    {
+        LiveScandia.Before(_transport, 2);
+        AddRallyInClub3(("otherSS1", 50, false), ("otherSS2", 95, false));
+        _transport.Bodies.Remove(Paths.Board("otherSS1", false, clubId: "10003")); // Answers 404.
+
+        var result = await _identifier.IdentifyAsync(95, 21, pinnedClubId: null);
+
+        Assert.Equal(NoMatchReason.Ambiguous, result.Reason);
+    }
+
+    [Fact]
+    public async Task When_the_filter_would_drop_every_candidate_the_tie_stays()
+    {
+        LiveScandia.Before(_transport, 2);
+        // RaceNet does not list the Driver on Scandia SS1 yet either.
+        _transport.Bodies[Paths.Board(LiveScandia.Leaderboards[0], false)] = EmptyBoard;
+        AddRallyInClub3(("otherSS1", 50, false), ("otherSS2", 95, false));
+
+        var result = await _identifier.IdentifyAsync(95, 21, pinnedClubId: null);
+
+        Assert.Equal(NoMatchReason.Ambiguous, result.Reason);
+    }
+
+    [Fact]
+    public async Task A_single_candidate_costs_no_call_for_its_previous_stage()
+    {
+        LiveScandia.Before(_transport, 2);
+
+        await _identifier.IdentifyAsync(95, 21, pinnedClubId: null);
+
+        Assert.Equal(0, _transport.CountTo(Paths.Board(LiveScandia.Leaderboards[0], false)));
+    }
+
+    [Fact]
+    public async Task An_ambiguous_result_carries_the_candidates()
+    {
+        LiveScandia.Before(_transport, 1);
+        AddRallyOnRoute89InClub124();
+
+        var result = await _identifier.IdentifyAsync(89, 21, pinnedClubId: null);
+
+        Assert.Equal(new[] { "10002", "10003" }, result.Candidates.Select(c => c.ClubId).OrderBy(c => c));
+    }
+
+    // Rule 5's remembered rally: kept across runs of SimHub by the plugin.
+
+    [Fact]
+    public async Task A_remembered_rally_settles_a_tie()
+    {
+        LiveScandia.Before(_transport, 1);
+        AddRallyOnRoute89InClub124();
+        var identifier = new StageIdentifier(new RaceNetClient(_transport, _tokens, _clock), new PreviousRally("10003", "other"));
+
+        var result = await identifier.IdentifyAsync(89, 21, pinnedClubId: null);
+
+        Assert.Equal("10003", result.Match!.ClubId);
+    }
+
+    [Fact]
+    public async Task A_remembered_rally_that_is_not_a_candidate_settles_nothing()
+    {
+        LiveScandia.Before(_transport, 1);
+        AddRallyOnRoute89InClub124();
+        var identifier = new StageIdentifier(new RaceNetClient(_transport, _tokens, _clock), new PreviousRally("10003", "closedLastWeek"));
+
+        var result = await identifier.IdentifyAsync(89, 21, pinnedClubId: null);
+
+        Assert.Equal(NoMatchReason.Ambiguous, result.Reason);
+    }
+
+    [Fact]
+    public async Task A_match_raises_the_rally_to_remember()
+    {
+        LiveScandia.Before(_transport, 1);
+        var raised = new List<PreviousRally>();
+        _identifier.PreviousRallyChanged += raised.Add;
+
+        await _identifier.IdentifyAsync(89, 21, pinnedClubId: null);
+        await _identifier.IdentifyAsync(89, 21, pinnedClubId: null);
+
+        var only = Assert.Single(raised);
+        Assert.Equal(("10002", LiveScandia.RallyId), (only.ClubId, only.RallyId));
+    }
+
+    [Fact]
+    public async Task Learning_from_an_ambiguous_stage_settles_the_next_tie_and_counts_it_driven()
+    {
+        LiveScandia.Before(_transport, 1);
+        AddRallyOnRoute89InClub124();
+        var tie = await _identifier.IdentifyAsync(89, 21, pinnedClubId: null);
+        var raised = new List<PreviousRally>();
+        _identifier.PreviousRallyChanged += raised.Add;
+
+        _identifier.Learn(tie.Candidates.Single(c => c.ClubId == "10003"));
+
+        Assert.Equal("other", Assert.Single(raised).RallyId);
+        // The learned stage counts as driven, so the same route now finds only Scandia SS1.
+        Assert.Equal("10002", (await _identifier.IdentifyAsync(89, 21, pinnedClubId: null)).Match!.ClubId);
     }
 
     // No match: the reasons the status line shows.
@@ -304,6 +432,34 @@ public class StageIdentificationTests
     }
 
     private const string EmptyBoard = """{ "entries": [], "isPlayerInLeaderboard": false, "next": null }""";
+
+    private const string DriverOnlyBoard = """{ "entries": [], "isPlayerInLeaderboard": true, "next": null }""";
+
+    private void AddRallyInClub3(params (string LeaderboardId, int RouteId, bool Driven)[] stages)
+    {
+        var json = new JObject
+        {
+            ["clubID"] = "10003",
+            ["clubName"] = "Club 03",
+            ["currentChampionship"] = new JObject
+            {
+                ["events"] = new JArray(new JObject
+                {
+                    ["id"] = "other",
+                    ["status"] = 1,
+                    ["eventSettings"] = new JObject { ["vehicleClassID"] = 21, ["location"] = "Other rally" },
+                    ["stages"] = new JArray(stages.Select(s => new JObject
+                    {
+                        ["leaderboardID"] = s.LeaderboardId,
+                        ["stageSettings"] = new JObject { ["routeID"] = s.RouteId, ["route"] = "Route " + s.RouteId },
+                    })),
+                }),
+            },
+        };
+        _transport.Bodies[Paths.ClubOf("10003")] = json.ToString();
+        foreach (var stage in stages)
+            _transport.Bodies[Paths.Board(stage.LeaderboardId, false, clubId: "10003")] = stage.Driven ? DriverOnlyBoard : EmptyBoard;
+    }
 
     private void AddRallyOnRoute89InClub124()
     {

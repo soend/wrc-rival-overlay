@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
@@ -9,17 +10,37 @@ namespace WrcRivalOverlay.Core.Stages
 {
     /// <summary>
     /// Finds the club rally stage the Driver has just started, by the spec's rules in "Identifying the stage".
-    /// One instance lives for a run of SimHub, since it remembers the stages finished and the club last matched.
+    /// One instance lives for a run of SimHub, since it remembers the stages finished and the club last matched. The
+    /// rally last matched outlives it: the plugin saves it through <see cref="PreviousRallyChanged"/> and passes it back in.
     /// </summary>
     public sealed class StageIdentifier
     {
         private readonly RaceNetClient _client;
         private readonly HashSet<string> _finished = new HashSet<string>();
         private string? _previousClubId;
+        private PreviousRally? _previousRally;
 
-        public StageIdentifier(RaceNetClient client)
+        /// <param name="previousRally">The rally matched last, as saved from an earlier run of SimHub, or null.</param>
+        public StageIdentifier(RaceNetClient client, PreviousRally? previousRally = null)
         {
             _client = client;
+            _previousRally = previousRally;
+        }
+
+        /// <summary>
+        /// Raised when a different rally is matched or learned, for the plugin to save. Raised on the thread that
+        /// identifies, so handlers must return quickly.
+        /// </summary>
+        public event Action<PreviousRally>? PreviousRallyChanged;
+
+        /// <summary>
+        /// Takes the stage an ambiguous identification turned out to be, once RaceNet lists the Driver's result on it:
+        /// the stage counts as driven, and its club and rally settle the next tie.
+        /// </summary>
+        public void Learn(StageMatch match)
+        {
+            RecordFinished(match.Stage.LeaderboardId!);
+            Remember(match);
         }
 
         /// <summary>Records that the Driver finished the stage with this leaderboard id in this run of SimHub.</summary>
@@ -91,10 +112,15 @@ namespace WrcRivalOverlay.Core.Stages
             var match = candidates.Count == 1 ? candidates[0] : null;
             if (candidates.Count > 1)
             {
-                var inPreviousClub = candidates.Where(c => c.ClubId == _previousClubId).ToList();
-                if (inPreviousClub.Count != 1)
-                    return StageIdentification.NoMatch(NoMatchReason.Ambiguous, lastError);
-                match = inPreviousClub[0];
+                var reachable = await ReachableAsync(candidates, cancellationToken, retryUntil).ConfigureAwait(false);
+                // RaceNet can be slow to list a result. Dropping every candidate would hide a real stage, so keep the tie.
+                if (reachable.Count > 0)
+                    candidates = reachable;
+                match = candidates.Count == 1 ? candidates[0]
+                    : One(candidates.Where(c => _previousRally != null && _previousRally.Is(c)))
+                      ?? One(candidates.Where(c => c.ClubId == _previousClubId));
+                if (match == null)
+                    return StageIdentification.Ambiguous(candidates, lastError);
             }
 
             if (match == null)
@@ -102,8 +128,47 @@ namespace WrcRivalOverlay.Core.Stages
                     ? StageIdentification.NoMatch(NoMatchReason.NoOpenStageOnRoute)
                     : Failed(lastFailure, lastError);
 
-            _previousClubId = match.ClubId;
+            Remember(match);
             return StageIdentification.Matched(match, lastError);
+        }
+
+        /// <summary>
+        /// The Driver drives a club rally's stages in order, so a candidate is only reachable once the stage before it is
+        /// driven. A board that fails to load leaves the candidate in, since whether it is reachable is unknown.
+        /// </summary>
+        [SuppressMessage("Design", "CA1068:CancellationToken parameters must come last",
+            Justification = "Takes the same two tokens, in the same order, as the RaceNetClient calls it makes.")]
+        private async Task<List<StageMatch>> ReachableAsync(List<StageMatch> candidates, CancellationToken cancellationToken, CancellationToken? retryUntil)
+        {
+            var reachable = new List<StageMatch>();
+            foreach (var candidate in candidates)
+            {
+                var previous = candidate.PreviousStage?.LeaderboardId;
+                if (previous == null || _finished.Contains(previous))
+                {
+                    reachable.Add(candidate);
+                    continue;
+                }
+                var board = await _client.GetBoardAsync(candidate.ClubId, previous, cumulative: false, cancellationToken, retryUntil).ConfigureAwait(false);
+                if (!board.IsSuccess || board.Value!.IsPlayerInLeaderboard || board.Value.Entries.Any(e => e.IsPlayerEntry))
+                    reachable.Add(candidate);
+            }
+            return reachable;
+        }
+
+        private static StageMatch? One(IEnumerable<StageMatch> matches)
+        {
+            var list = matches.Take(2).ToList();
+            return list.Count == 1 ? list[0] : null;
+        }
+
+        private void Remember(StageMatch match)
+        {
+            _previousClubId = match.ClubId;
+            if (_previousRally != null && _previousRally.Is(match))
+                return;
+            _previousRally = new PreviousRally(match.ClubId, match.Rally.RallyId);
+            PreviousRallyChanged?.Invoke(_previousRally);
         }
 
         private static StageIdentification Failed(RaceNetFailure failure, string? error) =>
