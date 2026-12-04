@@ -22,7 +22,7 @@ public class TestEventsRecordingTests
             lines.AddRange(events.Select(e => e switch
             {
                 StageStarted s => $"started {s.RouteId}",
-                SplitCrossed s => $"split {s.Split} {s.DurationMs}{(s.FromStageClock ? " clock" : "")}",
+                SplitCrossed s => $"split {s.Split} {s.DurationMs}",
                 StageFinished s => $"finished {s.StageTimeMs}",
                 StageRetired s => $"retired {s.ResultStatus}",
                 _ => e.GetType().Name,

@@ -43,7 +43,7 @@ The plugin reads the game's raw `SessionUpdate` object from SimHub on every data
 | `route_id` | Equals RaceNet's `routeID`. Used to identify the stage. |
 | `vehicle_class_id` | Matched against the rally's car class. |
 | `stage_current_time` | Stage clock. A drop means a fresh run. |
-| `stage_progress` | 0 to 1 along the stage. Splits sit near equal fractions, but not exactly on them. |
+| `stage_progress` | 0 to 1 along the stage. Splits sit near equal fractions, but not on them, and how far off varies by stage. Not used for splits. |
 | `stage_previous_split_time` | Duration of the split just completed, exact to the millisecond. |
 | `stage_result_status` | 0 running, 1 finished, 3 terminal damage, 4 retired, 5 disqualified. |
 | `stage_result_time` | The Driver's stage time once finished. |
@@ -51,7 +51,7 @@ The plugin reads the game's raw `SessionUpdate` object from SimHub on every data
 The core derives these events:
 
 - **Stage start.** A new session start, or `stage_current_time` falling back. Any splits held for the Driver are discarded. A restart looks the same and is handled the same.
-- **Split crossed.** N is the number of splits in the rivals' RaceNet results for this stage, 4 or 8 in everything seen so far. Split k is crossed when `stage_previous_split_time` takes a new value once `stage_progress` is past (k - 1/2)/N, and that value is its duration. On the Scandia recording the game set it 3 to 5 packets after progress passed k/N. On a Japan stage it came about 1.4 s after. If no new value has come by (k + 1/2)/N, the stage clock when progress passed k/N is used.
+- **Split crossed.** N is the number of splits in the rivals' RaceNet results for this stage, 4 or 8 in everything seen so far. Split k is crossed when `stage_previous_split_time` takes its k-th new value of the run, and that value is its duration. The value in the run's first packet never counts, since some runs start with the previous run's. Progress plays no part, because where the game's split points sit along it varies by stage. A split the game sends no time for is not reported. Only splits 1 to N-1 come from here. The packet that ends the run carries the last split's time, and the finish comes from `stage_result_time`.
 - **Finish.** `stage_result_status` becomes 1. The Driver's stage time is `stage_result_time`.
 - **Retired.** `stage_result_status` becomes 3, 4 or 5. The tower hides. A restart from the pause menu also sets 3, and a new run follows on the same route.
 
