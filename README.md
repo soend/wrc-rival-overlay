@@ -185,7 +185,6 @@ All settings are on the plugin's screen in SimHub, and SimHub saves them. Most a
 | Ahead, behind and highlight colours | Green, red, orange | |
 | Panel opacity | 88% | |
 | Port | 8889 | Under Advanced, then Web server. Change it if something else uses 8889, then update the browser source |
-| Save RaceNet data | Off | Under Advanced. Only for helping the developer test the plugin. Leave it off unless asked |
 
 ### Pinning a club
 
