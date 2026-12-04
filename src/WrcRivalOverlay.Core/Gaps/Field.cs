@@ -101,31 +101,51 @@ namespace WrcRivalOverlay.Core.Gaps
         /// </summary>
         public IReadOnlyList<OverlayRow> Rows(StageComparison comparison, string driverName)
         {
-            var rivals = comparison.Gaps.Where(g => comparison.UsesSplitsOf(g.Rival.WrcPlayerId)).ToList();
+            var ordered = RowOrder(comparison);
             var firstStage = _board == null;
-
             var places = firstStage
-                ? Enumerable.Range(1, rivals.Count + 1).ToList()
-                : rivals.Select(g => PlaceOf(g.Rival.WrcPlayerId)).Append(PlaceOf(DriverId)).OrderBy(p => p).ToList();
+                ? Enumerable.Range(1, ordered.Count).ToList()
+                : ordered.Select(g => PlaceOf(g?.Rival.WrcPlayerId ?? DriverId)).OrderBy(p => p).ToList();
+
+            return ordered.Select((g, i) => g == null
+                    ? OverlayRow.Driver(places[i], driverName, comparison.DriverTimeMs)
+                    : OverlayRow.Rival(places[i], g.Rival.DisplayName, g.StageGapMs, g.OverallGapMs))
+                .ToList();
+        }
+
+        /// <summary>The rivals whose splits are in use and the Driver, as null, in the tower's order.</summary>
+        private List<RivalGap?> RowOrder(StageComparison comparison)
+        {
+            var firstStage = _board == null;
 
             // A positive overall gap means the rival is ahead. At zero the gap has not changed sign, so the going-in
             // order holds. On a first stage that puts the rivals above the Driver.
-            var ordered = rivals.Select(g => (Gap: (RivalGap?)g, OverallMs: g.OverallGapMs, GoingIn: firstStage ? 0 : PlaceOf(g.Rival.WrcPlayerId)))
+            return comparison.Gaps.Where(g => comparison.UsesSplitsOf(g.Rival.WrcPlayerId))
+                .Select(g => (Gap: (RivalGap?)g, OverallMs: g.OverallGapMs, GoingIn: firstStage ? 0 : PlaceOf(g.Rival.WrcPlayerId)))
                 .Concat(new[] { (Gap: (RivalGap?)null, OverallMs: 0L, GoingIn: firstStage ? int.MaxValue : PlaceOf(DriverId)) })
                 .OrderByDescending(r => r.OverallMs)
-                .ThenBy(r => r.GoingIn);
-
-            return ordered.Select((r, i) => r.Gap == null
-                    ? OverlayRow.Driver(places[i], driverName, comparison.DriverTimeMs)
-                    : OverlayRow.Rival(places[i], r.Gap.Rival.DisplayName, r.Gap.StageGapMs, r.Gap.OverallGapMs))
+                .ThenBy(r => r.GoingIn)
+                .Select(r => r.Gap)
                 .ToList();
+        }
+
+        /// <summary>
+        /// The drivers the projected place counts as ahead: the rivals above the Driver's row on the tower, and of
+        /// everyone else on <paramref name="board"/>, those whose time is lower than <paramref name="projectedMs"/>.
+        /// </summary>
+        private int Ahead(StageComparison comparison, Board board, long projectedMs, Func<BoardEntry, long> timeOf)
+        {
+            var order = RowOrder(comparison);
+            var shown = new HashSet<string>(order.Where(g => g != null).Select(g => g!.Rival.WrcPlayerId));
+            return order.IndexOf(null) + Others(board).Count(e => !shown.Contains(e.WrcPlayerId!) && timeOf(e) < projectedMs);
         }
 
         /// <summary>
         /// The position line for the comparison as it stands, or null when what it needs is not held. Before the
         /// first split it is the place going in, or null when there is none.
         /// <para>
-        /// In a club rally the projected place is among the overall standings after the stage. In a Time Trial it is
+        /// The rivals on the tower count as ahead or behind as their rows are placed, so the line always agrees with
+        /// the tower. In a club rally the projected place is among the overall standings after the stage. In a Time Trial it is
         /// where the projected time would sit on the board, with how many drivers it is out of. Everyone placed above
         /// the page held is faster, and a time faster or slower than all of the page is a bound.
         /// </para>
@@ -141,7 +161,7 @@ namespace WrcRivalOverlay.Core.Gaps
             if (_timeTrial)
             {
                 var others = Others(_board!).ToList();
-                var faster = others.Count(e => e.TimeMs < projected.Value);
+                var faster = Ahead(comparison, _board!, projected.Value, e => e.TimeMs);
                 var bound = faster == 0 && _above > 0 ? PlaceBound.OrBetter
                     : others.Count > 0 && faster == others.Count && _board!.Next != null ? PlaceBound.OrWorse
                     : PlaceBound.Exact;
@@ -151,7 +171,7 @@ namespace WrcRivalOverlay.Core.Gaps
             if (_stageStandings == null)
                 return null;
             var total = DriverGoingInMs + projected.Value;
-            return new PositionLine(1 + Others(_stageStandings).Count(e => e.TimeAccumulatedMs < total), goingIn);
+            return new PositionLine(1 + Ahead(comparison, _stageStandings, total, e => e.TimeAccumulatedMs), goingIn);
         }
 
         /// <summary>Everyone on the board and the Driver.</summary>

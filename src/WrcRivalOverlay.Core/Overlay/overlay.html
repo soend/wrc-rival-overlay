@@ -287,7 +287,7 @@ const notice = document.getElementById("notice");
 const rowsEl = document.getElementById("rows");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-// The last state drawn, kept only to tell which numbers changed at a split.
+// The last state drawn, kept only to tell which numbers changed at a split and which way each gap moved.
 let previous = null;
 
 function fitCanvas() {
@@ -427,10 +427,26 @@ function buildRow(item) {
   return el;
 }
 
-function flash(el, onHighlight) {
-  el.animate(
-    [{ backgroundColor: onHighlight ? "rgba(255,255,255,0.8)" : "rgba(255,255,255,0.42)" }, { backgroundColor: "rgba(255,255,255,0)" }],
-    { duration: 1200, easing: "ease-out" });
+// A gap is the Driver's time minus the rival's, so a smaller gap is time gained. With no gap before, as at the
+// first split, the whole gap is what this split gained or lost.
+function trend(before, now) {
+  if (now === null || now === undefined) return "";
+  const change = before === null || before === undefined ? now : now - before;
+  return change < 0 ? "ahead" : change > 0 ? "behind" : "";
+}
+
+// The flash is green where the Driver gained time, red where they lost it, and white where neither applies.
+function flash(el, onHighlight, tone) {
+  let start = onHighlight ? "rgba(255,255,255,0.8)" : "rgba(255,255,255,0.42)";
+  if (tone) {
+    const rgb = getComputedStyle(tower).getPropertyValue("--" + tone).trim();
+    probe.clearRect(0, 0, 1, 1);
+    probe.fillStyle = rgb;
+    probe.fillRect(0, 0, 1, 1);
+    const c = probe.getImageData(0, 0, 1, 1).data;
+    start = "rgba(" + c[0] + "," + c[1] + "," + c[2] + ",0.55)";
+  }
+  el.animate([{ backgroundColor: start }, { backgroundColor: "rgba(0,0,0,0)" }], { duration: 1200, easing: "ease-out" });
 }
 
 function hide() {
@@ -490,6 +506,8 @@ function draw(state) {
     };
   }
   const items = keyed(state.rows);
+  const rowByKey = {};
+  for (const item of items) rowByKey[item.key] = item.row;
   rowsEl.replaceChildren.apply(rowsEl, items.map(buildRow));
 
   const foot = document.getElementById("foot");
@@ -518,14 +536,23 @@ function draw(state) {
         }
       }
       if (isSplit) {
-        if (!old || old.stage !== el.children[2].textContent) flash(el.children[2], driver);
-        if (!old || (old.rally !== el.children[3].textContent && el.children[3].textContent)) flash(el.children[3], driver);
+        const row = rowByKey[el.dataset.key];
+        const was = previous.gaps[el.dataset.key] || {};
+        const stageTone = driver ? "" : trend(was.stage, row.stageGapMs);
+        const rallyTone = driver ? "" : trend(was.rally, row.overallGapMs);
+        if (!old || old.stage !== el.children[2].textContent) flash(el.children[2], driver, stageTone);
+        if (!old || (old.rally !== el.children[3].textContent && el.children[3].textContent)) flash(el.children[3], driver, rallyTone);
       }
     }
-    if (isSplit && lineBefore !== foot.textContent && !foot.hidden) flash(foot.querySelector("b"), false);
+    if (isSplit && lineBefore !== foot.textContent && !foot.hidden) {
+      const b = foot.querySelector("b");
+      flash(b, false, b.className);
+    }
   }
 
-  previous = { splitSeq: state.splitSeq };
+  const gaps = {};
+  for (const item of items) gaps[item.key] = { stage: item.row.stageGapMs, rally: item.row.overallGapMs };
+  previous = { splitSeq: state.splitSeq, gaps: gaps };
 }
 
 function receive(json) {
