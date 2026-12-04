@@ -221,6 +221,8 @@ The plugin only reads this setting as the stage starts. If you change it partway
 
 ## Updating and uninstalling
 
+When a new version comes out, the plugin tells you with a Windows notification and a blue banner at the top of its screen in SimHub. Click either one to open the download page. It checks when SimHub starts and twice a day after that, and it notifies you once for each new version.
+
 To update, download the newer zip and repeat [Copy the files into SimHub](#3-copy-the-files-into-simhub). When Windows asks, choose Replace the files in the destination. Your settings and RaceNet sign-in are kept.
 
 To uninstall, press Sign out first if you want the RaceNet token removed too. Then close SimHub and delete the six `WrcRivalOverlay.*` files from the SimHub folder.

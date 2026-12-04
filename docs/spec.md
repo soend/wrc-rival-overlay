@@ -285,8 +285,9 @@ The screen also has:
 - a "Reset appearance" button
 - a "Preview" button. It opens a window of the plugin's own with the browser source page at half size on a dark background, in a WebView2 profile kept apart from the sign-in window's. The window turns the test tower on while it is open, if it was off, and turns it off again on closing. The test tower also goes out on the browser source meanwhile. The window loads only the plugin's own page and follows a port change.
 - a status line
+- a banner at the top when a newer release is out, with a link to its page
 - an Advanced section, closed each time the screen opens, holding the web server's port
-- an About section with links to the GitHub page and its Issues page, the README's not-affiliated note, links to the MIT and SIL Open Font licenses, and the installed version
+- an About section with links to the GitHub page and its Issues page, the README's not-affiliated note, links to the MIT and SIL Open Font licenses, and the installed version, with the commit it was built from
 - a question mark after each setting's name, whose tooltip says what the setting does
 
 The status line states one of: the matched club, rally and stage with the rivals chosen; that the game is not in a club stage or a Time Trial; the Time Trial stage and surface, and "all players" against everyone, with the rivals chosen; that no friend has a time there; that nobody has a time there; that sign-in is needed; that no open rally uses this route; that the match is ambiguous and a club should be pinned; that no driver has finished this stage yet; or the last RaceNet error.
@@ -307,7 +308,8 @@ Fixtures are RaceNet responses saved once from a signed-in browser for one compl
 - The DLLs the plugin compiles against go in `lib/simhub/`, which git ignores. Its README lists them with their versions and hashes. They come from the official SimHub 9.13.8 installer. If the Driver's SimHub is a different version, the plugin is rebuilt against that SimHub's own files.
 - Every change is compiled and tested on the Linux development machine before it is pushed. The plugin project builds there against reference assemblies. Its settings screen and sign-in window run only on Windows.
 - `tools/install-from-source.ps1` builds from a clone and installs. Release zips from GitHub are the install path for everyone else. It stops if SimHub is running, pulls the latest code, builds the plugin in release mode, and copies the plugin's files into the SimHub folder. It finds that folder itself and takes a parameter to override it.
-- The plugin's version is the git commit it was built from. There is no update check.
+- The plugin's version is the git commit it was built from. The release workflow also stamps the tag, such as `v1.0.2`, as its release version. A build from source has no release version.
+- A release build asks GitHub for the latest release when SimHub starts and every 12 hours after that. When the latest tag is newer than its own, it raises one Windows notification for that tag, and the settings screen shows a banner with a link to the release page until the Driver updates. Clicking the notification opens the release page too. The tag notified last is kept in `update-notified.txt` in the plugin's data folder, so a SimHub restart does not repeat the notification. A failed check only writes a log line starting `WRC rival tower: Update check:`. Nothing appears on stream. A build from source never checks.
 
 ## Testing
 

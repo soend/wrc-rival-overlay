@@ -24,6 +24,35 @@ public class BuildVersionTests
     }
 
     [Fact]
+    public void A_release_build_has_its_tag()
+    {
+        var assembly = Stamped(("GitCommit", "bb52a340e6f8"), ("ReleaseVersion", "v1.0.2"));
+
+        Assert.Equal("v1.0.2", BuildVersion.ReleaseOf(assembly));
+        Assert.Equal("Installed version v1.0.2, built from commit bb52a340e6f8.", BuildVersion.Line(assembly));
+    }
+
+    [Fact]
+    public void A_build_from_source_has_no_release_and_says_so()
+    {
+        var assembly = Stamped(("GitCommit", "bb52a340e6f8+changes"));
+
+        Assert.Null(BuildVersion.ReleaseOf(assembly));
+        Assert.Equal("Installed version bb52a340e6f8+changes, built from source. Builds from source don't check for updates.",
+            BuildVersion.Line(assembly));
+    }
+
+    private static Assembly Stamped(params (string Key, string Value)[] metadata)
+    {
+        var assembly = AssemblyBuilder.DefineDynamicAssembly(new AssemblyName("Stamped"), AssemblyBuilderAccess.Run);
+        foreach (var (key, value) in metadata)
+            assembly.SetCustomAttribute(new CustomAttributeBuilder(
+                typeof(AssemblyMetadataAttribute).GetConstructor(new[] { typeof(string), typeof(string) })!,
+                new object[] { key, value }));
+        return assembly;
+    }
+
+    [Fact]
     public void The_plugin_build_stamps_the_commit()
     {
         // The plugin project is not referenced from here, so read its last build from disk if there is one.

@@ -92,8 +92,9 @@ jobs:
             Write-Host "$file OK"
           }
 
+      # The tag goes into the plugin as its release version, which the plugin's update check compares with GitHub's latest.
       - name: Build the plugin
-        run: dotnet build src/WrcRivalOverlay.Plugin/WrcRivalOverlay.Plugin.csproj -c Release --nologo
+        run: dotnet build src/WrcRivalOverlay.Plugin/WrcRivalOverlay.Plugin.csproj -c Release --nologo -p:ReleaseVersion=${{ github.ref_name }}
 
       - name: Zip
         id: zip

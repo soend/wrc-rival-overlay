@@ -8,14 +8,16 @@ namespace WrcRivalOverlay.Plugin
 {
     /// <summary>
     /// Raises a Windows notification through a tray icon's balloon, which Windows 10 and 11 show as a toast. The icon
-    /// goes away after a minute. Clicking the notification brings SimHub to the front.
+    /// goes away after a minute. Clicking the notification brings SimHub to the front, or does what the caller asked.
     /// <para>Log lines start with <c>Notification: </c>.</para>
     /// </summary>
     internal static class WindowsNotification
     {
         private static readonly TimeSpan IconLifetime = TimeSpan.FromMinutes(1);
 
-        public static void Show(string title, string text, Action<string> log)
+        /// <param name="clicked">Runs when the notification is clicked, instead of bringing SimHub forward.</param>
+        /// <param name="info">An information icon instead of a warning one.</param>
+        public static void Show(string title, string text, Action<string> log, Action? clicked = null, bool info = false)
         {
             var dispatcher = WpfApplication.Current?.Dispatcher;
             if (dispatcher == null)
@@ -28,11 +30,12 @@ namespace WrcRivalOverlay.Plugin
                 NotifyIcon? icon = null;
                 try
                 {
-                    icon = new NotifyIcon { Icon = SystemIcons.Warning, Text = "WRC rival tower", Visible = true };
+                    icon = new NotifyIcon { Icon = info ? SystemIcons.Information : SystemIcons.Warning, Text = "WRC rival tower", Visible = true };
                     var shown = icon;
-                    shown.BalloonTipClicked += (s, e) => BringSimHubForward(log);
+                    shown.BalloonTipClicked += (s, e) => (clicked ?? (() => BringSimHubForward(log)))();
                     // A balloon is limited to 63 characters of title and 255 of text.
-                    shown.ShowBalloonTip((int)IconLifetime.TotalMilliseconds, Clip(title, 63), Clip(text, 255), ToolTipIcon.Warning);
+                    shown.ShowBalloonTip((int)IconLifetime.TotalMilliseconds, Clip(title, 63), Clip(text, 255),
+                        info ? ToolTipIcon.Info : ToolTipIcon.Warning);
                     var timer = new DispatcherTimer { Interval = IconLifetime };
                     timer.Tick += (s, e) =>
                     {
@@ -65,6 +68,21 @@ namespace WrcRivalOverlay.Plugin
             catch (Exception e)
             {
                 log("Notification: could not bring SimHub forward: " + e.GetType().Name + ": " + e.Message);
+            }
+        }
+
+        /// <summary>Opens a web page in the default browser.</summary>
+        public static void OpenPage(Uri page, Action<string> log)
+        {
+            try
+            {
+                using (System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(page.AbsoluteUri) { UseShellExecute = true }))
+                {
+                }
+            }
+            catch (Exception e)
+            {
+                log("Notification: could not open " + page + ": " + e.GetType().Name + ": " + e.Message);
             }
         }
 
