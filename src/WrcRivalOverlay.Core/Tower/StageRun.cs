@@ -68,6 +68,11 @@ namespace WrcRivalOverlay.Core.Tower
 
         public bool Retired { get; set; }
 
+        /// <summary>A message to show in the tower's place while the tower cannot show, until <see cref="NoticeUntil"/>.</summary>
+        public string? Notice { get; private set; }
+
+        public DateTimeOffset? NoticeUntil { get; private set; }
+
         public bool Ended => FinishMs != null || Retired;
 
         public IReadOnlyList<string> RivalNames => Rivals?.Select(r => r.DisplayName).ToList() ?? new List<string>();
@@ -78,6 +83,14 @@ namespace WrcRivalOverlay.Core.Tower
         public void SetStatus(TowerStatus status) => _tower.SetStatus(status);
 
         public void Publish() => _tower.Publish();
+
+        /// <summary>Shows <paramref name="text"/> on stream in the tower's place for <see cref="RivalTower.NoticeTime"/>, and publishes.</summary>
+        public void ShowNotice(string text)
+        {
+            Notice = text;
+            NoticeUntil = _tower.Now + RivalTower.NoticeTime;
+            Publish();
+        }
 
         /// <summary>
         /// Takes the rivals and the splits already held for them. The comparison starts once any rival has splits, and
