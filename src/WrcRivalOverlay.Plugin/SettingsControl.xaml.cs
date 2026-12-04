@@ -53,6 +53,8 @@ namespace WrcRivalOverlay.Plugin
             ToggleBinding.ActionName = toggleActionName;
             RivalsPerSide.ItemsSource = new[] { 1, 2, 3 };
             TowerOrder.ItemsSource = Orders;
+            StandingsRows.ItemsSource = Enumerable.Range(Core.Tower.TowerSettings.MinStandingsRows,
+                Core.Tower.TowerSettings.MaxStandingsRows - Core.Tower.TowerSettings.MinStandingsRows + 1).ToList();
             TimeTrialSurface.ItemsSource = Surfaces;
             TimeTrialBoard.ItemsSource = Boards;
             Corner.ItemsSource = Corners.Select(c => c.Name).ToList();
@@ -174,6 +176,9 @@ namespace WrcRivalOverlay.Plugin
                 TimeTrialBoard.SelectedIndex = s.TimeTrialBoard == Core.Tower.TimeTrialBoard.Everyone ? 1 : 0;
                 ResultHold.Value = s.ResultHoldSeconds;
                 ResultHoldText.Text = s.ResultHoldSeconds + " s";
+                AlwaysShow.IsChecked = s.AlwaysShow;
+                StandingsOn.IsChecked = s.StandingsOn;
+                StandingsRows.SelectedItem = s.StandingsRows;
                 ShowTestTower.IsChecked = _host.ShowTestTower;
                 Corner.SelectedIndex = Array.FindIndex(Corners, c => c.Corner == s.Corner);
                 OffsetX.Text = s.OffsetX.ToString(CultureInfo.InvariantCulture);
@@ -320,6 +325,18 @@ namespace WrcRivalOverlay.Plugin
             {
                 LoadClubs.IsEnabled = true;
             }
+        }
+
+        private void AlwaysShow_Click(object sender, RoutedEventArgs e) => Change(s => s.AlwaysShow = AlwaysShow.IsChecked == true);
+
+        private void StandingsOn_Click(object sender, RoutedEventArgs e) => Change(s => s.StandingsOn = StandingsOn.IsChecked == true);
+
+        private void StandingsRows_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (!_ready)
+                return;
+            if (StandingsRows.SelectedItem is int rows)
+                Change(s => s.StandingsRows = rows);
         }
 
         private void ResultHold_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)

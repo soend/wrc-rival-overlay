@@ -13,6 +13,19 @@ namespace WrcRivalOverlay.Core.Overlay
         [EnumMember(Value = "before-first-split")] BeforeFirstSplit,
         [EnumMember(Value = "running")] Running,
         [EnumMember(Value = "finished")] Finished,
+
+        /// <summary>Between stages: the rally standings, or a stage's times, in place of the tower.</summary>
+        [EnumMember(Value = "standings")] Standings,
+    }
+
+    /// <summary>What a standings board ranks.</summary>
+    public enum OverlayStandingsOf
+    {
+        /// <summary>Rally totals after a stage.</summary>
+        [EnumMember(Value = "rally")] Rally,
+
+        /// <summary>One stage's times, before the Driver has a rally total.</summary>
+        [EnumMember(Value = "stage")] Stage,
     }
 
     public enum OverlaySource
@@ -81,8 +94,10 @@ namespace WrcRivalOverlay.Core.Overlay
             OverlayAppearance? appearance,
             OverlayMode mode = OverlayMode.Club,
             string? notice = null,
-            OverlayOrder order = OverlayOrder.Rally)
+            OverlayOrder order = OverlayOrder.Rally,
+            OverlayStandings? standings = null)
         {
+            Standings = standings;
             Notice = notice;
             Order = order == OverlayOrder.Rally ? (OverlayOrder?)null : order;
             Mode = mode == OverlayMode.Club ? (OverlayMode?)null : mode;
@@ -94,6 +109,11 @@ namespace WrcRivalOverlay.Core.Overlay
             SplitSeq = splitSeq;
             Appearance = appearance;
         }
+
+        /// <summary>The standings board drawn between stages, in the tower's place and look.</summary>
+        public static OverlayState ShowStandings(OverlaySource source, OverlayStage stage, OverlayStandings standings,
+            OverlayAppearance? appearance, int splitSeq = 0) =>
+            new OverlayState(OverlayPhase.Standings, source, stage, null, null, splitSeq, appearance, standings: standings);
 
         /// <summary>A state that draws nothing.</summary>
         public static OverlayState Hidden(OverlaySource source, int splitSeq = 0) =>
@@ -127,6 +147,9 @@ namespace WrcRivalOverlay.Core.Overlay
 
         /// <summary>In display order: by overall gap, or by stage gap when the Driver chose that, with the Driver's row among the rivals.</summary>
         public IReadOnlyList<OverlayRow>? Rows { get; }
+
+        /// <summary>Only with the standings phase: the board drawn in the tower's place.</summary>
+        public OverlayStandings? Standings { get; }
 
         /// <summary>Null when the standings it needs are not held. The tower then shows without the line.</summary>
         public OverlayPositionLine? PositionLine { get; }
@@ -209,6 +232,48 @@ namespace WrcRivalOverlay.Core.Overlay
         public bool ShouldSerializeOverallGapMs() => !IsDriver;
 
         public bool ShouldSerializeStageTimeMs() => IsDriver;
+    }
+
+    /// <summary>A standings board: the top of a board, and the Driver's own row after them when the Driver is lower.</summary>
+    public sealed class OverlayStandings
+    {
+        public OverlayStandings(OverlayStandingsOf of, IReadOnlyList<OverlayStandingsRow> rows)
+        {
+            Of = of;
+            Rows = rows;
+        }
+
+        public OverlayStandingsOf Of { get; }
+
+        /// <summary>In place order.</summary>
+        public IReadOnlyList<OverlayStandingsRow> Rows { get; }
+    }
+
+    /// <summary>One driver on a standings board. Times are whole milliseconds.</summary>
+    public sealed class OverlayStandingsRow
+    {
+        public OverlayStandingsRow(int position, string name, bool isDriver, long timeMs, long? gapMs)
+        {
+            Position = position;
+            Name = name;
+            IsDriver = isDriver;
+            TimeMs = timeMs;
+            GapMs = gapMs;
+        }
+
+        public int Position { get; }
+
+        /// <summary>As RaceNet gives it. The page inserts it as text, never as HTML.</summary>
+        public string Name { get; }
+
+        public bool IsDriver { get; }
+
+        /// <summary>The rally total, or the stage time on a board of one stage's times.</summary>
+        public long TimeMs { get; }
+
+        /// <summary>Behind the leader. Null on the leader's row.</summary>
+        [JsonProperty(NullValueHandling = NullValueHandling.Include)]
+        public long? GapMs { get; }
     }
 
     public sealed class OverlayPositionLine

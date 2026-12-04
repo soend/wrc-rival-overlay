@@ -20,7 +20,7 @@ In Time Trial the tower has one gap column, Gap, and the bottom line shows the p
 
 Rivals are the drivers nearest you in the overall standings who have already driven the stage. On a rally's first stage they are the fastest drivers so far. In Time Trial they are the drivers nearest your own best time on that route, car class and surface, among your friends or among all players. Against all players, RaceNet only gives the 20 drivers around your best time. If a run is faster or slower than all 20 of them, the tower can't work out the exact place and shows it as, for example, "P8 or better".
 
-The tower stays hidden in menus, shakedowns, other game modes, and after a retirement. RaceNet only has a driver's splits once they finish a stage, so the tower can only compare you against people who drove it before you.
+The tower stays hidden in menus, shakedowns, other game modes, and after a retirement. With [Rally standings](#rally-standings) on, the rally standings show at those times instead, once the plugin knows your rally. RaceNet only has a driver's splits once they finish a stage, so the tower can only compare you against people who drove it before you.
 
 ## Requirements
 
@@ -182,6 +182,9 @@ All settings are on the plugin's screen in SimHub, and SimHub saves them. Most a
 | Time Trial surface | Dry | Set it to Wet before a wet stage. See [Time Trial surface](#time-trial-surface) below. |
 | Time Trial rivals | Friends | Friends, or all players |
 | Result hold | 15 s | How long the final result stays up after the finish |
+| Always show | Off | Keeps the final result up until your next stage |
+| Rally standings | Off | Shows the rally standings between stages. See [Rally standings](#rally-standings) below. |
+| Standings rows | 10 | How many drivers from the top the standings show, 3 to 20 |
 | Corner | Top right | |
 | Distance from edges, px | 40, 40 | Pixels on the 1920 by 1080 page. The first is from the side, the second from the top or bottom |
 | Size | 100% | 50% to 200% |
@@ -221,6 +224,18 @@ Time Trial keeps separate leaderboards for dry and wet stages. EA Sports WRC doe
 Before you drive a wet stage, open the plugin's screen in SimHub, find Time Trial surface under Tower, and set it to Wet. Set it back to Dry for dry stages.
 
 The plugin only reads this setting as the stage starts. If you change it partway through, restart the stage. The status line on the plugin's screen shows the surface in use, for example "Time Trial, Bergsøytjønn, wet".
+
+### Rally standings
+
+Tick Rally standings to fill the gaps between club rally stages. After you finish a stage and the result hold runs out, the tower is replaced by the top of the rally standings, with each driver's total time and gap to the leader. If you are lower down, your own row is added at the bottom. The board stays up until you start your next stage, then the normal tower takes over again. It also shows straight away if you retire.
+
+<img src="docs/images/tower-standings.png" alt="Rally standings between stages" width="440">
+
+The standings update every minute while they are up, as other drivers finish the stage. Before you have finished a stage in the rally, the board shows the first stage's times instead.
+
+The game tells SimHub nothing until a stage is loaded, so the plugin can't tell which rally you are about to drive. If you want the board up before your first stage of the day, pin your club. The plugin then shows that club's open rally as soon as SimHub starts. Without a pinned club, the board first appears after you finish a stage.
+
+With Show test tower on, the test tower ends with a made-up standings board while Rally standings is ticked, so you can check how it fits on your stream.
 
 ## Updating and uninstalling
 

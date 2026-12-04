@@ -70,6 +70,15 @@ namespace WrcRivalOverlay.Plugin.Logic
         /// <summary>0 to 120.</summary>
         public int ResultHoldSeconds { get; set; } = 15;
 
+        /// <summary>Keep the finished tower up until the next run.</summary>
+        public bool AlwaysShow { get; set; }
+
+        /// <summary>Show the rally standings between club rally stages.</summary>
+        public bool StandingsOn { get; set; }
+
+        /// <summary>3 to 20.</summary>
+        public int StandingsRows { get; set; } = 10;
+
         /// <summary>1024 to 65535.</summary>
         public int Port { get; set; } = DefaultPort;
 
@@ -108,6 +117,7 @@ namespace WrcRivalOverlay.Plugin.Logic
             s.HighlightColor = ColorOr(s.HighlightColor, defaults.HighlightColor);
             s.PanelOpacityPercent = Clamp(s.PanelOpacityPercent, 0, 100);
             s.ResultHoldSeconds = Clamp(s.ResultHoldSeconds, 0, 120);
+            s.StandingsRows = Clamp(s.StandingsRows, TowerSettings.MinStandingsRows, TowerSettings.MaxStandingsRows);
             s.Port = Clamp(s.Port, 1024, 65535);
             return s;
         }
@@ -140,6 +150,9 @@ namespace WrcRivalOverlay.Plugin.Logic
             TimeTrialWet = TimeTrialWet,
             TimeTrialBoard = TimeTrialBoard,
             ResultHold = TimeSpan.FromSeconds(ResultHoldSeconds),
+            AlwaysShow = AlwaysShow,
+            StandingsOn = StandingsOn,
+            StandingsRows = StandingsRows,
             Appearance = ToAppearance(),
             SaveRaceNetData = SaveRaceNetData,
         };

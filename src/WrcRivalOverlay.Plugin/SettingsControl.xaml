@@ -200,6 +200,39 @@
                     </DockPanel>
                     <DockPanel Style="{StaticResource Row}">
                         <StackPanel Style="{StaticResource LabelCell}">
+                            <TextBlock Text="Always show" VerticalAlignment="Center" />
+                            <ContentControl Style="{StaticResource Help}">
+                                <ContentControl.ToolTip>
+                                    <TextBlock Style="{StaticResource Tip}" Text="Keeps the final result on screen until the next stage instead of hiding it after the result hold. With Rally standings on, the standings take its place after the result hold." />
+                                </ContentControl.ToolTip>
+                            </ContentControl>
+                        </StackPanel>
+                        <CheckBox x:Name="AlwaysShow" Click="AlwaysShow_Click" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <DockPanel Style="{StaticResource Row}">
+                        <StackPanel Style="{StaticResource LabelCell}">
+                            <TextBlock Text="Rally standings" VerticalAlignment="Center" />
+                            <ContentControl Style="{StaticResource Help}">
+                                <ContentControl.ToolTip>
+                                    <TextBlock Style="{StaticResource Tip}" Text="Between club rally stages, shows the top of the rally standings in the tower's place, with your own row at the bottom if you are lower. Before you have driven a stage it shows the first stage's times. Before the first stage of a session it needs a pinned club." />
+                                </ContentControl.ToolTip>
+                            </ContentControl>
+                        </StackPanel>
+                        <CheckBox x:Name="StandingsOn" Click="StandingsOn_Click" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <DockPanel Style="{StaticResource Row}">
+                        <StackPanel Style="{StaticResource LabelCell}">
+                            <TextBlock Text="Standings rows" VerticalAlignment="Center" />
+                            <ContentControl Style="{StaticResource Help}">
+                                <ContentControl.ToolTip>
+                                    <TextBlock Style="{StaticResource Tip}" Text="How many drivers from the top the standings show, 3 to 20." />
+                                </ContentControl.ToolTip>
+                            </ContentControl>
+                        </StackPanel>
+                        <ComboBox x:Name="StandingsRows" Width="80" SelectionChanged="StandingsRows_SelectionChanged" />
+                    </DockPanel>
+                    <DockPanel Style="{StaticResource Row}">
+                        <StackPanel Style="{StaticResource LabelCell}">
                             <TextBlock Text="Show test tower" VerticalAlignment="Center" />
                             <ContentControl Style="{StaticResource Help}">
                                 <ContentControl.ToolTip>

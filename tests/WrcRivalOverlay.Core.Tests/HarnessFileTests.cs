@@ -15,7 +15,7 @@ public class HarnessFileTests
     [Fact]
     public void The_harness_file_holds_the_current_test_tower()
     {
-        var steps = new JArray(TestTower.Sequence(OverlayAppearance.Default, TimeSpan.FromSeconds(15)).Select(s =>
+        var steps = new JArray(TestTower.Sequence(OverlayAppearance.Default, TimeSpan.FromSeconds(15), standings: true).Select(s =>
             new JObject
             {
                 ["durationMs"] = (long)s.Duration.TotalMilliseconds,
