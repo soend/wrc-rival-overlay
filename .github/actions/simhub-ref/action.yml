@@ -7,9 +7,6 @@ inputs:
   version:
     description: The SimHub release to take the files from.
     required: true
-  lookup-only:
-    description: Only check that the cache has the files, without downloading them. On a miss the files are still installed and saved.
-    default: 'false'
 
 runs:
   using: composite
@@ -20,7 +17,6 @@ runs:
       with:
         path: ${{ runner.temp }}/simhub-ref
         key: simhub-ref-${{ inputs.version }}
-        lookup-only: ${{ inputs.lookup-only }}
 
     - name: Install SimHub into a temporary folder
       if: steps.cache.outputs.cache-hit != 'true'

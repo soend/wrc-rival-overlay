@@ -3,18 +3,20 @@
 # SimHub's DLLs are not ours to publish, so the job installs SimHub from its own GitHub release into a temporary
 # folder, checks the six reference files against the hashes in lib/simhub/README.md and copies them into lib/simhub.
 # The tests run on Linux, where they have always run, and need none of SimHub's files.
-# Pull requests and manual runs only run the tests, and pushes to main also fill the cache described below.
-# The plugin is built for a v* tag alone.
+# Pull requests run the tests. The plugin is built for a v* tag alone.
 #
 # A run for a tag can only read caches saved by that tag or by main, so a cache saved while building one tag is lost to
-# the next. Pushes to main fill the cache instead, which saves each release the 2.5 minutes the SimHub install takes.
+# the next. A weekly run on main fills the cache instead, which saves each release the 2.5 minutes the SimHub install
+# takes. GitHub drops a cache nobody has read for 7 days, and the weekly restore counts as a read.
+# A manual run on main runs the tests and fills the cache, for when a release can't wait for the schedule.
 name: Release
 
 on:
   push:
-    branches: [main]
     tags: ['v*']
   pull_request:
+  schedule:
+    - cron: '0 3 * * 1'
   workflow_dispatch:
 
 permissions:
@@ -25,6 +27,7 @@ env:
 
 jobs:
   test:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -37,16 +40,15 @@ jobs:
         run: dotnet format whitespace . --folder --verify-no-changes
       - run: dotnet test tests/WrcRivalOverlay.Core.Tests -c Release --nologo
 
-  # On a cache hit this only looks the key up. It installs SimHub when the cache has expired or SIMHUB_VERSION changed.
+  # Restores the cache, which keeps it from expiring. Installs SimHub when the cache is gone or SIMHUB_VERSION changed.
   simhub-cache:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/simhub-ref
         with:
           version: ${{ env.SIMHUB_VERSION }}
-          lookup-only: true
 
   build:
     needs: test
