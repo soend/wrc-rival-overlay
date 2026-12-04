@@ -277,7 +277,10 @@ Settings are edited on the plugin's screen in SimHub, apply at once, and are sav
 | Panel opacity | 88% | 0% to 100% |
 | Result hold | 15 s | 0 to 120 s |
 | Port | 8889 | 1024 to 65535 |
+| Save RaceNet data | Off | On, off. Under Advanced. See below. |
 | Show test tower | Off | On, off. Never saved as on. Turns off when the tower starts following a run: a club rally stage, or a Time Trial run with Time Trial on. |
+
+**Save RaceNet data** is for making test fixtures. While it is on, every RaceNet answer with status 200 or 204 is kept under `%LOCALAPPDATA%\WrcRivalOverlay\racenet-saves`, in one folder per run of SimHub named by the time of the first answer saved. Each answer with a body goes into a numbered file, and `requests.jsonl` lists every answer in order with its time, path, status and file, so a path asked twice is kept twice. The access token is never saved, and a write that fails is logged once and changes nothing else. After each club stage it also fetches the Driver's own splits once the stage board lists the Driver, asking the board again every 30 s, up to 10 more times. An "Open folder" button next to it opens the folder. The saved answers hold real names and ids, so they are anonymized before any of them is committed.
 
 The screen also has:
 

@@ -37,6 +37,12 @@ namespace WrcRivalOverlay.Core.Tower
         /// <summary>The board a Time Trial run is compared against. A change applies from the next run.</summary>
         public TimeTrialBoard TimeTrialBoard { get; set; } = TimeTrialBoard.Friends;
 
+        /// <summary>
+        /// Whether RaceNet answers are being saved for test fixtures. While on, the Driver's own splits are fetched after
+        /// each club stage too, so the saved data holds them.
+        /// </summary>
+        public bool SaveRaceNetData { get; set; }
+
         /// <summary>How long the final state stays after the finish, 0 to 120 seconds.</summary>
         public TimeSpan ResultHold { get; set; } = TimeSpan.FromSeconds(15);
 

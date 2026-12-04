@@ -179,7 +179,7 @@ namespace WrcRivalOverlay.Core.Tower
             var run = _run = new StageRun(this);
             var mode = _mode = timeTrial
                 ? (RunMode)new TimeTrialMode(run, started, _client, _settings, _routeNames)
-                : new ClubRallyMode(run, started, _client, _identifier, _settings, _accountName, _lastFinish);
+                : new ClubRallyMode(run, started, _client, _identifier, _clock, _settings, _accountName, _lastFinish);
             RunStarted?.Invoke();
             run.Track(mode.LoadAsync());
         }

@@ -8,6 +8,7 @@ using WrcRivalOverlay.Core.RaceNet;
 using WrcRivalOverlay.Core.Rivals;
 using WrcRivalOverlay.Core.Stages;
 using WrcRivalOverlay.Core.Telemetry;
+using WrcRivalOverlay.Core.Time;
 
 namespace WrcRivalOverlay.Core.Tower
 {
@@ -21,9 +22,16 @@ namespace WrcRivalOverlay.Core.Tower
         /// <summary>Shown on stream when the stage fits open rallies in more than one club.</summary>
         internal const string AmbiguousNotice = "More than one club fits this stage.\nPin your club in SimHub.";
 
+        /// <summary>While saving, how long to wait between asks for a board that does not list the Driver yet.</summary>
+        internal static readonly TimeSpan OwnResultWait = TimeSpan.FromSeconds(30);
+
+        /// <summary>While saving, how many more times the board is asked for after the first.</summary>
+        internal const int OwnResultTries = 10;
+
         private readonly StageStarted _started;
         private readonly RaceNetClient _client;
         private readonly StageIdentifier _identifier;
+        private readonly IClock _clock;
         private readonly Func<TowerSettings> _settings;
         private readonly Func<string> _accountName;
         private readonly LastFinish _lastFinish;
@@ -31,13 +39,14 @@ namespace WrcRivalOverlay.Core.Tower
         private IReadOnlyList<StageMatch> _candidates = Array.Empty<StageMatch>();
 
         /// <param name="lastFinish">The Driver's result on the last stage the tower saw finished. Read and written under the lock.</param>
-        public ClubRallyMode(StageRun run, StageStarted started, RaceNetClient client, StageIdentifier identifier, Func<TowerSettings> settings,
-            Func<string> accountName, LastFinish lastFinish)
+        public ClubRallyMode(StageRun run, StageStarted started, RaceNetClient client, StageIdentifier identifier, IClock clock,
+            Func<TowerSettings> settings, Func<string> accountName, LastFinish lastFinish)
             : base(run)
         {
             _started = started;
             _client = client;
             _identifier = identifier;
+            _clock = clock;
             _settings = settings;
             _accountName = accountName;
             _lastFinish = lastFinish;
@@ -148,7 +157,8 @@ namespace WrcRivalOverlay.Core.Tower
 
         /// <summary>
         /// Checks the Driver's own result on RaceNet while the tower still shows, then fetches the standings and rival
-        /// splits for the next stage so they are held when it starts.
+        /// splits for the next stage so they are held when it starts. While RaceNet data is being saved, it then fetches
+        /// the Driver's own splits too.
         /// </summary>
         public override async Task AfterFinishAsync()
         {
@@ -166,11 +176,13 @@ namespace WrcRivalOverlay.Core.Tower
             }
 
             var results = await _client.GetBoardAsync(match.ClubId, match.Stage.LeaderboardId!, cumulative: false, run.Token, run.RetryUntil).ConfigureAwait(false);
+            string? ownId;
             lock (run.Lock)
             {
                 if (!run.IsCurrent)
                     return;
                 var own = results.IsSuccess ? results.Value!.Entries.FirstOrDefault(e => e.IsPlayerEntry) : null;
+                ownId = own?.WrcPlayerId;
                 if (own != null)
                 {
                     run.DriverId ??= own.WrcPlayerId;
@@ -182,6 +194,33 @@ namespace WrcRivalOverlay.Core.Tower
             }
 
             await PrefetchNextAsync(match).ConfigureAwait(false);
+            if (_settings().SaveRaceNetData)
+                await FetchOwnSplitsAsync(match, ownId).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Fetches the Driver's own splits for the stage just finished, for the saved RaceNet data. RaceNet can take a
+        /// while to list a result, so a board that does not list the Driver yet is asked again, up to
+        /// <see cref="OwnResultTries"/> more times, <see cref="OwnResultWait"/> apart. A newer run stops it.
+        /// </summary>
+        private async Task FetchOwnSplitsAsync(StageMatch match, string? ownId)
+        {
+            var run = Run;
+            var leaderboardId = match.Stage.LeaderboardId!;
+            try
+            {
+                for (var tries = 0; ownId == null && tries < OwnResultTries; tries++)
+                {
+                    await _clock.Delay(OwnResultWait, run.Token).ConfigureAwait(false);
+                    var board = await _client.GetBoardAsync(match.ClubId, leaderboardId, cumulative: false, run.Token, run.RetryUntil).ConfigureAwait(false);
+                    ownId = board.IsSuccess ? board.Value!.Entries.FirstOrDefault(e => e.IsPlayerEntry)?.WrcPlayerId : null;
+                }
+                if (ownId != null)
+                    await _client.GetSplitsAsync(leaderboardId, ownId, run.Token, run.RetryUntil).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+            }
         }
 
         /// <summary>

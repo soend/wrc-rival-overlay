@@ -165,6 +165,72 @@ public sealed class RivalTowerTests : IDisposable
         Assert.Equal(finished[0].SplitSeq, finished[1].SplitSeq);
     }
 
+    // ---- Saving RaceNet data
+
+    private static string StageBoard => Paths.Board(LiveScandia.Leaderboards[1], cumulative: false);
+
+    private static string DriverSplitsPath => Paths.Splits(LiveScandia.Leaderboards[1], "driverId");
+
+    /// <summary>Drives SS2 to the finish, with RaceNet listing the Driver's result by then.</summary>
+    private void FinishSS2Listed()
+    {
+        Push(_run.Next(progress: 0));
+        DriveThrough(3);
+        _transport.Bodies[StageBoard] = Fixtures.Read("ss2-board-stage.json");
+        Push(_run.Finish(DriverResult, DriverSplits[3]));
+    }
+
+    [Fact]
+    public void While_saving_the_Drivers_own_splits_are_fetched_after_the_finish()
+    {
+        _settings.SaveRaceNetData = true;
+
+        FinishSS2Listed();
+
+        Assert.Equal(1, _transport.CountTo(DriverSplitsPath));
+    }
+
+    [Fact]
+    public void Without_saving_the_Drivers_own_splits_are_not_fetched()
+    {
+        FinishSS2Listed();
+
+        Assert.Equal(0, _transport.CountTo(DriverSplitsPath));
+    }
+
+    [Fact]
+    public void While_saving_the_board_is_asked_again_every_30_seconds_until_it_lists_the_Driver()
+    {
+        _settings.SaveRaceNetData = true;
+        var without = LiveScandia.WithoutDriver(Fixtures.Read("ss2-board-stage.json"));
+        Push(_run.Next(progress: 0));
+        DriveThrough(3);
+        var asked = _transport.CountTo(StageBoard);
+        _transport.Script(StageBoard, () => new RaceNetResponse(200, without), () => new RaceNetResponse(200, without));
+        _transport.Bodies[StageBoard] = Fixtures.Read("ss2-board-stage.json");
+        _clock.Delays.Clear();
+
+        Push(_run.Finish(DriverResult, DriverSplits[3]));
+
+        Assert.Equal(3, _transport.CountTo(StageBoard) - asked);
+        Assert.Equal(1, _transport.CountTo(DriverSplitsPath));
+        Assert.Equal(2, _clock.Delays.Count(d => d == TimeSpan.FromSeconds(30)));
+    }
+
+    [Fact]
+    public void While_saving_the_board_is_asked_ten_more_times_at_most()
+    {
+        _settings.SaveRaceNetData = true;
+        Push(_run.Next(progress: 0));
+        DriveThrough(3);
+        var asked = _transport.CountTo(StageBoard);
+
+        Push(_run.Finish(DriverResult, DriverSplits[3]));
+
+        Assert.Equal(11, _transport.CountTo(StageBoard) - asked);
+        Assert.DoesNotContain(_transport.Sent, r => r.Path.Contains("WrcPlayerId=driverId"));
+    }
+
     [Fact]
     public void The_result_hold_follows_the_setting()
     {
