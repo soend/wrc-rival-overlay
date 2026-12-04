@@ -300,7 +300,7 @@ The test tower feeds the page a canned sequence through the same state object: b
 
 `replay <recording> <fixtures folder> [--port 8889] [--speed 1]` plays a SimHub recording through the core at the chosen speed, answers RaceNet calls from saved responses in the fixtures folder, and serves the same page and event stream as the plugin. It reads trimmed recordings produced by `fixtures/trim_recording.py`.
 
-It serves three uses: developing the page without the game, an end-to-end test that asserts the state at each split of a recorded stage, and showing the Driver a change before it reaches the gaming PC.
+It serves two uses: developing the page without the game, and showing the Driver a change before it reaches the gaming PC.
 
 Fixtures are RaceNet responses saved once from a signed-in browser for one complete rally the Driver drove with SimHub recording. Splits responses are trimmed to their metadata before they are committed. The repo is public, so before a response is committed every player's display name, `wrcPlayerId` and `ssid`, the club owner's avatar URL, and all club names, club ids, championship ids, event ids, stage ids and leaderboard ids are replaced with placeholders: the Driver is `Driver` and `driverId`, everyone else `Rival07` and `player07` with the same number, and clubs are `Club 01` with numeric placeholder ids such as `10001`. Ids stay letters and digits, as RaceNet's are. Paging cursors are replaced too, since they encode a player id.
 
@@ -317,7 +317,6 @@ Fixtures are RaceNet responses saved once from a signed-in browser for one compl
 
 - Core logic is written test-first. Stage identification, rival selection and gap calculation are tested against the saved fixtures, including a first stage, a leader, a last-placed driver, a rival without splits, a late-arriving rival and a mismatched split count.
 - The RaceNet client is tested against saved responses and against malformed ones.
-- The replay host's end-to-end test asserts the state at every split of a recorded club stage against gaps worked out by hand from the fixtures.
 - The page is checked in a browser against the test tower sequence.
 - The plugin shell, sign-in window and install script are checked on the gaming PC.
 
