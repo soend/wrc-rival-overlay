@@ -41,12 +41,12 @@ The rule applies only when there is a tie, so a single match costs no extra call
 
 - An ambiguous identification carries its remaining candidates.
 - After the finish, `AfterFinishAsync` checks each candidate's stage board for the Driver's entry. When exactly one has it, that club becomes the previous club, and its leaderboard is recorded as finished. It polls once, with the usual retry while RaceNet catches up; no entry means nothing is learned.
-- The previous club persists in the plugin's saved settings (not shown on screen), so a SimHub restart keeps it. It stays a tie-break among real candidates only, so an old value cannot pick a club that has no fitting rally.
+- The rally matched last (club and rally id) persists in the plugin's saved settings, not shown on screen, so a SimHub restart keeps it. It is a tie-break among real candidates only, and a closed rally is never a candidate, so an old value cannot pick the wrong club. The club matched last stays in memory only, as before. Saving the club instead was rejected during the build: last week's club could settle a tie between two new rallies and show the wrong rivals with nothing looking amiss.
 
 ### 3. Notice on stream
 
 - `OverlayState` gets an optional `notice` with a short text, sent with the hidden phase. Old pages ignore it.
-- The page draws the notice in the tower's corner with the tower's appearance (corner, offset, size, panel opacity, highlight edge), as one or two lines. Text: "Rival tower: more than one club fits this stage. Pin your club in SimHub."
+- The page draws the notice in the tower's corner with the tower's appearance (corner, offset, size, panel opacity, highlight edge), as one or two lines. Header "Rival tower", then two lines: "More than one club fits this stage." and "Pin your club in SimHub."
 - It shows from the moment identification returns ambiguous, for 10 seconds, then the page goes back to hidden. It shows again on each ambiguous stage. "Tower on" switched off suppresses it.
 - The status line text stays as it is.
 
