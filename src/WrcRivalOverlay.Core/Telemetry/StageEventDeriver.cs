@@ -64,6 +64,12 @@ namespace WrcRivalOverlay.Core.Telemetry
         }
 
         /// <summary>
+        /// Forgets N for the current run but keeps its samples, so the next <see cref="SetSplitsTotal"/> replays the
+        /// splits passed again. For when the stage is searched again mid-run and a new comparison starts from nothing.
+        /// </summary>
+        public void ForgetSplitsTotal() => _splits = null;
+
+        /// <summary>
         /// Sets N for the current run and returns the splits the run has already passed, in order. Later splits come
         /// from <see cref="Push"/>. A second call for the same run changes nothing and returns nothing.
         /// </summary>

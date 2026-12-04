@@ -187,7 +187,7 @@ EA Sports WRC does not tell SimHub which club you are driving in, only the stage
 
 If two or more of your clubs run rallies in the same country on the same stage and car class at the same time, the plugin cannot tell which club you are in. The tower stays hidden and the status line reads "More than one open club rally fits this stage. Pin a club to choose."
 
-When that happens, the stream also shows this notice in the tower's corner for 10 seconds, so you notice it even when you are not watching SimHub:
+When that happens, the stream shows this notice in the tower's corner until you pin a club or the stage ends, so you notice it even when you are not watching SimHub:
 
 <img src="docs/images/tower-notice.png" alt="The notice in the tower's corner: More than one club fits this stage. Pin your club in SimHub." width="440">
 
@@ -199,7 +199,7 @@ To pick the club you are racing in:
 2. Press Load my clubs to fetch your clubs from RaceNet. The list only shows "None, search all my clubs" until you load them.
 3. Choose the club you are racing in from the Pinned club list.
 
-The plugin matches the club when a stage starts. If you pin a club after a stage has already started, it takes effect on the next stage, or on a restart if the rally allows restarts.
+You can pin a club in the middle of a stage. The plugin searches again straight away, and the tower appears filled in for the splits you have already passed.
 
 While a club is pinned, the plugin searches only that club. When you race in another club later, set Pinned club back to "None, search all my clubs" or choose the new club.
 

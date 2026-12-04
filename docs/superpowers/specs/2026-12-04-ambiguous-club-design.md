@@ -7,7 +7,7 @@ When two or more of the Driver's clubs have an open rally that fits the stage, t
 ## Goals
 
 - Leave fewer stages ambiguous, so the warning is rarely needed.
-- When one is ambiguous anyway, put a short notice on stream where the tower would be, so the streamer (or chat) notices.
+- When one is ambiguous anyway, put a short notice on stream where the tower would be, so the streamer or chat notices, and let a pin fix the current stage.
 
 ## Non-goals
 
@@ -17,7 +17,6 @@ When two or more of the Driver's clubs have an open rally that fits the stage, t
 
 ## Anti-goals
 
-- A notice that stays up the whole stage and covers the streamer's scene.
 - A tie-break that picks the wrong club while the tower looks normal.
 
 ## Approaches
@@ -47,7 +46,8 @@ The rule applies only when there is a tie, so a single match costs no extra call
 
 - `OverlayState` gets an optional `notice` with a short text, sent with the hidden phase. Old pages ignore it.
 - The page draws the notice in the tower's corner with the tower's appearance (corner, offset, size, panel opacity, highlight edge), as one or two lines. Header "Rival tower", then two lines: "More than one club fits this stage." and "Pin your club in SimHub."
-- It shows from the moment identification returns ambiguous, for 10 seconds, then the page goes back to hidden. It shows again on each ambiguous stage. "Tower on" switched off suppresses it.
+- It shows from the moment identification returns ambiguous until the stage ends by a finish or a retirement. It shows again on each ambiguous stage. "Tower on" switched off suppresses it. The first version showed it for 10 seconds, which a streamer who looks away misses.
+- A change of pinned club during a club stage searches the stage again at once, so pinning clears the notice and brings the tower up mid-stage, caught up with the splits passed. Before this a pin applied from the next stage, because the club was only matched at the start.
 - The status line text stays as it is.
 
 ## Docs

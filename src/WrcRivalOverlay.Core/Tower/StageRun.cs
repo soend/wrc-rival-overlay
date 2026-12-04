@@ -68,10 +68,8 @@ namespace WrcRivalOverlay.Core.Tower
 
         public bool Retired { get; set; }
 
-        /// <summary>A message to show in the tower's place while the tower cannot show, until <see cref="NoticeUntil"/>.</summary>
+        /// <summary>A message shown in the tower's place until the run ends, while the tower cannot show.</summary>
         public string? Notice { get; private set; }
-
-        public DateTimeOffset? NoticeUntil { get; private set; }
 
         public bool Ended => FinishMs != null || Retired;
 
@@ -84,11 +82,10 @@ namespace WrcRivalOverlay.Core.Tower
 
         public void Publish() => _tower.Publish();
 
-        /// <summary>Shows <paramref name="text"/> on stream in the tower's place for <see cref="RivalTower.NoticeTime"/>, and publishes.</summary>
+        /// <summary>Shows <paramref name="text"/> on stream in the tower's place until the run ends, and publishes.</summary>
         public void ShowNotice(string text)
         {
             Notice = text;
-            NoticeUntil = _tower.Now + RivalTower.NoticeTime;
             Publish();
         }
 
