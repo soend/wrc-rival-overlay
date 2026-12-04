@@ -56,15 +56,29 @@ namespace WrcRivalOverlay.Core.Gaps
         public IReadOnlyList<RivalGap> Gaps => _rivals.Select(GapTo).ToList();
 
         /// <summary>
-        /// The Driver's projected stage time: the average over the rivals with a stage gap of their stage time plus
-        /// that gap, rounded to the millisecond. Null while no rival has a stage gap.
+        /// The Driver's projected stage time: for each rival with a stage gap, that rival's stage time scaled by the
+        /// Driver's pace against them so far. The median of those, rounded to the millisecond. Null while no rival has a
+        /// stage gap. At the finish every projection is the Driver's own time.
         /// </summary>
         public long? ProjectedStageTimeMs
         {
             get
             {
-                var projections = Gaps.Where(g => g.StageGapMs != null).Select(g => (double)(g.Rival.StageTimeMs + g.StageGapMs!.Value)).ToList();
-                return projections.Count == 0 ? (long?)null : (long)Math.Round(projections.Average(), MidpointRounding.AwayFromZero);
+                var driverMs = DriverTimeMs;
+                if (driverMs == null)
+                    return null;
+                // A rival's time to here is the Driver's minus the gap. Keeping the same pace ratio to the end gives
+                // rival stage time x Driver time / rival time, so a slower rival does not make the Driver slower.
+                // The median keeps one rival who lost time early, or took a penalty late, from dragging the rest.
+                var projections = Gaps.Where(g => g.StageGapMs != null)
+                    .Select(g => (double)g.Rival.StageTimeMs * driverMs.Value / (driverMs.Value - g.StageGapMs!.Value))
+                    .OrderBy(p => p)
+                    .ToList();
+                if (projections.Count == 0)
+                    return null;
+                var mid = projections.Count / 2;
+                var median = projections.Count % 2 == 1 ? projections[mid] : (projections[mid - 1] + projections[mid]) / 2;
+                return (long)Math.Round(median, MidpointRounding.AwayFromZero);
             }
         }
 

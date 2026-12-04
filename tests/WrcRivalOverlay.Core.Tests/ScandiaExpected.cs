@@ -20,7 +20,7 @@ internal sealed class ScandiaExpected
     private readonly List<JObject> _rivals;
     private readonly long[] _driverSplits;
     private readonly long _driverStageTime;
-    private readonly List<long> _standingsAfter;
+    private readonly List<(string? Id, long Total)> _standingsAfter;
 
     public ScandiaExpected(int stage)
     {
@@ -29,7 +29,7 @@ internal sealed class ScandiaExpected
         _driverSplits = SectorTimes(stage, Fixtures.DriverId);
         _driverStageTime = BoardTime(stageBoard.Single(e => Id(e) == Fixtures.DriverId)["time"]!);
         _standingsAfter = Entries($"ss{stage}-board-overall.json").Where(e => Id(e) != Fixtures.DriverId)
-            .Select(e => BoardTime(e["timeAccumulated"]!)).ToList();
+            .Select(e => (Id(e), BoardTime(e["timeAccumulated"]!))).ToList();
         var onStage = stageBoard.Select(Id).ToHashSet();
 
         if (stage == 1)
@@ -77,9 +77,22 @@ internal sealed class ScandiaExpected
         var goingIn = _stage == 1 ? "-" : _driverPlace.ToString(CultureInfo.InvariantCulture);
         if (k == 0)
             return _stage == 1 ? "none" : $"P{_driverPlace} from {goingIn}";
-        var projected = (long)Math.Round(_rivals.Average(r => (double)(BoardTime(Entries($"ss{_stage}-board-stage.json")
-            .Single(e => Id(e) == Id(r))["time"]!) + StageGap(r, k)!.Value)), MidpointRounding.AwayFromZero);
-        var position = 1 + _standingsAfter.Count(t => t < _driverGoingIn + projected);
+        // Each rival's stage time scaled by the Driver's pace against them so far. The median of those.
+        var stageBoard = Entries($"ss{_stage}-board-stage.json");
+        var scaled = _rivals.Select(r =>
+        {
+            var rivalTime = BoardTime(stageBoard.Single(e => Id(e) == Id(r))["time"]!);
+            var rivalSoFar = k == SplitsTotal ? rivalTime : SectorTimes(_stage, Id(r)!).Take(k).Sum();
+            return (double)rivalTime * DriverAt(k) / rivalSoFar;
+        }).OrderBy(p => p).ToList();
+        var median = scaled.Count % 2 == 1 ? scaled[scaled.Count / 2] : (scaled[scaled.Count / 2 - 1] + scaled[scaled.Count / 2]) / 2;
+        var projected = (long)Math.Round(median, MidpointRounding.AwayFromZero);
+        // Rivals count as the tower places them: ahead when the overall gap is positive, or level and ahead going in.
+        var rivalIds = _rivals.Select(Id).ToHashSet();
+        var rivalsAhead = _rivals.Count(r => OverallGap(r, k) > 0
+            || OverallGap(r, k) == 0 && (_stage == 1 || _goingIn.FindIndex(e => Id(e) == Id(r)) + 1 < _driverPlace));
+        var othersAhead = _standingsAfter.Count(e => !rivalIds.Contains(e.Id) && e.Total < _driverGoingIn + projected);
+        var position = 1 + rivalsAhead + othersAhead;
         return $"P{position} from {goingIn}";
     }
 

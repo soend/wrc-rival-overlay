@@ -42,14 +42,15 @@ public class FieldLineTests
         var goingIn = Read("ss2-board-overall.json");
         var standings = Read("ss3-board-overall.json");
 
-        // Average of rival stage time plus stage gap is 588,575.5 ms, so the projected total is 1,415,927 ms,
-        // behind Rival12, Rival07, Rival19, Rival10 and Rival11.
+        // The tower has Rival07 and Rival19 ahead. The median of the rivals' stage times scaled by the Driver's pace
+        // is 578,293 ms, a total of 1,405,644 ms, behind Rival12 too.
         comparison.SplitCrossed(splits[0]);
         var line = Field.AfterStage(goingIn, Fixtures.DriverId).WithStageStandings(standings).Line(comparison)!;
-        Assert.Equal(6, line.Position);
+        Assert.Equal(4, line.Position);
         Assert.Equal(4, line.GoingIn);
 
-        // Projected total 1,391,801 ms. The Driver's own SS3 entry, 1,366,108 ms, does not count.
+        // Projected 531,241 ms, a total of 1,358,592 ms, still behind Rival12. The Driver's own SS3 entry,
+        // 1,366,108 ms, does not count.
         comparison.SplitCrossed(splits[1]);
         Assert.Equal(4, Field.AfterStage(goingIn, Fixtures.DriverId).WithStageStandings(standings).Line(comparison)!.Position);
     }
@@ -57,14 +58,15 @@ public class FieldLineTests
     [Fact]
     public void At_the_finish_the_position_uses_the_Drivers_stage_time()
     {
-        // Going into SS2 the Driver is 5th. A 1:30 penalty in Rival13's second split pulls the
-        // projection down to 8th at split 1. The Driver ends SS2 4th overall.
+        // Going into SS2 the Driver is 5th. At split 1 the tower has Rival19 and Rival13 ahead, and the projected
+        // 332,958 ms, a total of 829,236 ms, is behind Rival12 and Rival07 too. Rival13's 1:30 penalty in their
+        // second split no longer drags the projection. The Driver ends SS2 4th overall.
         var (comparison, splits) = Stage(2, driverGoingInMs: 496_278);
         var goingIn = Read("ss1-board-overall.json");
         var standings = Read("ss2-board-overall.json");
 
         comparison.SplitCrossed(splits[0]);
-        Assert.Equal(8, Field.AfterStage(goingIn, Fixtures.DriverId).WithStageStandings(standings).Line(comparison)!.Position);
+        Assert.Equal(5, Field.AfterStage(goingIn, Fixtures.DriverId).WithStageStandings(standings).Line(comparison)!.Position);
 
         comparison.SplitCrossed(splits[1]);
         comparison.SplitCrossed(splits[2]);
@@ -91,19 +93,20 @@ public class FieldLineTests
 
         Assert.Null(Field.FirstStage().WithStageStandings(standings).Line(comparison));
 
-        // Rivals Rival12, Rival07, Rival19, Rival13. Projected 490,898 ms, behind only Rival12.
+        // Rivals Rival12, Rival07, Rival19, Rival13. The tower has Rival12 and Rival19 ahead, so 3rd, as the
+        // rows show. Projected 491,461 ms, ahead of everyone else.
         comparison.SplitCrossed(splits[0]);
         comparison.SplitCrossed(splits[1]);
         var line = Field.FirstStage().WithStageStandings(standings).Line(comparison)!;
-        Assert.Equal(2, line.Position);
+        Assert.Equal(3, line.Position);
         Assert.Null(line.GoingIn);
     }
 
     [Fact]
     public void Rivals_with_a_blank_stage_gap_are_left_out_of_the_projection()
     {
-        // Only Rival07's splits are held: 531,329 - 1,721 = 529,608 ms, a total of 1,356,959 ms,
-        // behind Rival12 and Rival07.
+        // Only Rival07's splits are held: 531,329 x 64,545 / 66,266 = 517,530 ms, a total of 1,344,881 ms, ahead of
+        // everyone else. The tower has Rival07 ahead by 2,261 ms overall.
         var (comparison, splits) = Stage(3, driverGoingInMs: 827_351, adjust: _ =>
         {
             var only = new HeldSplits();
@@ -112,8 +115,8 @@ public class FieldLineTests
         });
         comparison.SplitCrossed(splits[0]);
 
-        Assert.Equal(529_608, comparison.ProjectedStageTimeMs);
-        Assert.Equal(3, Field.AfterStage(Read("ss2-board-overall.json"), Fixtures.DriverId).WithStageStandings(Read("ss3-board-overall.json")).Line(comparison)!.Position);
+        Assert.Equal(517_530, comparison.ProjectedStageTimeMs);
+        Assert.Equal(2, Field.AfterStage(Read("ss2-board-overall.json"), Fixtures.DriverId).WithStageStandings(Read("ss3-board-overall.json")).Line(comparison)!.Position);
     }
 
     [Fact]
@@ -128,5 +131,39 @@ public class FieldLineTests
         comparison.SplitCrossed(splits[1]);
 
         Assert.Equal(4, Field.AfterStage(Read("ss2-board-overall.json"), Fixtures.DriverId).WithStageStandings(withFiller).Line(comparison)!.Position);
+    }
+    private static BoardEntry Finished(string id, long totalMs) => new(id, id, null, 0, totalMs, totalMs, 0, false);
+
+    private static StageComparison FirstStage(params (string Id, long[] Splits)[] rivals)
+    {
+        var held = new HeldSplits();
+        foreach (var r in rivals)
+            held.Add(r.Id, r.Splits);
+        return new StageComparison(rivals.Select(r => new Rival(r.Id, r.Id, r.Splits.Sum(), 0)).ToList(), held, splitsTotal: 3, driverGoingInMs: 0);
+    }
+
+    [Fact]
+    public void The_projection_keeps_the_Drivers_pace_against_each_rival()
+    {
+        // Seen on stream: 0.7 s up on the fastest rival at split 1, yet "P2 in the rally". Rival time plus gap made
+        // the Driver as slow as the slower rivals. 1% quicker than both rivals projects 297 s against either.
+        var comparison = FirstStage(("fast", new long[] { 100_000, 100_000, 100_000 }), ("slow", new long[] { 110_000, 110_000, 110_000 }));
+        comparison.SplitCrossed(99_000);
+
+        Assert.Equal(297_000, comparison.ProjectedStageTimeMs);
+        var standings = new Board(new[] { Finished("fast", 300_000), Finished("slow", 330_000) });
+        Assert.Equal(1, Field.FirstStage().WithStageStandings(standings).Line(comparison)!.Position);
+    }
+
+    [Fact]
+    public void The_line_never_puts_the_Driver_behind_a_rival_the_tower_shows_them_leading()
+    {
+        // A slow last sector, such as a penalty, drags the projection to 346.5 s, behind "fast" on 300 s.
+        // The tower has the Driver ahead of both, so the line does too.
+        var comparison = FirstStage(("fast", new long[] { 100_000, 100_000, 100_000 }), ("penalised", new long[] { 100_000, 100_000, 200_000 }));
+        comparison.SplitCrossed(99_000);
+
+        var standings = new Board(new[] { Finished("fast", 300_000), Finished("penalised", 400_000), Finished("other", 320_000) });
+        Assert.Equal(2, Field.FirstStage().WithStageStandings(standings).Line(comparison)!.Position);
     }
 }
