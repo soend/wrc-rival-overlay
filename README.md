@@ -195,6 +195,7 @@ All settings are on the plugin's screen in SimHub, and SimHub saves them. Most a
 | Size | 100% | 50% to 200% |
 | Ahead, behind and highlight colours | Green, red, orange | |
 | Panel opacity | 88% | |
+| Title, Headings, Names, Positions, Times and Bottom line text | 100% each | Text size for each part of the tower, 50% to 200%. The rows and the tower grow with bigger text. Size still scales the whole tower on top. |
 | Port | 8889 | Under Advanced, then Web server. Change it if something else uses 8889, then update the browser source |
 
 ### Pinning a club

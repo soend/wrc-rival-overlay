@@ -22,6 +22,7 @@ public class PluginSettingsTests
         Assert.False(s.AlwaysShow);
         Assert.False(s.StandingsOn);
         Assert.Equal(10, s.StandingsRows);
+        Assert.Equal(new[] { 100, 100, 100, 100, 100, 100 }, TextSizes(s));
         Assert.Equal(OverlayAppearance.Default.ToJsonish(), s.ToAppearance().ToJsonish());
     }
 
@@ -35,6 +36,12 @@ public class PluginSettingsTests
             OffsetY = 5000,
             SizePercent = 10,
             PanelOpacityPercent = 140,
+            TitleSizePercent = 10,
+            HeadingsSizePercent = 500,
+            NamesSizePercent = 49,
+            PositionsSizePercent = 201,
+            TimesSizePercent = -3,
+            BottomLineSizePercent = 300,
             ResultHoldSeconds = 500,
             Port = 80,
             Corner = (OverlayCorner)42,
@@ -49,6 +56,7 @@ public class PluginSettingsTests
         Assert.Equal(1080, s.OffsetY);
         Assert.Equal(50, s.SizePercent);
         Assert.Equal(100, s.PanelOpacityPercent);
+        Assert.Equal(new[] { 50, 200, 50, 200, 50, 200 }, TextSizes(s));
         Assert.Equal(120, s.ResultHoldSeconds);
         Assert.Equal(1024, s.Port);
         Assert.Equal(OverlayCorner.TopRight, s.Corner);
@@ -87,6 +95,12 @@ public class PluginSettingsTests
             OffsetX = 1,
             OffsetY = 2,
             SizePercent = 150,
+            TitleSizePercent = 120,
+            HeadingsSizePercent = 130,
+            NamesSizePercent = 140,
+            PositionsSizePercent = 150,
+            TimesSizePercent = 160,
+            BottomLineSizePercent = 170,
             AheadColor = "#000000",
             BehindColor = "#111111",
             HighlightColor = "#222222",
@@ -115,6 +129,12 @@ public class PluginSettingsTests
             Corner = OverlayCorner.BottomRight,
             SizePercent = 125,
             PanelOpacityPercent = 50,
+            TitleSizePercent = 110,
+            HeadingsSizePercent = 120,
+            NamesSizePercent = 130,
+            PositionsSizePercent = 140,
+            TimesSizePercent = 150,
+            BottomLineSizePercent = 160,
             SaveRaceNetData = true,
             TowerOrder = TowerOrder.StageTime,
             AlwaysShow = true,
@@ -129,6 +149,9 @@ public class PluginSettingsTests
         Assert.Equal(OverlayCorner.BottomRight, tower.Appearance.Corner);
         Assert.Equal(1.25, tower.Appearance.Scale);
         Assert.Equal(0.5, tower.Appearance.PanelOpacity);
+        var sizes = tower.Appearance.TextSizes;
+        Assert.Equal(new[] { 1.1, 1.2, 1.3, 1.4, 1.5, 1.6 },
+            new[] { sizes.Title, sizes.Headings, sizes.Names, sizes.Positions, sizes.Times, sizes.BottomLine });
         Assert.True(tower.SaveRaceNetData);
         Assert.Equal(TowerOrder.StageTime, tower.TowerOrder);
         Assert.True(tower.AlwaysShow);
@@ -157,11 +180,16 @@ public class PluginSettingsTests
         Assert.False(s.TowerOn);
         Assert.Equal(8889, s.Port);
         Assert.Equal("#f84800", s.HighlightColor);
+        Assert.Equal(new[] { 100, 100, 100, 100, 100, 100 }, TextSizes(s));
     }
+
+    private static int[] TextSizes(PluginSettings s) =>
+        new[] { s.TitleSizePercent, s.HeadingsSizePercent, s.NamesSizePercent, s.PositionsSizePercent, s.TimesSizePercent, s.BottomLineSizePercent };
 }
 
 internal static class AppearanceText
 {
     public static string ToJsonish(this OverlayAppearance a) =>
-        $"{a.Corner} {a.OffsetX} {a.OffsetY} {a.Scale} {a.AheadColor} {a.BehindColor} {a.HighlightColor} {a.PanelOpacity}";
+        $"{a.Corner} {a.OffsetX} {a.OffsetY} {a.Scale} {a.AheadColor} {a.BehindColor} {a.HighlightColor} {a.PanelOpacity} " +
+        $"{a.TextSizes.Title} {a.TextSizes.Headings} {a.TextSizes.Names} {a.TextSizes.Positions} {a.TextSizes.Times} {a.TextSizes.BottomLine}";
 }

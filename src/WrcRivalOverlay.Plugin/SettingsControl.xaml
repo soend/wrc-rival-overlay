@@ -330,6 +330,78 @@
                         <Slider x:Name="PanelOpacity" Width="220" Minimum="0" Maximum="100" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="PanelOpacity_ValueChanged" />
                         <TextBlock x:Name="PanelOpacityText" Margin="8,0,0,0" VerticalAlignment="Center" />
                     </DockPanel>
+                    <DockPanel Style="{StaticResource Row}">
+                        <StackPanel Style="{StaticResource LabelCell}">
+                            <TextBlock Text="Title text" VerticalAlignment="Center" />
+                            <ContentControl Style="{StaticResource Help}">
+                                <ContentControl.ToolTip>
+                                    <TextBlock Style="{StaticResource Tip}" Text="The stage or rally name at the top. 100% is the normal size. Bigger text makes the rows and the tower bigger too." />
+                                </ContentControl.ToolTip>
+                            </ContentControl>
+                        </StackPanel>
+                        <Slider x:Name="TitleSize" Width="220" Minimum="50" Maximum="200" IsSnapToTickEnabled="True" TickFrequency="5" ValueChanged="TextSize_ValueChanged" />
+                        <TextBlock x:Name="TitleSizeText" Margin="8,0,0,0" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <DockPanel Style="{StaticResource Row}">
+                        <StackPanel Style="{StaticResource LabelCell}">
+                            <TextBlock Text="Headings text" VerticalAlignment="Center" />
+                            <ContentControl Style="{StaticResource Help}">
+                                <ContentControl.ToolTip>
+                                    <TextBlock Style="{StaticResource Tip}" Text="The line under the title: split progress or the standings line, and the column headings. 100% is the normal size. Bigger text makes the rows and the tower bigger too." />
+                                </ContentControl.ToolTip>
+                            </ContentControl>
+                        </StackPanel>
+                        <Slider x:Name="HeadingsSize" Width="220" Minimum="50" Maximum="200" IsSnapToTickEnabled="True" TickFrequency="5" ValueChanged="TextSize_ValueChanged" />
+                        <TextBlock x:Name="HeadingsSizeText" Margin="8,0,0,0" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <DockPanel Style="{StaticResource Row}">
+                        <StackPanel Style="{StaticResource LabelCell}">
+                            <TextBlock Text="Names text" VerticalAlignment="Center" />
+                            <ContentControl Style="{StaticResource Help}">
+                                <ContentControl.ToolTip>
+                                    <TextBlock Style="{StaticResource Tip}" Text="Driver names in the rows. 100% is the normal size. Bigger text makes the rows and the tower bigger too." />
+                                </ContentControl.ToolTip>
+                            </ContentControl>
+                        </StackPanel>
+                        <Slider x:Name="NamesSize" Width="220" Minimum="50" Maximum="200" IsSnapToTickEnabled="True" TickFrequency="5" ValueChanged="TextSize_ValueChanged" />
+                        <TextBlock x:Name="NamesSizeText" Margin="8,0,0,0" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <DockPanel Style="{StaticResource Row}">
+                        <StackPanel Style="{StaticResource LabelCell}">
+                            <TextBlock Text="Positions text" VerticalAlignment="Center" />
+                            <ContentControl Style="{StaticResource Help}">
+                                <ContentControl.ToolTip>
+                                    <TextBlock Style="{StaticResource Tip}" Text="The place numbers in the white boxes. 100% is the normal size. Bigger text makes the rows and the tower bigger too." />
+                                </ContentControl.ToolTip>
+                            </ContentControl>
+                        </StackPanel>
+                        <Slider x:Name="PositionsSize" Width="220" Minimum="50" Maximum="200" IsSnapToTickEnabled="True" TickFrequency="5" ValueChanged="TextSize_ValueChanged" />
+                        <TextBlock x:Name="PositionsSizeText" Margin="8,0,0,0" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <DockPanel Style="{StaticResource Row}">
+                        <StackPanel Style="{StaticResource LabelCell}">
+                            <TextBlock Text="Times text" VerticalAlignment="Center" />
+                            <ContentControl Style="{StaticResource Help}">
+                                <ContentControl.ToolTip>
+                                    <TextBlock Style="{StaticResource Tip}" Text="Times and gaps in the rows. 100% is the normal size. Bigger text makes the rows and the tower bigger too." />
+                                </ContentControl.ToolTip>
+                            </ContentControl>
+                        </StackPanel>
+                        <Slider x:Name="TimesSize" Width="220" Minimum="50" Maximum="200" IsSnapToTickEnabled="True" TickFrequency="5" ValueChanged="TextSize_ValueChanged" />
+                        <TextBlock x:Name="TimesSizeText" Margin="8,0,0,0" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <DockPanel Style="{StaticResource Row}">
+                        <StackPanel Style="{StaticResource LabelCell}">
+                            <TextBlock Text="Bottom line text" VerticalAlignment="Center" />
+                            <ContentControl Style="{StaticResource Help}">
+                                <ContentControl.ToolTip>
+                                    <TextBlock Style="{StaticResource Tip}" Text="The line under the rows, such as Holding P4 in the rally, and messages shown in the tower's place. 100% is the normal size. Bigger text makes the rows and the tower bigger too." />
+                                </ContentControl.ToolTip>
+                            </ContentControl>
+                        </StackPanel>
+                        <Slider x:Name="BottomLineSize" Width="220" Minimum="50" Maximum="200" IsSnapToTickEnabled="True" TickFrequency="5" ValueChanged="TextSize_ValueChanged" />
+                        <TextBlock x:Name="BottomLineSizeText" Margin="8,0,0,0" VerticalAlignment="Center" />
+                    </DockPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
                         <styles:SHButtonPrimary x:Name="Preview" Click="Preview_Click" VerticalAlignment="Center">Preview</styles:SHButtonPrimary>
                         <styles:SHButtonSecondary x:Name="ResetAppearance" Click="ResetAppearance_Click" Margin="8,0,0,0" VerticalAlignment="Center">Reset appearance</styles:SHButtonSecondary>
