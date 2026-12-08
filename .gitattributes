@@ -1,0 +1,2 @@
+# Copies of the game's config.json. Their line endings are what the tests are about, so git leaves them alone.
+tests/WrcRivalOverlay.Core.Tests/App/GameConfig/*.json -text
