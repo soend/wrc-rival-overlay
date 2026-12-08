@@ -5,7 +5,7 @@ using WrcRivalOverlay.Web;
 
 namespace WrcRivalOverlay.Replay;
 
-/// <param name="Recording">A trimmed recording, <c>.csv</c> or <c>.csv.gz</c>.</param>
+/// <param name="Recording">A trimmed recording, <c>.csv</c> or <c>.csv.gz</c>, or a telemetry save from the app.</param>
 /// <param name="Fixtures">A folder with <c>manifest.json</c> and the saved RaceNet responses.</param>
 public sealed record ReplayOptions(string Recording, string Fixtures)
 {
@@ -29,12 +29,14 @@ public sealed record ReplayOptions(string Recording, string Fixtures)
 public sealed class ReplaySession : IDisposable
 {
     private readonly ReplayOptions _options;
+    private readonly IEnumerable<RecordedSample> _samples;
     private readonly ScaledClock _clock;
     private readonly LiveOverlay _overlay;
 
-    private ReplaySession(ReplayOptions options, ScaledClock clock, FixtureRally? rally, LiveOverlay overlay)
+    private ReplaySession(ReplayOptions options, IEnumerable<RecordedSample> samples, ScaledClock clock, FixtureRally? rally, LiveOverlay overlay)
     {
         _options = options;
+        _samples = samples;
         _clock = clock;
         Rally = rally;
         _overlay = overlay;
@@ -48,9 +50,11 @@ public sealed class ReplaySession : IDisposable
     public RivalTower Tower => _overlay.Tower;
 
     /// <summary>Opens the fixtures and starts serving. Nothing plays until <see cref="PlayAsync"/>.</summary>
-    /// <exception cref="IOException">The port could not be opened.</exception>
+    /// <exception cref="IOException">The recording or the port could not be opened.</exception>
+    /// <exception cref="InvalidDataException">The recording is a telemetry save of another version.</exception>
     public static ReplaySession Start(ReplayOptions options)
     {
+        var samples = ReplayRecording.Read(options.Recording);
         var transport = new FixtureTransport(options.Fixtures);
         var rally = LiveFixtures.IsTimeTrialOnly(transport) ? null : LiveFixtures.Apply(transport, options.FromStage ?? 1);
         var clock = new ScaledClock(options.Speed, DateTimeOffset.UtcNow);
@@ -68,13 +72,13 @@ public sealed class ReplaySession : IDisposable
             overlay.Dispose();
             throw new IOException(overlay.ServerError);
         }
-        return new ReplaySession(options, clock, rally, overlay);
+        return new ReplaySession(options, samples, clock, rally, overlay);
     }
 
     /// <summary>Pushes every sample at its recorded time, scaled by the speed. Ends after the last one.</summary>
     public async Task PlayAsync(CancellationToken cancellationToken)
     {
-        var samples = RecordingReader.ReadFile(_options.Recording);
+        var samples = _samples;
         if (_options.FromStage is int stage)
             samples = RecordingStages.From(samples, stage);
 
