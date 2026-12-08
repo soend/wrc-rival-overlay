@@ -23,6 +23,13 @@
   <ItemGroup>
     <ProjectReference Include="..\WrcRivalOverlay.Core\WrcRivalOverlay.Core.csproj" />
     <ProjectReference Include="..\WrcRivalOverlay.Web\WrcRivalOverlay.Web.csproj" />
+    <ProjectReference Include="..\WrcRivalOverlay.Host\WrcRivalOverlay.Host.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Windows-only code the app needs too. It lives once in src/WrcRivalOverlay.Windows, which has no project file. -->
+    <Compile Include="..\WrcRivalOverlay.Windows\DpapiProtector.cs" LinkBase="Windows" />
+    <Compile Include="..\WrcRivalOverlay.Windows\WindowsNotification.cs" LinkBase="Windows" />
   </ItemGroup>
 
   <ItemGroup>

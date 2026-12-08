@@ -17,6 +17,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WrcRivalOverlay.Replay", "s
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WrcRivalOverlay.Plugin", "src\WrcRivalOverlay.Plugin\WrcRivalOverlay.Plugin.csproj", "{CC81202D-5CB3-4B06-B1BF-1DD2850D7332}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WrcRivalOverlay.Host", "src\WrcRivalOverlay.Host\WrcRivalOverlay.Host.csproj", "{32CDD747-FB64-4761-BD05-C777D6A77995}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -87,6 +89,18 @@ Global
 		{CC81202D-5CB3-4B06-B1BF-1DD2850D7332}.Release|x64.Build.0 = Release|Any CPU
 		{CC81202D-5CB3-4B06-B1BF-1DD2850D7332}.Release|x86.ActiveCfg = Release|Any CPU
 		{CC81202D-5CB3-4B06-B1BF-1DD2850D7332}.Release|x86.Build.0 = Release|Any CPU
+		{32CDD747-FB64-4761-BD05-C777D6A77995}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{32CDD747-FB64-4761-BD05-C777D6A77995}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{32CDD747-FB64-4761-BD05-C777D6A77995}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{32CDD747-FB64-4761-BD05-C777D6A77995}.Debug|x64.Build.0 = Debug|Any CPU
+		{32CDD747-FB64-4761-BD05-C777D6A77995}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{32CDD747-FB64-4761-BD05-C777D6A77995}.Debug|x86.Build.0 = Debug|Any CPU
+		{32CDD747-FB64-4761-BD05-C777D6A77995}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{32CDD747-FB64-4761-BD05-C777D6A77995}.Release|Any CPU.Build.0 = Release|Any CPU
+		{32CDD747-FB64-4761-BD05-C777D6A77995}.Release|x64.ActiveCfg = Release|Any CPU
+		{32CDD747-FB64-4761-BD05-C777D6A77995}.Release|x64.Build.0 = Release|Any CPU
+		{32CDD747-FB64-4761-BD05-C777D6A77995}.Release|x86.ActiveCfg = Release|Any CPU
+		{32CDD747-FB64-4761-BD05-C777D6A77995}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -97,5 +111,6 @@ Global
 		{EB1D9A07-3896-471A-B1CA-1DAD41F255AA} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{F1ECE673-4011-44FA-A88F-B801A1731465} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{CC81202D-5CB3-4B06-B1BF-1DD2850D7332} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{32CDD747-FB64-4761-BD05-C777D6A77995} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 	EndGlobalSection
 EndGlobal

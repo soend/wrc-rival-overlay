@@ -5,7 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
-using WrcRivalOverlay.Plugin.Logic;
+using WrcRivalOverlay.Host;
 
 namespace WrcRivalOverlay.Plugin
 {

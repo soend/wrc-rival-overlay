@@ -6,8 +6,10 @@ using GameReaderCommon;
 using SimHub.Plugins;
 using WrcRivalOverlay.Core.RaceNet;
 using WrcRivalOverlay.Core.Time;
+using WrcRivalOverlay.Host;
 using WrcRivalOverlay.Plugin.Logic;
 using WrcRivalOverlay.Web;
+using WrcRivalOverlay.Windows;
 
 namespace WrcRivalOverlay.Plugin
 {

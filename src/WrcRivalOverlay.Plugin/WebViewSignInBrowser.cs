@@ -9,7 +9,7 @@ using System.Windows.Interop;
 using System.Windows.Threading;
 using Microsoft.Web.WebView2.Core;
 using WrcRivalOverlay.Core.Time;
-using WrcRivalOverlay.Plugin.Logic;
+using WrcRivalOverlay.Host;
 
 namespace WrcRivalOverlay.Plugin
 {

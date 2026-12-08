@@ -7,7 +7,7 @@ using WrcRivalOverlay.Core.Rivals;
 using WrcRivalOverlay.Core.Stages;
 using WrcRivalOverlay.Core.Telemetry;
 using WrcRivalOverlay.Core.Tower;
-using WrcRivalOverlay.Plugin.Logic;
+using WrcRivalOverlay.Host;
 using WrcRivalOverlay.Replay;
 
 namespace WrcRivalOverlay.Core.Tests;

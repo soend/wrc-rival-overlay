@@ -7,7 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using WrcRivalOverlay.Core.Overlay;
-using WrcRivalOverlay.Plugin.Logic;
+using WrcRivalOverlay.Host;
 
 namespace WrcRivalOverlay.Plugin
 {

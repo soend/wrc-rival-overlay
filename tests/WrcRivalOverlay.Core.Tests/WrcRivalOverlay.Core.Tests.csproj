@@ -21,11 +21,12 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\WrcRivalOverlay.Core\WrcRivalOverlay.Core.csproj" />
     <ProjectReference Include="..\..\src\WrcRivalOverlay.Web\WrcRivalOverlay.Web.csproj" />
+    <ProjectReference Include="..\..\src\WrcRivalOverlay.Host\WrcRivalOverlay.Host.csproj" />
     <ProjectReference Include="..\..\src\WrcRivalOverlay.Replay\WrcRivalOverlay.Replay.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The plugin's code that needs neither SimHub nor WPF. The plugin targets net48, so it is compiled in here instead of referenced. -->
+    <!-- The plugin's own code that reads SimHub's data but needs no SimHub or WPF. The plugin targets net48, so it is compiled in here instead of referenced. -->
     <Compile Include="..\..\src\WrcRivalOverlay.Plugin\Logic\*.cs" LinkBase="PluginLogic" />
   </ItemGroup>
 
