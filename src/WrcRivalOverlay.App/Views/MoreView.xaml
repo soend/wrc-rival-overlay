@@ -4,100 +4,56 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:host="clr-namespace:WrcRivalOverlay.Host;assembly=WrcRivalOverlay.Host">
-    <UserControl.Resources>
-        <Style x:Key="Card" TargetType="Border">
-            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="6" />
-        </Style>
-        <Style x:Key="Small" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-        </Style>
-        <Style x:Key="Divider" TargetType="Border">
-            <Setter Property="Height" Value="1" />
-            <Setter Property="Background" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
-        </Style>
-        <Style x:Key="Line" TargetType="Grid">
-            <Setter Property="Margin" Value="14,10" />
-            <Setter Property="MinHeight" Value="32" />
-        </Style>
-        <Style x:Key="GroupTitle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="14" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Margin" Value="2,18,0,8" />
-        </Style>
-    </UserControl.Resources>
-
-    <ScrollViewer Margin="16,12,0,16" VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="0,0,16,0">
-            <TextBlock Style="{StaticResource GroupTitle}" Margin="2,0,0,8" Text="Advanced" />
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="20,12,20,20">
+            <TextBlock Style="{StaticResource FirstGroupTitle}" Text="Advanced" />
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <Grid Style="{StaticResource Line}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="{x:Static host:SettingsTexts.Port}" />
+                    <DockPanel Style="{StaticResource Row}">
+                        <TextBox x:Name="Port" DockPanel.Dock="Right" Width="80" Margin="10,0,0,0" VerticalAlignment="Center"
+                                 AutomationProperties.Name="{x:Static host:SettingsTexts.Port}" />
+                        <StackPanel Style="{StaticResource RowName}">
+                            <TextBlock Text="{x:Static host:SettingsTexts.Port}" TextWrapping="Wrap" />
                             <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.PortHelp}" />
                             <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.PortNote}" />
                         </StackPanel>
-                        <TextBox x:Name="Port" Grid.Column="1" Width="100" Margin="12,0,0,0" VerticalAlignment="Center"
-                                 AutomationProperties.Name="{x:Static host:SettingsTexts.Port}" />
-                    </Grid>
+                    </DockPanel>
                     <Border Style="{StaticResource Divider}" />
-                    <Grid Style="{StaticResource Line}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="{x:Static host:SettingsTexts.SaveRaceNetData}" />
+                    <!-- As in the mock-up, the switch sits left of its folder button. -->
+                    <DockPanel Style="{StaticResource Row}">
+                        <ui:Button x:Name="OpenRaceNetFolder" DockPanel.Dock="Right" Margin="10,0,0,0" VerticalAlignment="Center"
+                                   Content="{x:Static host:SettingsTexts.OpenFolder}"
+                                   AutomationProperties.Name="Open the RaceNet data folder" Click="OpenRaceNetFolder_Click" />
+                        <ui:ToggleSwitch x:Name="SaveRaceNetData" DockPanel.Dock="Right" Margin="10,0,0,0" VerticalAlignment="Center"
+                                         AutomationProperties.Name="{x:Static host:SettingsTexts.SaveRaceNetData}"
+                                         Click="SaveRaceNetData_Click" />
+                        <StackPanel Style="{StaticResource RowName}">
+                            <TextBlock Text="{x:Static host:SettingsTexts.SaveRaceNetData}" TextWrapping="Wrap" />
                             <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.SaveRaceNetDataHelp}" />
                             <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.SaveRaceNetDataNote}" />
                         </StackPanel>
-                        <ui:Button x:Name="OpenRaceNetFolder" Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center"
-                                   Content="{x:Static host:SettingsTexts.OpenFolder}"
-                                   AutomationProperties.Name="Open the RaceNet data folder" Click="OpenRaceNetFolder_Click" />
-                        <ui:ToggleSwitch x:Name="SaveRaceNetData" Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Center"
-                                         AutomationProperties.Name="{x:Static host:SettingsTexts.SaveRaceNetData}"
-                                         Click="SaveRaceNetData_Click" />
-                    </Grid>
+                    </DockPanel>
                     <Border Style="{StaticResource Divider}" />
-                    <Grid Style="{StaticResource Line}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="Save telemetry" />
-                            <TextBlock Style="{StaticResource Small}" Text="Saves every packet the game sends, for making test data." />
-                        </StackPanel>
-                        <ui:Button x:Name="OpenTelemetryFolder" Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center"
+                    <DockPanel Style="{StaticResource Row}">
+                        <ui:Button x:Name="OpenTelemetryFolder" DockPanel.Dock="Right" Margin="10,0,0,0" VerticalAlignment="Center"
                                    Content="{x:Static host:SettingsTexts.OpenFolder}"
                                    AutomationProperties.Name="Open the telemetry folder" Click="OpenTelemetryFolder_Click" />
-                        <ui:ToggleSwitch x:Name="SaveTelemetry" Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Center"
+                        <ui:ToggleSwitch x:Name="SaveTelemetry" DockPanel.Dock="Right" Margin="10,0,0,0" VerticalAlignment="Center"
                                          AutomationProperties.Name="Save telemetry" Click="SaveTelemetry_Click" />
-                    </Grid>
+                        <StackPanel Style="{StaticResource RowName}">
+                            <TextBlock Text="Save telemetry" TextWrapping="Wrap" />
+                            <TextBlock Style="{StaticResource Small}" Text="Saves every packet the game sends, for making test data." />
+                        </StackPanel>
+                    </DockPanel>
                     <Border Style="{StaticResource Divider}" />
-                    <Grid Style="{StaticResource Line}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="Log" />
+                    <DockPanel Style="{StaticResource Row}">
+                        <ui:Button x:Name="OpenLogFolder" DockPanel.Dock="Right" Margin="10,0,0,0" VerticalAlignment="Center"
+                                   Content="Open log folder" Click="OpenLogFolder_Click" />
+                        <StackPanel Style="{StaticResource RowName}">
+                            <TextBlock Text="Log" TextWrapping="Wrap" />
                             <TextBlock Style="{StaticResource Small}" Text="What the app did each day. Send it along when you report a problem." />
                         </StackPanel>
-                        <ui:Button x:Name="OpenLogFolder" Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center"
-                                   Content="Open log folder" Click="OpenLogFolder_Click" />
-                    </Grid>
+                    </DockPanel>
                 </StackPanel>
             </Border>
 

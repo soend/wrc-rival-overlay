@@ -4,150 +4,90 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:host="clr-namespace:WrcRivalOverlay.Host;assembly=WrcRivalOverlay.Host">
-    <UserControl.Resources>
-        <Style x:Key="Card" TargetType="Border">
-            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="6" />
-        </Style>
-        <Style x:Key="Small" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-        </Style>
-        <Style x:Key="Divider" TargetType="Border">
-            <Setter Property="Height" Value="1" />
-            <Setter Property="Background" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
-        </Style>
-        <Style x:Key="Line" TargetType="Grid">
-            <Setter Property="Margin" Value="14,10" />
-            <Setter Property="MinHeight" Value="32" />
-        </Style>
-        <Style x:Key="GroupTitle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="14" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Margin" Value="2,18,0,8" />
-        </Style>
-    </UserControl.Resources>
-
-    <!-- Each line: the setting's name with its help under it on the left, the control on the right. -->
-    <ScrollViewer Margin="16,12,0,16" VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="0,0,16,0">
+    <!-- Every setting is a row: its name with its help under it on the left, its control on the right. -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="20,12,20,20">
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <Grid Style="{StaticResource Line}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="{x:Static host:SettingsTexts.RivalsPerSide}" />
-                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.RivalsPerSideHelp}" />
-                        </StackPanel>
-                        <ComboBox x:Name="RivalsPerSide" Grid.Column="1" Width="100" Margin="12,0,0,0" VerticalAlignment="Center"
+                    <DockPanel Style="{StaticResource Row}">
+                        <ComboBox x:Name="RivalsPerSide" DockPanel.Dock="Right" Width="96" Margin="10,0,0,0" VerticalAlignment="Center"
                                   AutomationProperties.Name="{x:Static host:SettingsTexts.RivalsPerSide}"
                                   SelectionChanged="RivalsPerSide_SelectionChanged" />
-                    </Grid>
-                    <Border Style="{StaticResource Divider}" />
-                    <Grid Style="{StaticResource Line}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="{x:Static host:SettingsTexts.TowerOrder}" />
-                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.TowerOrderHelp}" />
+                        <StackPanel Style="{StaticResource RowName}">
+                            <TextBlock Text="{x:Static host:SettingsTexts.RivalsPerSide}" TextWrapping="Wrap" />
+                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.RivalsPerSideHelp}" />
                         </StackPanel>
-                        <ComboBox x:Name="TowerOrder" Grid.Column="1" Width="160" Margin="12,0,0,0" VerticalAlignment="Center"
+                    </DockPanel>
+                    <Border Style="{StaticResource Divider}" />
+                    <DockPanel Style="{StaticResource Row}">
+                        <ComboBox x:Name="TowerOrder" DockPanel.Dock="Right" Width="140" Margin="10,0,0,0" VerticalAlignment="Center"
                                   AutomationProperties.Name="{x:Static host:SettingsTexts.TowerOrder}"
                                   SelectionChanged="TowerOrder_SelectionChanged" />
-                    </Grid>
-                    <Border Style="{StaticResource Divider}" />
-                    <Grid Style="{StaticResource Line}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="{x:Static host:SettingsTexts.PinnedClub}" />
-                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.PinnedClubHelp}" />
+                        <StackPanel Style="{StaticResource RowName}">
+                            <TextBlock Text="{x:Static host:SettingsTexts.TowerOrder}" TextWrapping="Wrap" />
+                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.TowerOrderHelp}" />
                         </StackPanel>
-                        <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
-                            <ComboBox x:Name="PinnedClub" Width="260"
+                    </DockPanel>
+                    <Border Style="{StaticResource Divider}" />
+                    <DockPanel Style="{StaticResource Row}">
+                        <StackPanel DockPanel.Dock="Right" Margin="10,0,0,0" Orientation="Horizontal" VerticalAlignment="Center">
+                            <ComboBox x:Name="PinnedClub" Width="220" VerticalAlignment="Center"
                                       AutomationProperties.Name="{x:Static host:SettingsTexts.PinnedClub}"
                                       SelectionChanged="PinnedClub_SelectionChanged" />
-                            <ui:Button x:Name="LoadClubs" Margin="0,8,0,0" HorizontalAlignment="Right"
+                            <ui:Button x:Name="LoadClubs" Margin="8,0,0,0" VerticalAlignment="Center"
                                        Content="{x:Static host:SettingsTexts.LoadMyClubs}" Click="LoadClubs_Click" />
                         </StackPanel>
-                        <TextBlock x:Name="ClubsLine" Grid.Row="1" Grid.ColumnSpan="2" Margin="0,8,0,0" Style="{StaticResource Small}"
-                                   Visibility="Collapsed" />
-                    </Grid>
-                    <Border Style="{StaticResource Divider}" />
-                    <Grid Style="{StaticResource Line}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="{x:Static host:SettingsTexts.ShowTestTower}" />
-                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.ShowTestTowerHelp}" />
+                        <StackPanel Style="{StaticResource RowName}">
+                            <TextBlock Text="{x:Static host:SettingsTexts.PinnedClub}" TextWrapping="Wrap" />
+                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.PinnedClubHelp}" />
+                            <TextBlock x:Name="ClubsLine" Margin="0,4,0,0" Style="{StaticResource Small}" Visibility="Collapsed" />
                         </StackPanel>
-                        <ui:ToggleSwitch x:Name="TestTower" Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center"
+                    </DockPanel>
+                    <Border Style="{StaticResource Divider}" />
+                    <DockPanel Style="{StaticResource Row}">
+                        <ui:ToggleSwitch x:Name="TestTower" DockPanel.Dock="Right" Margin="10,0,0,0" VerticalAlignment="Center"
                                          AutomationProperties.Name="{x:Static host:SettingsTexts.ShowTestTower}"
                                          Click="TestTower_Click" />
-                    </Grid>
+                        <StackPanel Style="{StaticResource RowName}">
+                            <TextBlock Text="{x:Static host:SettingsTexts.ShowTestTower}" TextWrapping="Wrap" />
+                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.ShowTestTowerHelp}" />
+                        </StackPanel>
+                    </DockPanel>
                 </StackPanel>
             </Border>
 
             <TextBlock Style="{StaticResource GroupTitle}" Text="Time Trial" />
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <Grid Style="{StaticResource Line}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="{x:Static host:SettingsTexts.TimeTrialTower}" />
-                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.TimeTrialTowerHelp}" />
-                        </StackPanel>
-                        <ui:ToggleSwitch x:Name="TimeTrialOn" Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center"
+                    <DockPanel Style="{StaticResource Row}">
+                        <ui:ToggleSwitch x:Name="TimeTrialOn" DockPanel.Dock="Right" Margin="10,0,0,0" VerticalAlignment="Center"
                                          AutomationProperties.Name="{x:Static host:SettingsTexts.TimeTrialTower}"
                                          Click="TimeTrialOn_Click" />
-                    </Grid>
-                    <Border Style="{StaticResource Divider}" />
-                    <Grid Style="{StaticResource Line}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="{x:Static host:SettingsTexts.TimeTrialSurface}" />
-                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.TimeTrialSurfaceHelp}" />
+                        <StackPanel Style="{StaticResource RowName}">
+                            <TextBlock Text="{x:Static host:SettingsTexts.TimeTrialTower}" TextWrapping="Wrap" />
+                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.TimeTrialTowerHelp}" />
                         </StackPanel>
-                        <ComboBox x:Name="TimeTrialSurface" Grid.Column="1" Width="100" Margin="12,0,0,0" VerticalAlignment="Center"
+                    </DockPanel>
+                    <Border Style="{StaticResource Divider}" />
+                    <DockPanel Style="{StaticResource Row}">
+                        <ComboBox x:Name="TimeTrialSurface" DockPanel.Dock="Right" Width="96" Margin="10,0,0,0" VerticalAlignment="Center"
                                   AutomationProperties.Name="{x:Static host:SettingsTexts.TimeTrialSurface}"
                                   SelectionChanged="TimeTrialSurface_SelectionChanged" />
-                    </Grid>
-                    <Border Style="{StaticResource Divider}" />
-                    <Grid Style="{StaticResource Line}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="{x:Static host:SettingsTexts.TimeTrialRivals}" />
-                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.TimeTrialRivalsHelp}" />
+                        <StackPanel Style="{StaticResource RowName}">
+                            <TextBlock Text="{x:Static host:SettingsTexts.TimeTrialSurface}" TextWrapping="Wrap" />
+                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.TimeTrialSurfaceHelp}" />
                         </StackPanel>
-                        <ComboBox x:Name="TimeTrialBoard" Grid.Column="1" Width="160" Margin="12,0,0,0" VerticalAlignment="Center"
+                    </DockPanel>
+                    <Border Style="{StaticResource Divider}" />
+                    <DockPanel Style="{StaticResource Row}">
+                        <ComboBox x:Name="TimeTrialBoard" DockPanel.Dock="Right" Width="140" Margin="10,0,0,0" VerticalAlignment="Center"
                                   AutomationProperties.Name="{x:Static host:SettingsTexts.TimeTrialRivals}"
                                   SelectionChanged="TimeTrialBoard_SelectionChanged" />
-                    </Grid>
+                        <StackPanel Style="{StaticResource RowName}">
+                            <TextBlock Text="{x:Static host:SettingsTexts.TimeTrialRivals}" TextWrapping="Wrap" />
+                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.TimeTrialRivalsHelp}" />
+                        </StackPanel>
+                    </DockPanel>
                     <Border Style="{StaticResource Divider}" />
                     <TextBlock Margin="14,10" Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.TimeTrialNote}" />
                 </StackPanel>
@@ -156,66 +96,49 @@
             <TextBlock Style="{StaticResource GroupTitle}" Text="After the finish" />
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <Grid Style="{StaticResource Line}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="{x:Static host:SettingsTexts.ResultHold}" />
-                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.ResultHoldHelp}" />
-                        </StackPanel>
-                        <StackPanel Grid.Column="1" Margin="12,0,0,0" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Slider x:Name="ResultHold" Width="220" Minimum="0" Maximum="120" IsSnapToTickEnabled="True"
+                    <DockPanel Style="{StaticResource Row}">
+                        <StackPanel DockPanel.Dock="Right" Margin="10,0,0,0" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Slider x:Name="ResultHold" Width="130" Minimum="0" Maximum="120" IsSnapToTickEnabled="True"
                                     TickFrequency="1" SmallChange="1" LargeChange="5" VerticalAlignment="Center"
                                     AutomationProperties.Name="{x:Static host:SettingsTexts.ResultHold}"
                                     ValueChanged="ResultHold_ValueChanged" />
-                            <TextBlock x:Name="ResultHoldText" Width="48" Margin="8,0,0,0" VerticalAlignment="Center"
-                                       TextAlignment="Right" />
+                            <TextBlock x:Name="ResultHoldText" Style="{StaticResource Value}" />
                         </StackPanel>
-                    </Grid>
+                        <StackPanel Style="{StaticResource RowName}">
+                            <TextBlock Text="{x:Static host:SettingsTexts.ResultHold}" TextWrapping="Wrap" />
+                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.ResultHoldHelp}" />
+                        </StackPanel>
+                    </DockPanel>
                     <Border Style="{StaticResource Divider}" />
-                    <Grid Style="{StaticResource Line}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="{x:Static host:SettingsTexts.AlwaysShow}" />
-                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.AlwaysShowHelp}" />
-                        </StackPanel>
-                        <ui:ToggleSwitch x:Name="AlwaysShow" Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center"
+                    <DockPanel Style="{StaticResource Row}">
+                        <ui:ToggleSwitch x:Name="AlwaysShow" DockPanel.Dock="Right" Margin="10,0,0,0" VerticalAlignment="Center"
                                          AutomationProperties.Name="{x:Static host:SettingsTexts.AlwaysShow}"
                                          Click="AlwaysShow_Click" />
-                    </Grid>
-                    <Border Style="{StaticResource Divider}" />
-                    <Grid Style="{StaticResource Line}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="{x:Static host:SettingsTexts.RallyStandings}" />
-                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.RallyStandingsHelp}" />
+                        <StackPanel Style="{StaticResource RowName}">
+                            <TextBlock Text="{x:Static host:SettingsTexts.AlwaysShow}" TextWrapping="Wrap" />
+                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.AlwaysShowHelp}" />
                         </StackPanel>
-                        <ui:ToggleSwitch x:Name="StandingsOn" Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center"
+                    </DockPanel>
+                    <Border Style="{StaticResource Divider}" />
+                    <DockPanel Style="{StaticResource Row}">
+                        <ui:ToggleSwitch x:Name="StandingsOn" DockPanel.Dock="Right" Margin="10,0,0,0" VerticalAlignment="Center"
                                          AutomationProperties.Name="{x:Static host:SettingsTexts.RallyStandings}"
                                          Click="StandingsOn_Click" />
-                    </Grid>
-                    <Border Style="{StaticResource Divider}" />
-                    <Grid Style="{StaticResource Line}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="{x:Static host:SettingsTexts.StandingsRows}" />
-                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.StandingsRowsHelp}" />
+                        <StackPanel Style="{StaticResource RowName}">
+                            <TextBlock Text="{x:Static host:SettingsTexts.RallyStandings}" TextWrapping="Wrap" />
+                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.RallyStandingsHelp}" />
                         </StackPanel>
-                        <ComboBox x:Name="StandingsRows" Grid.Column="1" Width="100" Margin="12,0,0,0" VerticalAlignment="Center"
+                    </DockPanel>
+                    <Border Style="{StaticResource Divider}" />
+                    <DockPanel Style="{StaticResource Row}">
+                        <ComboBox x:Name="StandingsRows" DockPanel.Dock="Right" Width="96" Margin="10,0,0,0" VerticalAlignment="Center"
                                   AutomationProperties.Name="{x:Static host:SettingsTexts.StandingsRows}"
                                   SelectionChanged="StandingsRows_SelectionChanged" />
-                    </Grid>
+                        <StackPanel Style="{StaticResource RowName}">
+                            <TextBlock Text="{x:Static host:SettingsTexts.StandingsRows}" TextWrapping="Wrap" />
+                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.StandingsRowsHelp}" />
+                        </StackPanel>
+                    </DockPanel>
                 </StackPanel>
             </Border>
         </StackPanel>

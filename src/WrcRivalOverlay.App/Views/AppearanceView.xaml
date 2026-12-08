@@ -6,217 +6,210 @@
              xmlns:host="clr-namespace:WrcRivalOverlay.Host;assembly=WrcRivalOverlay.Host"
              xmlns:views="clr-namespace:WrcRivalOverlay.App.Views">
     <UserControl.Resources>
-        <Style x:Key="Card" TargetType="Border">
-            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="6" />
-        </Style>
-        <Style x:Key="Small" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-        </Style>
-        <Style x:Key="Divider" TargetType="Border">
-            <Setter Property="Height" Value="1" />
-            <Setter Property="Background" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
-        </Style>
-        <!-- The name and help on top, the control under it: the left column is too narrow for both side by side. -->
-        <Style x:Key="Line" TargetType="StackPanel">
-            <Setter Property="Margin" Value="14,10" />
-        </Style>
-        <Style x:Key="Control" TargetType="DockPanel">
-            <Setter Property="Margin" Value="0,6,0,0" />
-            <Setter Property="LastChildFill" Value="True" />
-        </Style>
-        <Style x:Key="Value" TargetType="TextBlock">
-            <Setter Property="Width" Value="48" />
-            <Setter Property="Margin" Value="8,0,0,0" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="TextAlignment" Value="Right" />
-        </Style>
         <Style x:Key="Swatch" TargetType="Border">
-            <Setter Property="Width" Value="24" />
-            <Setter Property="Height" Value="24" />
+            <Setter Property="Width" Value="22" />
+            <Setter Property="Height" Value="22" />
             <Setter Property="Margin" Value="8,0,0,0" />
             <Setter Property="CornerRadius" Value="4" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ControlStrongStrokeColorDefaultBrush}" />
             <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-        <Style x:Key="GroupTitle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="14" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Margin" Value="2,18,0,8" />
         </Style>
     </UserControl.Resources>
 
-    <Grid Margin="16,12,16,16">
+    <Grid Margin="16,14,16,16">
         <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="1.5*" />
+            <ColumnDefinition Width="14" />
             <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="16" />
-            <ColumnDefinition Width="1.1*" />
         </Grid.ColumnDefinitions>
 
+        <!-- Every setting is a row: its name with its help under it on the left, its control on the right. -->
         <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="0,0,12,0">
-                <TextBlock Style="{StaticResource GroupTitle}" Margin="2,0,0,8" Text="Place and size" />
+            <StackPanel Margin="0,0,6,0">
+                <TextBlock Style="{StaticResource FirstGroupTitle}" Text="Place and size" />
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
-                        <StackPanel Style="{StaticResource Line}">
-                            <TextBlock Text="{x:Static host:SettingsTexts.Corner}" />
-                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.CornerHelp}" />
-                            <ComboBox x:Name="Corner" Width="180" Margin="0,6,0,0" HorizontalAlignment="Left"
+                        <DockPanel Style="{StaticResource Row}">
+                            <ComboBox x:Name="Corner" DockPanel.Dock="Right" Width="130" Margin="10,0,0,0" VerticalAlignment="Center"
                                       AutomationProperties.Name="{x:Static host:SettingsTexts.Corner}"
                                       SelectionChanged="Corner_SelectionChanged" />
-                        </StackPanel>
+                            <StackPanel Style="{StaticResource RowName}">
+                                <TextBlock Text="{x:Static host:SettingsTexts.Corner}" TextWrapping="Wrap" />
+                                <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.CornerHelp}" />
+                            </StackPanel>
+                        </DockPanel>
                         <Border Style="{StaticResource Divider}" />
-                        <StackPanel Style="{StaticResource Line}">
-                            <TextBlock Text="{x:Static host:SettingsTexts.DistanceFromEdges}" />
-                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.DistanceFromEdgesHelp}" />
-                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                <TextBox x:Name="OffsetX" Width="90" AutomationProperties.AutomationId="OffsetX"
+                        <DockPanel Style="{StaticResource Row}">
+                            <StackPanel DockPanel.Dock="Right" Margin="10,0,0,0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBox x:Name="OffsetX" Width="64" AutomationProperties.AutomationId="OffsetX"
                                          AutomationProperties.Name="Distance from the side, px" />
-                                <TextBox x:Name="OffsetY" Width="90" Margin="8,0,0,0" AutomationProperties.AutomationId="OffsetY"
+                                <TextBox x:Name="OffsetY" Width="64" Margin="8,0,0,0" AutomationProperties.AutomationId="OffsetY"
                                          AutomationProperties.Name="Distance from the top or bottom, px" />
                             </StackPanel>
-                        </StackPanel>
+                            <StackPanel Style="{StaticResource RowName}">
+                                <TextBlock Text="{x:Static host:SettingsTexts.DistanceFromEdges}" TextWrapping="Wrap" />
+                                <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.DistanceFromEdgesHelp}" />
+                            </StackPanel>
+                        </DockPanel>
                         <Border Style="{StaticResource Divider}" />
-                        <StackPanel Style="{StaticResource Line}">
-                            <TextBlock Text="{x:Static host:SettingsTexts.Size}" />
-                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.SizeHelp}" />
-                            <DockPanel Style="{StaticResource Control}">
-                                <TextBlock x:Name="SizeText" DockPanel.Dock="Right" Style="{StaticResource Value}" />
-                                <Slider x:Name="Size" Minimum="50" Maximum="200" IsSnapToTickEnabled="True" TickFrequency="5"
+                        <DockPanel Style="{StaticResource Row}">
+                            <StackPanel DockPanel.Dock="Right" Margin="10,0,0,0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Slider x:Name="Size" Width="130" Minimum="50" Maximum="200" IsSnapToTickEnabled="True" TickFrequency="5"
                                         SmallChange="5" LargeChange="25" VerticalAlignment="Center"
                                         AutomationProperties.Name="{x:Static host:SettingsTexts.Size}"
                                         ValueChanged="Percent_ValueChanged" />
-                            </DockPanel>
-                        </StackPanel>
+                                <TextBlock x:Name="SizeText" Style="{StaticResource Value}" />
+                            </StackPanel>
+                            <StackPanel Style="{StaticResource RowName}">
+                                <TextBlock Text="{x:Static host:SettingsTexts.Size}" TextWrapping="Wrap" />
+                                <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.SizeHelp}" />
+                            </StackPanel>
+                        </DockPanel>
                     </StackPanel>
                 </Border>
 
                 <TextBlock Style="{StaticResource GroupTitle}" Text="Colours" />
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
-                        <StackPanel Style="{StaticResource Line}">
-                            <TextBlock Text="{x:Static host:SettingsTexts.AheadColour}" />
-                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.AheadColourHelp}" />
-                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                <TextBox x:Name="AheadColor" Width="110"
+                        <DockPanel Style="{StaticResource Row}">
+                            <StackPanel DockPanel.Dock="Right" Margin="10,0,0,0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBox x:Name="AheadColor" Style="{StaticResource Mono}" Width="92"
                                          AutomationProperties.Name="{x:Static host:SettingsTexts.AheadColour}" />
                                 <Border x:Name="AheadSwatch" Style="{StaticResource Swatch}" />
                             </StackPanel>
-                        </StackPanel>
+                            <StackPanel Style="{StaticResource RowName}">
+                                <TextBlock Text="{x:Static host:SettingsTexts.AheadColour}" TextWrapping="Wrap" />
+                                <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.AheadColourHelp}" />
+                            </StackPanel>
+                        </DockPanel>
                         <Border Style="{StaticResource Divider}" />
-                        <StackPanel Style="{StaticResource Line}">
-                            <TextBlock Text="{x:Static host:SettingsTexts.BehindColour}" />
-                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.BehindColourHelp}" />
-                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                <TextBox x:Name="BehindColor" Width="110"
+                        <DockPanel Style="{StaticResource Row}">
+                            <StackPanel DockPanel.Dock="Right" Margin="10,0,0,0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBox x:Name="BehindColor" Style="{StaticResource Mono}" Width="92"
                                          AutomationProperties.Name="{x:Static host:SettingsTexts.BehindColour}" />
                                 <Border x:Name="BehindSwatch" Style="{StaticResource Swatch}" />
                             </StackPanel>
-                        </StackPanel>
+                            <StackPanel Style="{StaticResource RowName}">
+                                <TextBlock Text="{x:Static host:SettingsTexts.BehindColour}" TextWrapping="Wrap" />
+                                <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.BehindColourHelp}" />
+                            </StackPanel>
+                        </DockPanel>
                         <Border Style="{StaticResource Divider}" />
-                        <StackPanel Style="{StaticResource Line}">
-                            <TextBlock Text="{x:Static host:SettingsTexts.HighlightColour}" />
-                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.HighlightColourHelp}" />
-                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                <TextBox x:Name="HighlightColor" Width="110"
+                        <DockPanel Style="{StaticResource Row}">
+                            <StackPanel DockPanel.Dock="Right" Margin="10,0,0,0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBox x:Name="HighlightColor" Style="{StaticResource Mono}" Width="92"
                                          AutomationProperties.Name="{x:Static host:SettingsTexts.HighlightColour}" />
                                 <Border x:Name="HighlightSwatch" Style="{StaticResource Swatch}" />
                             </StackPanel>
-                        </StackPanel>
+                            <StackPanel Style="{StaticResource RowName}">
+                                <TextBlock Text="{x:Static host:SettingsTexts.HighlightColour}" TextWrapping="Wrap" />
+                                <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.HighlightColourHelp}" />
+                            </StackPanel>
+                        </DockPanel>
                         <Border Style="{StaticResource Divider}" />
-                        <StackPanel Style="{StaticResource Line}">
-                            <TextBlock Text="{x:Static host:SettingsTexts.PanelOpacity}" />
-                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.PanelOpacityHelp}" />
-                            <DockPanel Style="{StaticResource Control}">
-                                <TextBlock x:Name="PanelOpacityText" DockPanel.Dock="Right" Style="{StaticResource Value}" />
-                                <Slider x:Name="PanelOpacity" Minimum="0" Maximum="100" IsSnapToTickEnabled="True" TickFrequency="1"
+                        <DockPanel Style="{StaticResource Row}">
+                            <StackPanel DockPanel.Dock="Right" Margin="10,0,0,0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Slider x:Name="PanelOpacity" Width="130" Minimum="0" Maximum="100" IsSnapToTickEnabled="True" TickFrequency="1"
                                         SmallChange="1" LargeChange="10" VerticalAlignment="Center"
                                         AutomationProperties.Name="{x:Static host:SettingsTexts.PanelOpacity}"
                                         ValueChanged="Percent_ValueChanged" />
-                            </DockPanel>
-                        </StackPanel>
+                                <TextBlock x:Name="PanelOpacityText" Style="{StaticResource Value}" />
+                            </StackPanel>
+                            <StackPanel Style="{StaticResource RowName}">
+                                <TextBlock Text="{x:Static host:SettingsTexts.PanelOpacity}" TextWrapping="Wrap" />
+                                <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.PanelOpacityHelp}" />
+                            </StackPanel>
+                        </DockPanel>
                     </StackPanel>
                 </Border>
 
                 <TextBlock Style="{StaticResource GroupTitle}" Text="Text sizes" />
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
-                        <StackPanel Style="{StaticResource Line}">
-                            <TextBlock Text="{x:Static host:SettingsTexts.TitleText}" />
-                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.TitleTextHelp}" />
-                            <DockPanel Style="{StaticResource Control}">
-                                <TextBlock x:Name="TitleSizeText" DockPanel.Dock="Right" Style="{StaticResource Value}" />
-                                <Slider x:Name="TitleSize" Minimum="50" Maximum="200" IsSnapToTickEnabled="True" TickFrequency="5"
+                        <DockPanel Style="{StaticResource Row}">
+                            <StackPanel DockPanel.Dock="Right" Margin="10,0,0,0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Slider x:Name="TitleSize" Width="130" Minimum="50" Maximum="200" IsSnapToTickEnabled="True" TickFrequency="5"
                                         SmallChange="5" LargeChange="25" VerticalAlignment="Center"
                                         AutomationProperties.Name="{x:Static host:SettingsTexts.TitleText}"
                                         ValueChanged="Percent_ValueChanged" />
-                            </DockPanel>
-                        </StackPanel>
+                                <TextBlock x:Name="TitleSizeText" Style="{StaticResource Value}" />
+                            </StackPanel>
+                            <StackPanel Style="{StaticResource RowName}">
+                                <TextBlock Text="{x:Static host:SettingsTexts.TitleText}" TextWrapping="Wrap" />
+                                <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.TitleTextHelp}" />
+                            </StackPanel>
+                        </DockPanel>
                         <Border Style="{StaticResource Divider}" />
-                        <StackPanel Style="{StaticResource Line}">
-                            <TextBlock Text="{x:Static host:SettingsTexts.HeadingsText}" />
-                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.HeadingsTextHelp}" />
-                            <DockPanel Style="{StaticResource Control}">
-                                <TextBlock x:Name="HeadingsSizeText" DockPanel.Dock="Right" Style="{StaticResource Value}" />
-                                <Slider x:Name="HeadingsSize" Minimum="50" Maximum="200" IsSnapToTickEnabled="True" TickFrequency="5"
+                        <DockPanel Style="{StaticResource Row}">
+                            <StackPanel DockPanel.Dock="Right" Margin="10,0,0,0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Slider x:Name="HeadingsSize" Width="130" Minimum="50" Maximum="200" IsSnapToTickEnabled="True" TickFrequency="5"
                                         SmallChange="5" LargeChange="25" VerticalAlignment="Center"
                                         AutomationProperties.Name="{x:Static host:SettingsTexts.HeadingsText}"
                                         ValueChanged="Percent_ValueChanged" />
-                            </DockPanel>
-                        </StackPanel>
+                                <TextBlock x:Name="HeadingsSizeText" Style="{StaticResource Value}" />
+                            </StackPanel>
+                            <StackPanel Style="{StaticResource RowName}">
+                                <TextBlock Text="{x:Static host:SettingsTexts.HeadingsText}" TextWrapping="Wrap" />
+                                <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.HeadingsTextHelp}" />
+                            </StackPanel>
+                        </DockPanel>
                         <Border Style="{StaticResource Divider}" />
-                        <StackPanel Style="{StaticResource Line}">
-                            <TextBlock Text="{x:Static host:SettingsTexts.NamesText}" />
-                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.NamesTextHelp}" />
-                            <DockPanel Style="{StaticResource Control}">
-                                <TextBlock x:Name="NamesSizeText" DockPanel.Dock="Right" Style="{StaticResource Value}" />
-                                <Slider x:Name="NamesSize" Minimum="50" Maximum="200" IsSnapToTickEnabled="True" TickFrequency="5"
+                        <DockPanel Style="{StaticResource Row}">
+                            <StackPanel DockPanel.Dock="Right" Margin="10,0,0,0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Slider x:Name="NamesSize" Width="130" Minimum="50" Maximum="200" IsSnapToTickEnabled="True" TickFrequency="5"
                                         SmallChange="5" LargeChange="25" VerticalAlignment="Center"
                                         AutomationProperties.Name="{x:Static host:SettingsTexts.NamesText}"
                                         ValueChanged="Percent_ValueChanged" />
-                            </DockPanel>
-                        </StackPanel>
+                                <TextBlock x:Name="NamesSizeText" Style="{StaticResource Value}" />
+                            </StackPanel>
+                            <StackPanel Style="{StaticResource RowName}">
+                                <TextBlock Text="{x:Static host:SettingsTexts.NamesText}" TextWrapping="Wrap" />
+                                <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.NamesTextHelp}" />
+                            </StackPanel>
+                        </DockPanel>
                         <Border Style="{StaticResource Divider}" />
-                        <StackPanel Style="{StaticResource Line}">
-                            <TextBlock Text="{x:Static host:SettingsTexts.PositionsText}" />
-                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.PositionsTextHelp}" />
-                            <DockPanel Style="{StaticResource Control}">
-                                <TextBlock x:Name="PositionsSizeText" DockPanel.Dock="Right" Style="{StaticResource Value}" />
-                                <Slider x:Name="PositionsSize" Minimum="50" Maximum="200" IsSnapToTickEnabled="True" TickFrequency="5"
+                        <DockPanel Style="{StaticResource Row}">
+                            <StackPanel DockPanel.Dock="Right" Margin="10,0,0,0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Slider x:Name="PositionsSize" Width="130" Minimum="50" Maximum="200" IsSnapToTickEnabled="True" TickFrequency="5"
                                         SmallChange="5" LargeChange="25" VerticalAlignment="Center"
                                         AutomationProperties.Name="{x:Static host:SettingsTexts.PositionsText}"
                                         ValueChanged="Percent_ValueChanged" />
-                            </DockPanel>
-                        </StackPanel>
+                                <TextBlock x:Name="PositionsSizeText" Style="{StaticResource Value}" />
+                            </StackPanel>
+                            <StackPanel Style="{StaticResource RowName}">
+                                <TextBlock Text="{x:Static host:SettingsTexts.PositionsText}" TextWrapping="Wrap" />
+                                <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.PositionsTextHelp}" />
+                            </StackPanel>
+                        </DockPanel>
                         <Border Style="{StaticResource Divider}" />
-                        <StackPanel Style="{StaticResource Line}">
-                            <TextBlock Text="{x:Static host:SettingsTexts.TimesText}" />
-                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.TimesTextHelp}" />
-                            <DockPanel Style="{StaticResource Control}">
-                                <TextBlock x:Name="TimesSizeText" DockPanel.Dock="Right" Style="{StaticResource Value}" />
-                                <Slider x:Name="TimesSize" Minimum="50" Maximum="200" IsSnapToTickEnabled="True" TickFrequency="5"
+                        <DockPanel Style="{StaticResource Row}">
+                            <StackPanel DockPanel.Dock="Right" Margin="10,0,0,0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Slider x:Name="TimesSize" Width="130" Minimum="50" Maximum="200" IsSnapToTickEnabled="True" TickFrequency="5"
                                         SmallChange="5" LargeChange="25" VerticalAlignment="Center"
                                         AutomationProperties.Name="{x:Static host:SettingsTexts.TimesText}"
                                         ValueChanged="Percent_ValueChanged" />
-                            </DockPanel>
-                        </StackPanel>
+                                <TextBlock x:Name="TimesSizeText" Style="{StaticResource Value}" />
+                            </StackPanel>
+                            <StackPanel Style="{StaticResource RowName}">
+                                <TextBlock Text="{x:Static host:SettingsTexts.TimesText}" TextWrapping="Wrap" />
+                                <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.TimesTextHelp}" />
+                            </StackPanel>
+                        </DockPanel>
                         <Border Style="{StaticResource Divider}" />
-                        <StackPanel Style="{StaticResource Line}">
-                            <TextBlock Text="{x:Static host:SettingsTexts.BottomLineText}" />
-                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.BottomLineTextHelp}" />
-                            <DockPanel Style="{StaticResource Control}">
-                                <TextBlock x:Name="BottomLineSizeText" DockPanel.Dock="Right" Style="{StaticResource Value}" />
-                                <Slider x:Name="BottomLineSize" Minimum="50" Maximum="200" IsSnapToTickEnabled="True" TickFrequency="5"
+                        <DockPanel Style="{StaticResource Row}">
+                            <StackPanel DockPanel.Dock="Right" Margin="10,0,0,0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Slider x:Name="BottomLineSize" Width="130" Minimum="50" Maximum="200" IsSnapToTickEnabled="True" TickFrequency="5"
                                         SmallChange="5" LargeChange="25" VerticalAlignment="Center"
                                         AutomationProperties.Name="{x:Static host:SettingsTexts.BottomLineText}"
                                         ValueChanged="Percent_ValueChanged" />
-                            </DockPanel>
-                        </StackPanel>
+                                <TextBlock x:Name="BottomLineSizeText" Style="{StaticResource Value}" />
+                            </StackPanel>
+                            <StackPanel Style="{StaticResource RowName}">
+                                <TextBlock Text="{x:Static host:SettingsTexts.BottomLineText}" TextWrapping="Wrap" />
+                                <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.BottomLineTextHelp}" />
+                            </StackPanel>
+                        </DockPanel>
                     </StackPanel>
                 </Border>
             </StackPanel>
@@ -227,7 +220,7 @@
             <views:TowerPicture x:Name="Picture" Zoomed="True" />
             <TextBlock Style="{StaticResource Small}" Margin="2,8,0,0"
                        Text="A close-up test tower that only this window shows. It never goes out on stream." />
-            <ui:Button x:Name="Reset" Margin="0,12,0,0" Content="{x:Static host:SettingsTexts.ResetAppearance}"
+            <ui:Button x:Name="Reset" Margin="0,10,0,0" Content="{x:Static host:SettingsTexts.ResetAppearance}"
                        Click="Reset_Click" />
         </StackPanel>
     </Grid>
