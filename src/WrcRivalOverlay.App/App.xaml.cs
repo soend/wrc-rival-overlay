@@ -220,6 +220,15 @@ namespace WrcRivalOverlay.App
                     _crashes.Write("during the exit", e);
                 }
             }
+            try
+            {
+                // A notification from the last minute would otherwise leave its icon behind.
+                WindowsNotification.DisposeAll();
+            }
+            catch (Exception e)
+            {
+                _log.Write("Exit: could not take the notification icons away: " + e.GetType().Name + ": " + e.Message);
+            }
             // While Windows shuts down, WPF ends the app itself once the shutdown handler returns.
             if (!_sessionEnding)
                 Shutdown(0);
