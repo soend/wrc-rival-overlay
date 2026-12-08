@@ -9,8 +9,9 @@ app is still running 10 seconds later. Then it visits the four tabs through UI A
 desktop and dumps the window's UI Automation tree as text for each, and tries the exit question. Everything it sees
 goes into -OutDir, which the workflow uploads even when this script fails.
 
-The job fails when the exe exits early, the page never answers, or the app's log or crash.txt holds an unhandled
-exception. Anything that goes wrong with the window, the tabs, the screenshots or the exit question is a warning.
+The job fails when the exe exits early, the page never answers, UI Automation does not load, the main window never
+appears, or the app's log or crash.txt holds an unhandled exception, or cannot be read. Anything that goes wrong with
+the tabs, the screenshots, the tree dumps or the exit question is a warning.
 
 The app finds its data folder through Environment.GetFolderPath(LocalApplicationData), which an environment variable
 does not redirect. So it uses the runner's own %LOCALAPPDATA%\WrcRivalOverlay, which does not exist on a fresh runner.
@@ -62,6 +63,8 @@ function Add-Warning([string]$text) {
 }
 
 function Save-Text([string]$name, [string[]]$lines) {
+    # Windows PowerShell 5.1 refuses an empty -Value.
+    if ($null -eq $lines -or $lines.Length -eq 0) { $lines = @('(nothing)') }
     Set-Content -LiteralPath (Join-Path $OutDir $name) -Value $lines -Encoding UTF8
 }
 
@@ -128,8 +131,7 @@ function Get-Page {
     }
 }
 
-# UI Automation helpers. They are defined here and loaded later, so a runner without UI Automation only loses the
-# window checks.
+# UI Automation helpers. The assemblies load after the app has started, so the page check runs even when they fail.
 function New-PropertyCondition($property, $value) {
     New-Object System.Windows.Automation.PropertyCondition($property, $value)
 }
@@ -138,14 +140,19 @@ function New-AndCondition([object[]]$conditions) {
     [System.Windows.Automation.AndCondition]::new([System.Windows.Automation.Condition[]]$conditions)
 }
 
-function Find-TopWindow([int]$processId, [string]$name, [int]$seconds) {
+# Looks among the desktop's windows and, when $owner is given, among the windows it owns. WPF puts a window with an
+# Owner, such as the exit question, under its owner in UI Automation.
+function Find-AppWindow([int]$processId, [string]$name, [int]$seconds, $owner = $null) {
     $ae = [System.Windows.Automation.AutomationElement]
+    $children = [System.Windows.Automation.TreeScope]::Children
     $condition = New-AndCondition @(
         (New-PropertyCondition $ae::ProcessIdProperty $processId),
+        (New-PropertyCondition $ae::ControlTypeProperty ([System.Windows.Automation.ControlType]::Window)),
         (New-PropertyCondition $ae::NameProperty $name))
     $deadline = (Get-Date).AddSeconds($seconds)
     do {
-        $found = $ae::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Children, $condition)
+        $found = $ae::RootElement.FindFirst($children, $condition)
+        if ($null -eq $found -and $null -ne $owner) { $found = $owner.FindFirst($children, $condition) }
         if ($null -ne $found) { return $found }
         Start-Sleep -Milliseconds 500
     } while ((Get-Date) -lt $deadline)
@@ -156,6 +163,8 @@ function Show-AppWindow($element) {
     try {
         $handle = [IntPtr]$element.Current.NativeWindowHandle
         if ([SmokeWin]::IsIconic($handle)) { [SmokeWin]::ShowWindow($handle, 9) | Out-Null }
+        # Already in front. An Alt tap now would only show the window's access keys.
+        if ([SmokeWin]::GetForegroundWindow() -eq $handle) { return }
         # Windows lets a process bring another one's window to the front only right after input. A tap of Alt counts.
         [SmokeWin]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero)
         [SmokeWin]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero)
@@ -177,13 +186,18 @@ function Format-Element($element) {
         $current.AutomationId, $current.IsEnabled, $current.IsOffscreen
 }
 
-function Save-Tree($root, [string]$name) {
+# Stops at 3000 elements or after $seconds, whichever comes first. WebView2's pages bring Chromium's tree, where each
+# element costs calls into another process, and the step's timeout would end the script before it collects the logs.
+function Save-Tree($root, [string]$name, [int]$seconds = 30) {
     $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
     $lines = New-Object System.Collections.Generic.List[string]
     $limit = 3000
+    $deadline = (Get-Date).AddSeconds($seconds)
+    $late = $false
     $stack = New-Object System.Collections.Generic.Stack[object]
     $stack.Push(@($root, 0))
     while ($stack.Count -gt 0 -and $lines.Count -lt $limit) {
+        if ((Get-Date) -gt $deadline) { $late = $true; break }
         $item = $stack.Pop()
         $element = $item[0]
         $depth = $item[1]
@@ -192,7 +206,8 @@ function Save-Tree($root, [string]$name) {
             if ($depth -ge 40) { continue }
             $children = New-Object System.Collections.Generic.List[object]
             $child = $walker.GetFirstChild($element)
-            while ($null -ne $child) {
+            while ($null -ne $child -and ($lines.Count + $children.Count) -lt $limit) {
+                if ((Get-Date) -gt $deadline) { $late = $true; break }
                 $children.Add($child)
                 $child = $walker.GetNextSibling($child)
             }
@@ -202,7 +217,8 @@ function Save-Tree($root, [string]$name) {
             $lines.Add(('  ' * $depth) + "(element gone: $($_.Exception.Message))")
         }
     }
-    if ($lines.Count -ge $limit) { $lines.Add("(stopped at $limit elements)") }
+    if ($late) { $lines.Add("(stopped after $seconds seconds, so the tree is incomplete)") }
+    elseif ($lines.Count -ge $limit -or $stack.Count -gt 0) { $lines.Add("(stopped at $limit elements, so the tree is incomplete)") }
     Save-Text $name $lines
     Write-Note "Saved $name with $($lines.Count) lines"
 }
@@ -318,11 +334,11 @@ try {
         $window = $null
         try {
             Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
-            $window = Find-TopWindow $process.Id $WindowTitle 20
-            if ($null -eq $window) { Add-Warning "No window titled '$WindowTitle' appeared for the app's process" }
+            $window = Find-AppWindow $process.Id $WindowTitle 20
+            if ($null -eq $window) { Add-Failure "No window titled '$WindowTitle' appeared for the app's process within 20 seconds" }
         }
         catch {
-            Add-Warning "UI Automation failed: $($_.Exception.Message)"
+            Add-Failure "UI Automation failed, so the window, the tabs and the exit question went unchecked: $($_.Exception.Message)"
         }
 
         if ($null -eq $window) {
@@ -360,12 +376,7 @@ try {
                 $windowPattern = $window.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern)
                 $windowPattern.Close()
                 Write-Note 'Asked the main window to close'
-                $question = Find-TopWindow $process.Id $ExitTitle 10
-                if ($null -eq $question) {
-                    $ae = [System.Windows.Automation.AutomationElement]
-                    $question = $window.FindFirst([System.Windows.Automation.TreeScope]::Descendants,
-                        (New-PropertyCondition $ae::NameProperty $ExitTitle))
-                }
+                $question = Find-AppWindow $process.Id $ExitTitle 10 $window
                 if ($null -eq $question) { throw "no window titled '$ExitTitle' appeared" }
                 Show-AppWindow $question
                 Save-Screenshot '05-exit-question.png'
@@ -404,18 +415,31 @@ finally {
         $process.WaitForExit(10000) | Out-Null
     }
 
-    try {
-        if (Test-Path -LiteralPath $dataFolder) {
-            $logs = Join-Path $dataFolder 'logs'
-            if (Test-Path -LiteralPath $logs) { Copy-Item -LiteralPath $logs -Destination $OutDir -Recurse -Force }
-            else { Add-Warning "The app wrote no logs folder in $dataFolder" }
-            foreach ($file in 'crash.txt', 'app.json', 'settings.json') {
-                $path = Join-Path $dataFolder $file
-                if (Test-Path -LiteralPath $path) { Copy-Item -LiteralPath $path -Destination $OutDir -Force }
+    $logs = Join-Path $dataFolder 'logs'
+    $crashFile = Join-Path $dataFolder 'crash.txt'
+    # Each piece is collected on its own, so one that fails does not stop the others.
+    if (-not (Test-Path -LiteralPath $dataFolder)) {
+        Add-Warning "The app made no data folder at $dataFolder"
+    }
+    else {
+        if (Test-Path -LiteralPath $logs) {
+            try { Copy-Item -LiteralPath $logs -Destination $OutDir -Recurse -Force }
+            catch { Add-Warning "Copying the logs folder failed: $($_.Exception.Message)" }
+        }
+        else {
+            Add-Warning "The app wrote no logs folder in $dataFolder"
+        }
+        foreach ($file in 'crash.txt', 'app.json', 'settings.json') {
+            $path = Join-Path $dataFolder $file
+            if (Test-Path -LiteralPath $path) {
+                try { Copy-Item -LiteralPath $path -Destination $OutDir -Force }
+                catch { Add-Warning "Copying $file failed: $($_.Exception.Message)" }
             }
+        }
+        try {
             # The browser profiles hold thousands of small files, so they are listed by total size only.
             $profiles = 'browser', 'preview', 'app-preview'
-            $dataListing = Get-ChildItem -LiteralPath $dataFolder -Force | Sort-Object Name | ForEach-Object {
+            $dataListing = @(Get-ChildItem -LiteralPath $dataFolder -Force | Sort-Object Name | ForEach-Object {
                 if ($_.PSIsContainer -and $profiles -contains $_.Name) {
                     $size = (Get-ChildItem -LiteralPath $_.FullName -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum
                     '{0,10}  {1}\  (browser profile, total)' -f [long]$size, $_.Name
@@ -428,30 +452,50 @@ finally {
                 else {
                     '{0,10}  {1}' -f $_.Length, $_.Name
                 }
-            }
+            })
             Save-Text 'data-folder.txt' $dataListing
         }
-        else {
-            Add-Warning "The app made no data folder at $dataFolder"
+        catch {
+            Add-Warning "Listing the data folder failed: $($_.Exception.Message)"
         }
+    }
 
-        # A crash that gets past the app's own handlers lands in the Application event log.
-        if ($null -ne $started) {
-            $events = Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $started } -ErrorAction SilentlyContinue |
+    # A crash that gets past the app's own handlers lands in the Application event log.
+    if ($null -ne $started) {
+        try {
+            $events = @(Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $started } -ErrorAction SilentlyContinue |
                 Where-Object { $_.ProviderName -in '.NET Runtime', 'Application Error', 'Windows Error Reporting' } |
-                ForEach-Object { "$($_.TimeCreated.ToString('HH:mm:ss')) $($_.ProviderName) $($_.Id)`n$($_.Message)`n" }
-            Save-Text 'events.txt' $(if ($events) { $events } else { 'No .NET Runtime, Application Error or Windows Error Reporting events since the start.' })
+                ForEach-Object { "$($_.TimeCreated.ToString('HH:mm:ss')) $($_.ProviderName) $($_.Id)`n$($_.Message)`n" })
+            Save-Text 'events.txt' $(if ($events.Count -gt 0) { $events } else { 'No .NET Runtime, Application Error or Windows Error Reporting events since the start.' })
         }
+        catch {
+            Add-Warning "Reading the Application event log failed: $($_.Exception.Message)"
+        }
+    }
+
+    # The crash check reads the app's own files, not the copies, so a failed copy cannot hide a crash. A file it
+    # cannot read fails the test for the same reason.
+    try {
+        $crashSources = New-Object System.Collections.Generic.List[string]
+        if (Test-Path -LiteralPath $logs) {
+            Get-ChildItem -LiteralPath $logs -Recurse -File | Where-Object { $_.Extension -eq '.log' } |
+                ForEach-Object { $crashSources.Add($_.FullName) }
+        }
+        if (Test-Path -LiteralPath $crashFile) { $crashSources.Add($crashFile) }
+        foreach ($source in $crashSources) {
+            try {
+                foreach ($line in @(Select-String -LiteralPath $source -SimpleMatch 'Unhandled exception')) {
+                    Add-Failure "$($line.Filename) line $($line.LineNumber): $($line.Line)"
+                }
+            }
+            catch {
+                Add-Failure "Could not read $source to look for unhandled exceptions: $($_.Exception.Message)"
+            }
+        }
+        Write-Note "Looked for unhandled exceptions in $($crashSources.Count) files"
     }
     catch {
-        Add-Warning "Collecting the app's files failed: $($_.Exception.Message)"
-    }
-
-    $crashLines = @(Get-ChildItem -LiteralPath $OutDir -Recurse -File -Include '*.log', 'crash.txt' -ErrorAction SilentlyContinue |
-        Where-Object { $_.FullName -ne $notesFile } |
-        Select-String -SimpleMatch 'Unhandled exception')
-    foreach ($line in $crashLines) {
-        Add-Failure "$($line.Filename) line $($line.LineNumber): $($line.Line)"
+        Add-Failure "Could not look for unhandled exceptions in $dataFolder`: $($_.Exception.Message)"
     }
 
     $summary = New-Object System.Collections.Generic.List[string]
