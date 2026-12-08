@@ -1,5 +1,10 @@
 # WRC rival tower
 
+> [!WARNING]
+> **Use it at your own risk.** This is an unofficial fan project. EA, Codemasters, the WRC and SimHub did not make it and do not endorse it.
+>
+> The plugin reads RaceNet with your own EA sign-in, the same way the racenet.com site does. EA's terms don't cover tools like this, so any trouble with your EA account is yours to deal with. EA can also change RaceNet at any time, and the plugin can stop working without warning.
+
 A timing tower for streaming EA Sports WRC. While you drive a club rally stage, it shows how far ahead or behind you are against the drivers around you in the rally, split by split, using their finished times from RaceNet. In Time Trial it compares you with the best times on that stage, from your RaceNet friends or from every player.
 
 It is a SimHub plugin. The plugin serves the tower as a web page, and Streamlabs Desktop or OBS shows it as a browser source. Nothing appears on your own screen.
@@ -299,10 +304,6 @@ powershell -ExecutionPolicy Bypass -File tools\install-from-source.ps1
 ### Making a release
 
 Push a tag that starts with `v`, for example `git tag v0.1.0 && git push origin v0.1.0`. The [release workflow](.github/workflows/release.yml) builds the plugin on Windows against SimHub's own installer, zips it and attaches the zip to a GitHub release for that tag. The tests run first, on Linux. The plugin's screen shows the commit it was built from.
-
-## Not affiliated
-
-This is a fan project. It is not made or endorsed by EA, Codemasters, the WRC or SimHub. It uses RaceNet's web API the way the racenet.com site does, with your own sign-in, and can break whenever EA changes that API. EA's terms don't cover tools like this, so use it at your own risk.
 
 ## License
 
