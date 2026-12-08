@@ -2,7 +2,7 @@
 
 This is the build spec for the rival overlay. Terms such as rival, stage gap and overall gap are defined in [GLOSSARY.md](../GLOSSARY.md).
 
-A standalone app that serves the tower without SimHub is specified in [app-spec.md](app-spec.md). It is not built yet.
+A standalone app that serves the tower without SimHub is specified in [app-spec.md](app-spec.md). Its alpha is built.
 
 The plugin already makes way for it, as [Sharing one PC with the plugin](app-spec.md#sharing-one-pc-with-the-plugin) describes. It looks for the app every two seconds. While the app runs, the plugin stands down: it serves no page, follows no stage, makes no RaceNet calls and does not renew the token. Its screen shows "The WRC rival tower app is running and serves the tower. Change settings and sign in there. Close the app to hand the tower back to SimHub." above everything else, its status line reads "The WRC rival tower app serves the tower.", its settings, sign-in and test tower are greyed out, and the SimHub action that toggles the tower does nothing. Standing down closes the preview window and any sign-in window. Within a few seconds of the app closing, the plugin takes the tower back, reading the settings and the sign-in again because the app may have changed them.
 
