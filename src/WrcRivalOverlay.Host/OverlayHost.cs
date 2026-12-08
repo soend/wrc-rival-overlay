@@ -52,9 +52,9 @@ namespace WrcRivalOverlay.Host
         private volatile StatusTone _statusTone = StatusTone.Idle;
         private bool _disposed;
 
-        /// <param name="saved">The settings SimHub had saved, or new ones.</param>
+        /// <param name="saved">The saved settings, or new ones.</param>
         /// <param name="listen">Opens the listener for a port, <see cref="HttpListenerOverlayListener"/> in the plugin.</param>
-        /// <param name="save">Writes the settings the SimHub way. Called from the refresh timer after a change, and on dispose.</param>
+        /// <param name="save">Writes the settings. Called from the refresh timer after a change, from <see cref="SaveChanges"/> and on dispose.</param>
         /// <param name="signIn">The RaceNet sign-in. The host uses it for the client's tokens but does not dispose it.</param>
         /// <param name="log">One line for SimHub's log.</param>
         /// <param name="savesFolder">Where RaceNet answers go while "Save RaceNet data" is on, or null to never save them.</param>
@@ -127,6 +127,9 @@ namespace WrcRivalOverlay.Host
         /// <summary>The port being served, or the configured one if the server could not start.</summary>
         public int Port => _overlay.Port ?? Settings.Port;
 
+        /// <summary>Whether the page is being served. Not while another program holds the port.</summary>
+        public bool IsServing => _overlay.Port != null;
+
         /// <summary>The address for the Streamlabs browser source.</summary>
         public string BrowserSourceAddress => $"http://127.0.0.1:{Port}/";
 
@@ -146,6 +149,17 @@ namespace WrcRivalOverlay.Host
             _timer = new Timer(_ => SaveIfChanged(), null, RefreshInterval, RefreshInterval);
             _signIn.Start();
         }
+
+        /// <summary>Tries the configured port again when the page is not being served. Returns whether it is served now.</summary>
+        public bool ServeAgain()
+        {
+            if (!IsServing)
+                _overlay.Serve(Settings.Port);
+            return IsServing;
+        }
+
+        /// <summary>Saves changed settings now rather than within a second.</summary>
+        public void SaveChanges() => SaveIfChanged();
 
         /// <summary>Takes one telemetry sample. A stage the tower follows starting turns the test tower off.</summary>
         public void Push(TelemetrySample sample) => _overlay.Push(sample);
