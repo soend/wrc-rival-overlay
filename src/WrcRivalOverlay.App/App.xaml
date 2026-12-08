@@ -2,6 +2,7 @@
              x:ClassModifier="internal"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sys="clr-namespace:System;assembly=mscorlib"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              ShutdownMode="OnExplicitShutdown">
     <!-- Program.Main makes and runs the app. The window follows Windows' light or dark setting once it is built. -->
@@ -11,6 +12,11 @@
                 <ui:ThemesDictionary Theme="Light" />
                 <ui:ControlsDictionary />
             </ResourceDictionary.MergedDictionaries>
+
+            <!-- The mock-up is drawn at 13 px, one smaller than WPF UI's controls. Every WPF UI control and window takes
+                 its size from this key, so the controls match the text around them. -->
+            <sys:Double x:Key="ControlContentThemeFontSize">13</sys:Double>
+
             <!-- WPF UI styles its own HyperlinkButton, not the links inside a TextBlock, which would keep Windows' dark
                  blue on a dark card. Its accent text brushes are a dark accent in light mode and a light one in dark
                  mode, and it swaps them when the theme changes, so they are looked up each time. -->
@@ -21,6 +27,114 @@
                         <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorSecondaryBrush}" />
                     </Trigger>
                 </Style.Triggers>
+            </Style>
+
+            <!-- The tabs: plain text in a row with a hairline under it. The chosen one is in the normal text colour and
+                 semibold with an accent line under it, the others dimmer. The TabItems keep their own keyboard and UI
+                 Automation behaviour; only the look is new. The tabs are headers only, so there is no content host. -->
+            <Style x:Key="PlainTab" TargetType="TabItem">
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                <Setter Property="Margin" Value="0,0,4,0" />
+                <Setter Property="FocusVisualStyle" Value="{DynamicResource DefaultControlFocusVisualStyle}" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="TabItem">
+                            <Grid Background="Transparent">
+                                <!-- Holds the width of the semibold name, so the tabs do not shift when the choice moves. -->
+                                <TextBlock Margin="12,8,12,10" FontWeight="SemiBold" Visibility="Hidden"
+                                           Text="{Binding Header, RelativeSource={RelativeSource TemplatedParent}}" />
+                                <ContentPresenter x:Name="Header" Margin="12,8,12,10" HorizontalAlignment="Center"
+                                                  ContentSource="Header" RecognizesAccessKey="True" />
+                                <Border x:Name="Line" Height="3" Margin="12,0" CornerRadius="1.5" VerticalAlignment="Bottom"
+                                        Background="{DynamicResource AccentFillColorDefaultBrush}" Visibility="Hidden" />
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                                </Trigger>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                    <Setter TargetName="Line" Property="Visibility" Value="Visible" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style x:Key="PlainTabs" TargetType="TabControl">
+                <Setter Property="ItemContainerStyle" Value="{StaticResource PlainTab}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="TabControl">
+                            <Border BorderThickness="0,0,0,1" Padding="16,0" Background="Transparent"
+                                    BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}">
+                                <StackPanel Orientation="Horizontal" IsItemsHost="True"
+                                            KeyboardNavigation.TabNavigation="Once"
+                                            KeyboardNavigation.DirectionalNavigation="Cycle" />
+                            </Border>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- The views' shared parts. A card holds rows. A row has its name on the left with an optional small line
+                 under it, and its control on the right, centred on the row. Rows sit between dividers. -->
+            <Style x:Key="Card" TargetType="Border">
+                <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="6" />
+            </Style>
+            <!-- The card's own edge colour: a dark groove in dark mode, a faint grey line in light mode. -->
+            <Style x:Key="Divider" TargetType="Border">
+                <Setter Property="Height" Value="1" />
+                <Setter Property="Background" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+            </Style>
+            <!-- The control goes first, with DockPanel.Dock="Right", Margin="10,0,0,0" and VerticalAlignment="Center",
+                 and the name and small line last, so the name takes the width the control leaves and wraps in it. A
+                 style for the control would replace WPF UI's own style for it, so those three are set on each. -->
+            <Style x:Key="Row" TargetType="DockPanel">
+                <Setter Property="Margin" Value="14,8" />
+                <Setter Property="MinHeight" Value="32" />
+                <Setter Property="LastChildFill" Value="True" />
+            </Style>
+            <Style x:Key="RowName" TargetType="StackPanel">
+                <Setter Property="VerticalAlignment" Value="Center" />
+            </Style>
+            <Style x:Key="Small" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="11.5" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+                <Setter Property="Foreground" Value="{DynamicResource HelpTextBrush}" />
+            </Style>
+            <Style x:Key="GroupTitle" TargetType="TextBlock">
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                <Setter Property="Margin" Value="0,16,0,6" />
+            </Style>
+            <Style x:Key="FirstGroupTitle" TargetType="TextBlock" BasedOn="{StaticResource GroupTitle}">
+                <Setter Property="Margin" Value="0,0,0,6" />
+            </Style>
+            <!-- The number beside a slider. -->
+            <Style x:Key="Value" TargetType="TextBlock">
+                <Setter Property="Width" Value="44" />
+                <Setter Property="Margin" Value="8,0,0,0" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="TextAlignment" Value="Right" />
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+            </Style>
+            <!-- A quiet text button in the accent colour, for Sign out and Remove. -->
+            <Style x:Key="Quiet" TargetType="ui:HyperlinkButton" BasedOn="{StaticResource {x:Type ui:HyperlinkButton}}">
+                <Setter Property="Padding" Value="4,5" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+            </Style>
+            <Style x:Key="Mono" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+                <Setter Property="FontFamily" Value="Consolas" />
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="VerticalContentAlignment" Value="Center" />
             </Style>
         </ResourceDictionary>
     </Application.Resources>

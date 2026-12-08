@@ -4,14 +4,16 @@
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:views="clr-namespace:WrcRivalOverlay.App.Views"
-                 Title="WRC rival tower" Width="980" Height="700" MinWidth="760" MinHeight="560"
+                 Title="WRC rival tower" Width="760" Height="660" MinWidth="680" MinHeight="560"
                  ExtendsContentIntoTitleBar="True" WindowBackdropType="Mica">
     <DockPanel>
-        <ui:TitleBar x:Name="AppTitleBar" DockPanel.Dock="Top" Title="WRC rival tower" />
+        <!-- The mock-up's title bar: low, with the name small and dim. -->
+        <ui:TitleBar x:Name="AppTitleBar" DockPanel.Dock="Top" Title="WRC rival tower" Height="34" Padding="12,0,8,0"
+                     Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
 
         <!-- The tabs are headers only. The views below stay loaded and only change visibility, so the live pictures
              keep their browsers when another tab is chosen. -->
-        <TabControl x:Name="Tabs" DockPanel.Dock="Top" Margin="16,0,16,0" VerticalAlignment="Top"
+        <TabControl x:Name="Tabs" DockPanel.Dock="Top" Style="{StaticResource PlainTabs}"
                     SelectionChanged="Tabs_SelectionChanged">
             <TabItem Header="Dashboard" AutomationProperties.Name="Dashboard" />
             <TabItem Header="Tower" AutomationProperties.Name="Tower" />
