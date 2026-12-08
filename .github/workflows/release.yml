@@ -2,9 +2,9 @@
 # both. Only a pushed v* tag publishes the two zips as a GitHub release, from a job of its own that alone holds a
 # token that can write.
 #
-# The workflow is kept small on purpose, to spare the account's Actions minutes and storage. The zips stay as a
-# workflow artifact for a few days only. The smoke test, which starts the built app on the Windows runner and keeps
-# screenshots and logs, runs only when a manual run ticks its box.
+# The workflow is kept small on purpose, to spare the account's Actions minutes. The smoke test, which starts the
+# built app on the Windows runner and keeps screenshots and logs, runs only when a manual run ticks its box. The
+# zips stay as a workflow artifact for a few days only.
 #
 # SimHub's DLLs are not ours to publish, so the job extracts them from SimHub's own installer, downloaded from its
 # GitHub release. It checks the six reference files against the hashes in lib/simhub/README.md and copies them into
@@ -18,6 +18,8 @@ on:
   push:
     tags: ['v*']
   pull_request:
+    # No test reads anything under docs, so a pull request that changes only those files runs nothing.
+    paths-ignore: ['docs/**']
   workflow_dispatch:
     inputs:
       smoke_test:
