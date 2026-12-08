@@ -42,7 +42,13 @@ $PacketChannels = @{
     session_resume = @('stage_current_time')
     session_end    = @('stage_current_time', 'stage_result_status', 'stage_result_time')
 }
-$FourCc = @{ SESS = 'session_start'; SESU = 'session_update'; SESP = 'session_pause'; SESR = 'session_resume'; SESE = 'session_end' }
+# readme\packets.json lists these codes in capitals. The game sends them in lower case.
+$FourCc = New-Object System.Collections.Hashtable ([System.StringComparer]::Ordinal)
+$FourCc['sess'] = 'session_start'
+$FourCc['sesu'] = 'session_update'
+$FourCc['sesp'] = 'session_pause'
+$FourCc['sesr'] = 'session_resume'
+$FourCc['sese'] = 'session_end'
 
 # The types the research found in a 2024 copy of readme\channels.json. inspect compares them with this PC's file.
 $ExpectedTypes = @{
@@ -469,6 +475,16 @@ function Install-Check {
     }
     $packets = @($config.udp.packets)
 
+    $kept = @($packets | Where-Object { $_.structure -ne $StructureId })
+    # Two programs on one port take packets from each other, so the port has to be free of other entries.
+    $samePort = @($kept | Where-Object { $_.port -eq $Port -and $_.bEnabled -eq $true })
+    if ($samePort.Count -gt 0 -and -not $Force) {
+        $names = @($samePort | ForEach-Object { $_.structure } | Sort-Object -Unique)
+        Say ("STOPPED: port {0} is already used by an enabled entry for: {1}." -f $Port, ($names -join ', '))
+        Say 'Run install and listen again with -Port and a number no entry above uses. Nothing was changed.'
+        exit 1
+    }
+
     # Keep the file as it was before this script first touched it.
     $backup = Join-Path $ReportFolder 'config-before-install.json'
     if (-not (Test-Path -LiteralPath $backup)) {
@@ -484,7 +500,6 @@ function Install-Check {
     Write-TextFile $structurePath (New-StructureText $folder) $Utf8NoBom
     Say ('Wrote udp\' + $StructureId + '.json')
 
-    $kept = @($packets | Where-Object { $_.structure -ne $StructureId })
     $added = @()
     foreach ($id in $PacketOrder) {
         $rate = 0
@@ -646,7 +661,7 @@ function Listen-Check {
                 $code = '????'
                 if ($bytes.Length -ge 4) {
                     $code = [System.Text.Encoding]::ASCII.GetString($bytes, 0, 4)
-                    if ($code -notmatch '^[A-Z]{4}$') { $code = '????' }
+                    if (-not $FourCc.ContainsKey($code)) { $code = '????' }
                 }
                 $key = $code + ' ' + $bytes.Length + ' bytes'
                 if (-not $counts.ContainsKey($key)) {
