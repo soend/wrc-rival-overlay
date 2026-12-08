@@ -198,6 +198,21 @@ public sealed class GameTelemetryConfigTests : IDisposable
         Assert.Equal(20888, status.Port);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(70000)]
+    public void Entries_on_a_port_UDP_cannot_use_report_no_port(int port)
+    {
+        UseConfigText(FixtureText("app-in-place.json").Replace("\"port\": 20888", "\"port\": " + port));
+        WriteStructureFile();
+
+        var status = _config.Check();
+
+        Assert.Equal(GameTelemetryState.NotSwitchedOn, status.State);
+        Assert.Null(status.Port);
+    }
+
     [Fact]
     public void A_disabled_entry_on_the_apps_port_does_not_take_it()
     {
@@ -383,6 +398,29 @@ public sealed class GameTelemetryConfigTests : IDisposable
     }
 
     [Fact]
+    public void A_line_of_only_spaces_does_not_set_the_indent()
+    {
+        UseConfigText("{\n   \n  \"udp\": {\n    \"packets\": []\n  }\n}");
+
+        _config.SwitchOn(20888);
+
+        Assert.Contains("\"packets\": [\n      {\n        \"structure\": \"rivaltower\",", ConfigText());
+    }
+
+    [Fact]
+    public void A_number_too_large_for_any_integer_in_another_entry_is_kept_as_it_is()
+    {
+        const string huge = "\"port\": 123456789012345678901234567890";
+        UseConfigText(FixtureText("simhub.json").Replace("\"port\": 20777", huge));
+
+        Assert.Equal(GameTelemetryState.NotSwitchedOn, _config.Check().State);
+        _config.SwitchOn(20888);
+
+        Assert.Contains(huge, ConfigText());
+        Assert.Equal(GameTelemetryState.InPlace, _config.Check().State);
+    }
+
+    [Fact]
     public void Switching_on_fills_an_empty_packets_list()
     {
         UseConfigText("{\r\n  \"schema\": 2,\r\n  \"udp\": {\r\n    \"packets\": []\r\n  }\r\n}");
@@ -470,6 +508,18 @@ public sealed class GameTelemetryConfigTests : IDisposable
         _config.Remove();
 
         Assert.Equal("{\n  \"udp\": {\n    \"packets\": []\n  }\n}\n", ConfigText());
+    }
+
+    [Fact]
+    public void Removing_from_an_empty_list_spread_over_lines_does_not_touch_the_config()
+    {
+        const string text = "{\r\n  \"udp\": {\r\n    \"packets\": [\r\n    ]\r\n  }\r\n}";
+        UseConfigText(text);
+
+        _config.Remove();
+
+        Assert.Equal(text, ConfigText());
+        Assert.False(File.Exists(BackupPath));
     }
 
     [Fact]

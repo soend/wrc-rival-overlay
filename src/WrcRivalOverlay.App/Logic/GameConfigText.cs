@@ -43,8 +43,9 @@ namespace WrcRivalOverlay.App.Logic
 
         private static string? Text(JToken? token) => token?.Type == JTokenType.String ? (string?)token : null;
 
+        // Json.NET keeps an integer beyond the range of a long as a BigInteger, which counts as no number here.
         private static int? Whole(JToken? token) =>
-            token?.Type == JTokenType.Integer && (long)token >= int.MinValue && (long)token <= int.MaxValue ? (int)(long)token : (int?)null;
+            token is JValue { Value: long number } && number >= int.MinValue && number <= int.MaxValue ? (int)number : (int?)null;
     }
 
     /// <summary>One entry of the list a change writes: an entry the file has, kept or rewritten, or a new one.</summary>
@@ -203,7 +204,8 @@ namespace WrcRivalOverlay.App.Logic
                 var end = newline + 1;
                 while (end < text.Length && (text[end] == ' ' || text[end] == '\t'))
                     end++;
-                if (end > newline + 1)
+                // A line of only spaces says nothing about the indent.
+                if (end > newline + 1 && end < text.Length && text[end] != '\r' && text[end] != '\n')
                     return text.Substring(newline + 1, end - newline - 1);
             }
             return "  ";

@@ -104,9 +104,10 @@ namespace WrcRivalOverlay.App.Logic
             var others = file.Entries.Where(e => !IsOurs(e)).ToList();
             var otherPorts = others.Where(e => e.Port != null).Select(e => e.Port!.Value).Distinct().ToList();
             var ports = ours.Select(e => e.Port).Distinct().ToList();
-            var port = ports.Count == 1 ? ports[0] : null;
+            // Only a port UDP can use, so a caller can hand it straight to SwitchOn.
+            var port = ports.Count == 1 && ports[0] is >= 1 and <= 65535 ? ports[0] : null;
 
-            var inPlace = port is >= 1 and <= 65535 && ours.Count == TelemetryStructure.Packets.Count &&
+            var inPlace = port != null && ours.Count == TelemetryStructure.Packets.Count &&
                 TelemetryStructure.Packets.All(p => ours.Count(e => IsRight(e, p, port.Value)) == 1) &&
                 StructureFileIsRight();
             if (!inPlace)
@@ -162,11 +163,15 @@ namespace WrcRivalOverlay.App.Logic
             if (File.Exists(ConfigPath))
             {
                 var file = ReadForChange();
-                var items = Enumerable.Range(0, file.Entries.Count)
-                    .Where(i => !IsOurs(file.Entries[i]))
-                    .Select(GameConfigListItem.Keep)
-                    .ToList();
-                WriteConfig(file, items);
+                // With nothing of the app's to take out, the file stays as it is, spacing in an empty list included.
+                if (file.Entries.Any(IsOurs))
+                {
+                    var items = Enumerable.Range(0, file.Entries.Count)
+                        .Where(i => !IsOurs(file.Entries[i]))
+                        .Select(GameConfigListItem.Keep)
+                        .ToList();
+                    WriteConfig(file, items);
+                }
             }
             if (File.Exists(StructurePath))
                 File.Delete(StructurePath);
