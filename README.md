@@ -19,9 +19,9 @@ The rows are in rally order, so anyone above you is ahead of you overall. To see
 
 In Time Trial the tower has one gap column, Gap, and the bottom line shows the place your run is on pace for among your friends or all players.
 
-| After split 1 | At the finish |
-| --- | --- |
-| ![Tower after the first split](docs/images/tower-split-1.png) | ![Tower at the finish of the stage](docs/images/tower-finished.png) |
+| After split 1 | At the finish | Between stages, [optional](#rally-standings) |
+| --- | --- | --- |
+| ![Tower after the first split](docs/images/tower-split-1.png) | ![Tower at the finish of the stage](docs/images/tower-finished.png) | ![Rally standings between stages](docs/images/tower-standings.png) |
 
 Rivals are the drivers nearest you in the overall standings who have already driven the stage. On a rally's first stage they are the fastest drivers so far. In Time Trial they are the drivers nearest your own best time on that route, car class and surface, among your friends or among all players. Against all players, RaceNet only gives the 20 drivers around your best time. If a run is faster or slower than all 20 of them, the tower can't work out the exact place and shows it as, for example, "P8 or better".
 
