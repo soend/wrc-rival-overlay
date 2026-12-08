@@ -663,6 +663,137 @@ public sealed class AppRunnerTests : IAsyncLifetime, IDisposable
         Assert.Empty(_timers.Running);
     }
 
+    // ---- Fix round 1
+
+    [Fact]
+    public async Task Exit_returns_to_the_caller_at_once_and_runs_on_the_thread_pool()
+    {
+        UseConfig("app-in-place.json");
+        var runner = await Started();
+        using var hold = new ManualResetEventSlim();
+        _udp.HoldClose = hold;
+        Task? stop = null;
+        var caller = new Thread(() => stop = runner.StopAsync());
+
+        caller.Start();
+        var returned = caller.Join(TimeSpan.FromSeconds(2));
+        hold.Set();
+        caller.Join();
+        await stop!;
+
+        Assert.True(returned, "StopAsync blocked its caller while the telemetry port closed.");
+        Assert.Empty(_udp.OpenPorts);
+    }
+
+    [Fact]
+    public async Task Status_changes_during_the_exit_come_from_another_thread_than_the_callers()
+    {
+        var runner = await Started();
+        var caller = Environment.CurrentManagedThreadId;
+        var fromCaller = 0;
+        runner.StatusChanged += () =>
+        {
+            if (Environment.CurrentManagedThreadId == caller)
+                Interlocked.Increment(ref fromCaller);
+        };
+
+        var stop = runner.StopAsync();
+        await stop;
+
+        Assert.Equal(0, fromCaller);
+    }
+
+    [Fact]
+    public async Task An_exit_during_the_start_leaves_nothing_running()
+    {
+        UseConfig("app-in-place.json");
+        _github.Json("{\"tag_name\":\"v1.4.0\"}");
+        using var hold = new ManualResetEventSlim();
+        _web.HoldOpen = (PluginSettings.DefaultPort, hold);
+        var runner = Runner(release: "v1.3.0");
+        var start = runner.StartAsync();
+        await Eventually(() => _web.Holding);
+
+        var stop = runner.StopAsync();
+        hold.Set();
+        await stop;
+        await start;
+        await Task.Delay(200);
+
+        Assert.Empty(_udp.OpenPorts);
+        Assert.Empty(_web.OpenPorts);
+        Assert.Empty(_timers.Running);
+        Assert.DoesNotContain(0, _web.Asked);
+        Assert.Empty(_github.Sent);
+        Assert.Null(runner.Status.TestPreviewAddress);
+    }
+
+    [Fact]
+    public async Task A_timer_tick_queued_before_the_exit_does_nothing_after_it()
+    {
+        UseConfig("app-in-place.json");
+        var runner = await Started();
+        _udp.Send(20888, Update(1));
+        _clock.Advance(TimeSpan.FromSeconds(10));
+        _game.Running = true;
+        await runner.StopAsync();
+        var changes = 0;
+        runner.StatusChanged += () => changes++;
+
+        await _timers.TickStopped(AppRunner.QuietCheckInterval);
+        await _timers.TickStopped(AppRunner.GameCheckInterval);
+
+        Assert.Equal(0, changes);
+        Assert.True(runner.State().ReceivingPackets);
+        Assert.False(runner.State().GameRunning);
+    }
+
+    [Fact]
+    public async Task A_game_check_that_throws_is_logged_and_does_not_fault_its_tick()
+    {
+        var runner = await Started();
+        _game.Throw = true;
+
+        await GameCheck();
+        await GameCheck();
+
+        Assert.Single(LogLines(), l => l.StartsWith("The game check failed: ", StringComparison.Ordinal));
+        _game.Throw = false;
+        _game.Running = true;
+        await GameCheck();
+        Assert.True(runner.State().GameRunning);
+    }
+
+    [Fact]
+    public async Task Entries_on_a_port_UDP_cannot_use_get_a_free_port_when_switched_on()
+    {
+        UseConfig("app-in-place.json");
+        File.WriteAllText(ConfigPath, File.ReadAllText(ConfigPath).Replace("\"port\": 20888", "\"port\": 0", StringComparison.Ordinal));
+        var runner = await Started();
+        Assert.Null(runner.State().TelemetryPort);
+
+        await runner.SwitchTelemetryOn();
+
+        Assert.Equal(new[] { 20888 }, _udp.OpenPorts);
+        Assert.Equal(GameTelemetryState.InPlace, runner.State().Telemetry);
+        Assert.DoesNotContain(0, _udp.Probed);
+    }
+
+    [Fact]
+    public async Task A_clock_that_steps_back_after_the_start_saves_time_0_not_a_negative_time()
+    {
+        UseConfig("app-in-place.json");
+        new AppSettingsFile(_paths.AppSettingsFile, _ => { }).Save(new AppSettings { SaveTelemetry = true });
+        var runner = await Started();
+
+        _clock.Advance(TimeSpan.FromSeconds(-5));
+        _udp.Send(20888, Update(1));
+        await runner.StopAsync();
+
+        var packet = Assert.Single(TelemetrySaveFile.ReadFile(Assert.Single(Directory.GetFiles(_paths.TelemetrySavesFolder))));
+        Assert.Equal(0, packet.Milliseconds);
+    }
+
     // ---- Stand-ins
 
     private sealed class Folders(string telemetryFolder) : IGameFolders
@@ -683,7 +814,10 @@ public sealed class AppRunnerTests : IAsyncLifetime, IDisposable
     {
         public volatile bool Running;
 
-        public bool IsRunning(string processName) => Running && processName == "WRC";
+        public volatile bool Throw;
+
+        public bool IsRunning(string processName) =>
+            Throw ? throw new InvalidOperationException("no process list") : Running && processName == "WRC";
     }
 
     private sealed class TestClock : IClock
@@ -718,6 +852,15 @@ public sealed class AppRunnerTests : IAsyncLifetime, IDisposable
             lock (_timers)
                 _timers.Add((interval, tick, handle));
             return handle;
+        }
+
+        /// <summary>Ticks the timers of this interval that were stopped, as a callback already queued when they stopped.</summary>
+        public Task TickStopped(TimeSpan interval)
+        {
+            List<Func<Task>> ticks;
+            lock (_timers)
+                ticks = _timers.Where(t => t.Interval == interval && t.Handle.Disposed).Select(t => t.Tick).ToList();
+            return Task.WhenAll(ticks.Select(t => t()));
         }
 
         public Task Tick(TimeSpan interval)
@@ -756,8 +899,19 @@ public sealed class AppRunnerTests : IAsyncLifetime, IDisposable
             }
         }
 
+        /// <summary>While set, opening this port waits for it, as a slow bind would.</summary>
+        public (int Port, ManualResetEventSlim Gate)? HoldOpen { get; set; }
+
+        /// <summary>Set once a caller waits on <see cref="HoldOpen"/>.</summary>
+        public volatile bool Holding;
+
         public IOverlayListener Listen(int port)
         {
+            if (HoldOpen is { } hold && hold.Port == port)
+            {
+                Holding = true;
+                hold.Gate.Wait(TimeSpan.FromSeconds(10));
+            }
             lock (_open)
             {
                 Asked.Add(port);
@@ -797,6 +951,9 @@ public sealed class AppRunnerTests : IAsyncLifetime, IDisposable
 
         public HashSet<int> Taken { get; } = new();
 
+        /// <summary>While set, closing a port waits for it, as joining the listener's thread would.</summary>
+        public ManualResetEventSlim? HoldClose { get; set; }
+
         public IReadOnlyList<int> OpenPorts
         {
             get
@@ -806,17 +963,20 @@ public sealed class AppRunnerTests : IAsyncLifetime, IDisposable
             }
         }
 
+        public List<int> Probed { get; } = new();
+
         public IDisposable? Open(int port, Action<byte[]> received, out string? error)
         {
             lock (_open)
             {
+                Probed.Add(port);
                 if (Taken.Contains(port) || _open.Any(p => !p.Closed && p.Number == port))
                 {
                     error = $"Port {port} could not be opened: in use.";
                     return null;
                 }
                 error = null;
-                var opened = new Port(port, received);
+                var opened = new Port(port, received, this);
                 _open.Add(opened);
                 return opened;
             }
@@ -830,7 +990,7 @@ public sealed class AppRunnerTests : IAsyncLifetime, IDisposable
             target.Received(datagram);
         }
 
-        private sealed class Port(int number, Action<byte[]> received) : IDisposable
+        private sealed class Port(int number, Action<byte[]> received, UdpPorts ports) : IDisposable
         {
             public int Number { get; } = number;
 
@@ -838,7 +998,11 @@ public sealed class AppRunnerTests : IAsyncLifetime, IDisposable
 
             public bool Closed { get; private set; }
 
-            public void Dispose() => Closed = true;
+            public void Dispose()
+            {
+                ports.HoldClose?.Wait(TimeSpan.FromSeconds(10));
+                Closed = true;
+            }
         }
     }
 

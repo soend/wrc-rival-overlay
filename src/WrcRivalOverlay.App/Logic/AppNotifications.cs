@@ -28,6 +28,7 @@ namespace WrcRivalOverlay.App.Logic
         private readonly Action<string> _log;
         private readonly object _lock = new object();
         private bool _inTray;
+        private bool _trayNoticeTaken;
         private (string Title, string Text)? _heldSignIn;
 
         /// <param name="trayNoticeShown">Whether <c>app.json</c> says the first-minimise notice was shown.</param>
@@ -43,19 +44,25 @@ namespace WrcRivalOverlay.App.Logic
         /// <summary>The window went to the tray. Shows the first-minimise notice once, then a held "Sign in again".</summary>
         public void EnteredTray()
         {
+            // The callbacks reach app.json and raise the runner's events, so they run with no lock held. The flag
+            // lets only the first of two callers at once show the notice.
+            var shownBefore = _trayNoticeShown();
             bool trayNotice;
             (string Title, string Text)? signIn;
             lock (_lock)
             {
                 _inTray = true;
-                trayNotice = !_trayNoticeShown();
+                trayNotice = !shownBefore && !_trayNoticeTaken;
                 if (trayNotice)
-                    _markTrayNoticeShown();
+                    _trayNoticeTaken = true;
                 signIn = _heldSignIn;
                 _heldSignIn = null;
             }
             if (trayNotice)
+            {
+                _markTrayNoticeShown();
                 Show(TrayNoticeTitle, TrayNoticeText, null);
+            }
             if (signIn != null)
                 Show(signIn.Value.Title, signIn.Value.Text, null);
         }

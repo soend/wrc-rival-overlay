@@ -98,6 +98,36 @@ public sealed class AppNotificationsTests
     }
 
     [Fact]
+    public async Task Storing_the_tray_notice_runs_with_no_lock_held()
+    {
+        AppNotifications? notifications = null;
+        Task? other = null;
+        notifications = new AppNotifications(_notifier, () => false, () =>
+        {
+            // Another thread that needs the notifications' lock, as the sign-in session's line does.
+            other = Task.Run(() => notifications!.SignInSettled());
+            other.Wait(TimeSpan.FromSeconds(2));
+        }, _ => { });
+
+        notifications.EnteredTray();
+
+        Assert.True(other!.IsCompleted, "The notifications' lock was held while app.json was told.");
+        await other;
+    }
+
+    [Fact]
+    public async Task Two_threads_entering_the_tray_at_once_store_and_show_the_notice_once()
+    {
+        var marks = 0;
+        var notifications = new AppNotifications(_notifier, () => Volatile.Read(ref marks) > 0, () => Interlocked.Increment(ref marks), _ => { });
+
+        await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(notifications.EnteredTray)));
+
+        Assert.Equal(1, marks);
+        Assert.Single(_notifier.Shown);
+    }
+
+    [Fact]
     public void A_new_release_shows_the_plugins_notice_and_opens_its_page()
     {
         var release = PluginRelease.FromTag("v1.3.0")!;

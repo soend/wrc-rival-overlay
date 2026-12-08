@@ -67,6 +67,7 @@ namespace WrcRivalOverlay.App.Logic
         private DateTimeOffset _lastPacket;
         private readonly HashSet<PacketRejection> _rejectionsLogged = new HashSet<PacketRejection>();
         private bool _packetFailureLogged;
+        private readonly HashSet<string> _tickFailuresLogged = new HashSet<string>();
         private OverlayHost? _host;
 
         // GameState is not thread safe: the listener's thread notes packets while the game check reads it.
@@ -148,14 +149,15 @@ namespace WrcRivalOverlay.App.Logic
         /// </summary>
         public Task StopAsync()
         {
+            // On the thread pool, so the caller's thread neither waits for the files and the port nor gets events.
             lock (_runLock)
-                return _stop ??= StopCoreAsync();
+                return _stop ??= Task.Run(StopCoreAsync);
         }
 
         /// <summary>The status row's "Switch telemetry on": writes the app's entries on their port or a free one.</summary>
         public Task SwitchTelemetryOn() => ChangeTelemetryAsync("switching telemetry on", status =>
         {
-            var keep = status.Port is int port && !status.OtherEntryPorts.Contains(port) && CanOpen(port);
+            var keep = status.Port is int port && port >= 1 && port <= 65535 && !status.OtherEntryPorts.Contains(port) && CanOpen(port);
             _config.SwitchOn(keep ? status.Port!.Value : _picker.Pick(status.OtherEntryPorts));
             return true;
         });
@@ -273,6 +275,9 @@ namespace WrcRivalOverlay.App.Logic
         {
             _log("Starting, version " + _parts.VersionLine + ".");
             await _charge.StartAsync().ConfigureAwait(false);
+            // An exit that came during the start tears down what is there. Nothing more is started for it.
+            if (IsStopping)
+                return;
             _preview.Start();
             await _telemetryGate.WaitAsync().ConfigureAwait(false);
             try
@@ -287,8 +292,10 @@ namespace WrcRivalOverlay.App.Logic
             }
             lock (_runLock)
             {
-                _gameTimer = _startTimer(GameCheckInterval, GameCheckAsync);
-                _quietTimer = _startTimer(QuietCheckInterval, QuietCheck);
+                if (_stop != null)
+                    return;
+                _gameTimer = _startTimer(GameCheckInterval, () => TimerTickAsync("The game check", GameCheckAsync));
+                _quietTimer = _startTimer(QuietCheckInterval, () => TimerTickAsync("The packet check", QuietCheck));
             }
             _updates.Start();
             RaiseStatusChanged();
@@ -413,6 +420,30 @@ namespace WrcRivalOverlay.App.Logic
             ChangeAppSettings(s => s.LastConfigChangeUtc = now);
         }
 
+        /// <summary>
+        /// One timer tick: nothing once the exit has begun, as a tick the thread pool had queued may still come. A
+        /// failure is logged once until a tick works again, and never leaves the tick's task faulted.
+        /// </summary>
+        private async Task TimerTickAsync(string what, Func<Task> tick)
+        {
+            if (IsStopping)
+                return;
+            try
+            {
+                await tick().ConfigureAwait(false);
+                lock (_lock)
+                    _tickFailuresLogged.Remove(what);
+            }
+            catch (Exception e)
+            {
+                bool first;
+                lock (_lock)
+                    first = _tickFailuresLogged.Add(what);
+                if (first)
+                    _log(what + " failed: " + e);
+            }
+        }
+
         private async Task GameCheckAsync()
         {
             bool changed;
@@ -445,6 +476,8 @@ namespace WrcRivalOverlay.App.Logic
 
         private Task QuietCheck()
         {
+            if (IsStopping)
+                return Task.CompletedTask;
             bool changed;
             lock (_lock)
             {
@@ -554,7 +587,8 @@ namespace WrcRivalOverlay.App.Logic
         {
             try
             {
-                _saver.Write((long)(_clock.UtcNow - _startedAt).TotalMilliseconds, datagram);
+                // The wall clock can step back after the start. A save holds no negative time.
+                _saver.Write(Math.Max(0, (long)(_clock.UtcNow - _startedAt).TotalMilliseconds), datagram);
                 var result = PacketDecoder.Decode(datagram);
                 if (result.Packet == null)
                 {
