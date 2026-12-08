@@ -37,6 +37,35 @@ namespace WrcRivalOverlay.App.Views
   });
 })();";
 
+        // Runs in the page before its own script, for a zoomed picture. Shows the quarter of the 1920 by 1080 page at
+        // the tower's corner, twice as big. The page sizes its canvas with an inline transform on every resize, so this
+        // overrides it from a style sheet with !important. The corner comes from the tower's own inline position: the
+        // page sets "left" only for a left corner and "bottom" only for a bottom one.
+        private const string ZoomScript = @"(function () {
+  var style = null;
+  function apply() {
+    if (!style) return;
+    var el = document.getElementById('tower');
+    var notice = document.getElementById('notice');
+    if ((!el || el.hidden) && notice && !notice.hidden) el = notice;
+    var right = !el || el.style.left === '';
+    var bottom = !!el && el.style.bottom !== '';
+    var w = window.innerWidth, h = window.innerHeight;
+    var z = Math.min(w / 1920, h / 1080) * 2;
+    var x = right ? w - 1920 * z : 0;
+    var y = bottom ? h - 1080 * z : 0;
+    var css = '#canvas{transform-origin:0 0 !important;transform:translate(' + x + 'px,' + y + 'px) scale(' + z + ') !important}';
+    if (style.textContent !== css) style.textContent = css;
+  }
+  document.addEventListener('DOMContentLoaded', function () {
+    style = document.createElement('style');
+    document.head.appendChild(style);
+    apply();
+    new MutationObserver(apply).observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ['style', 'hidden'] });
+    window.addEventListener('resize', apply);
+  });
+})();";
+
         private static readonly TimeSpan RetryAfter = TimeSpan.FromSeconds(3);
 
         private readonly DispatcherTimer _retry;
@@ -65,6 +94,12 @@ namespace WrcRivalOverlay.App.Views
             };
             Loaded += (s, e) => StartOnce();
         }
+
+        /// <summary>
+        /// Shows the tower's corner of the page at twice the size, for the Appearance tab. Set in XAML, before the
+        /// browser starts.
+        /// </summary>
+        public bool Zoomed { get; set; }
 
         /// <summary>Gives the picture its browser. It starts once the control is in a shown window.</summary>
         public void Use(PreviewBrowser browser, Action<string> log)
@@ -125,6 +160,8 @@ namespace WrcRivalOverlay.App.Views
                 core.WebMessageReceived += OnMessage;
                 core.ProcessFailed += OnProcessFailed;
                 await core.AddScriptToExecuteOnDocumentCreatedAsync(WatchScript);
+                if (Zoomed)
+                    await core.AddScriptToExecuteOnDocumentCreatedAsync(ZoomScript);
                 _core = core;
                 Navigate();
             }
