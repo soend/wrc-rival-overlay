@@ -67,7 +67,7 @@ namespace WrcRivalOverlay.Host
                         : $"{match}. Rivals: {string.Join(", ", status.Rivals)}.";
                     break;
                 case TowerStatusKind.SignInNeeded:
-                    text = "Sign-in needed. Use Sign in to RaceNet below.";
+                    text = "Sign-in needed. Use Sign in to RaceNet.";
                     break;
                 case TowerStatusKind.NoOpenStageOnRoute:
                     text = "No open club rally has a stage you have not driven on this route with this car class.";

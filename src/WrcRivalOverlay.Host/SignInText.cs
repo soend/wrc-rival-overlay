@@ -30,7 +30,7 @@ namespace WrcRivalOverlay.Host
     {
         public const string DefaultAccountName = "Driver";
 
-        public const string NotSignedIn = "Not signed in. Use Sign in to RaceNet below.";
+        public const string NotSignedIn = "Not signed in. Use Sign in to RaceNet.";
 
         /// <param name="reason">Why the phase was entered, without a final full stop. Never contains a token.</param>
         /// <param name="retryIn">For <see cref="SignInPhase.Retrying"/>, the wait until the next try.</param>

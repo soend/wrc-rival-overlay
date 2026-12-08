@@ -5,9 +5,9 @@ namespace WrcRivalOverlay.Core.Tests.Host;
 public class SignInTextTests
 {
     [Theory]
-    [InlineData(SignInPhase.SignedOut, null, null, null, "Not signed in. Use Sign in to RaceNet below.")]
+    [InlineData(SignInPhase.SignedOut, null, null, null, "Not signed in. Use Sign in to RaceNet.")]
     [InlineData(SignInPhase.SignedOut, null, "Signed out, but the cookies could not be cleared", null,
-        "Not signed in. Use Sign in to RaceNet below. Signed out, but the cookies could not be cleared.")]
+        "Not signed in. Use Sign in to RaceNet. Signed out, but the cookies could not be cleared.")]
     [InlineData(SignInPhase.Checking, null, null, null, "Checking the sign-in with RaceNet.")]
     [InlineData(SignInPhase.SignedIn, "Driver", null, null, "Signed in as Driver.")]
     [InlineData(SignInPhase.SignedIn, null, null, null, "Signed in. RaceNet gave no account name, so your row reads \"Driver\" until a board lists you.")]

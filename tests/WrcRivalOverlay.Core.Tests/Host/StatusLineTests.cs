@@ -40,7 +40,7 @@ public class StatusLineTests
 
     [Theory]
     [InlineData(TowerStatusKind.NotInClubStage, "The game is not in a club rally stage or a Time Trial.")]
-    [InlineData(TowerStatusKind.SignInNeeded, "Sign-in needed. Use Sign in to RaceNet below.")]
+    [InlineData(TowerStatusKind.SignInNeeded, "Sign-in needed. Use Sign in to RaceNet.")]
     [InlineData(TowerStatusKind.NoOpenStageOnRoute, "No open club rally has a stage you have not driven on this route with this car class.")]
     [InlineData(TowerStatusKind.Ambiguous, "More than one open club rally fits this stage. Pin a club to choose.")]
     public void Each_reason_without_a_match_has_its_line(TowerStatusKind kind, string line)
