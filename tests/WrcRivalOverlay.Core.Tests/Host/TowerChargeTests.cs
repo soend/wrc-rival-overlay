@@ -425,6 +425,31 @@ public sealed class TowerChargeTests : IDisposable
     }
 
     [Fact]
+    public async Task A_dispose_while_the_retry_resumes_the_sign_in_serves_nothing_and_says_nothing()
+    {
+        _store.Save("fake-refresh-1", DateTimeOffset.UtcNow);
+        _signInHttp.Json(FakeHttp.Tokens("access-1", "fake-refresh-2"));
+        var charge = Charge(plugin: false);
+        await charge.StartAsync();
+        await Eventually(() => _session.Phase == SignInPhase.SignedIn);
+        _ports.Taken.Add(9100);
+        charge.ChangeSettings(s => s.Port = 9100);
+        await Eventually(() => charge.WebPortTaken && _session.IsSuspended);
+        // The other host signed out, so the resume says so, and the window closes the app right then.
+        _store.Delete();
+        _session.LineChanged += _ => charge.Dispose();
+        var changesAfter = 0;
+        charge.ChargeChanged += () => changesAfter++;
+        _ports.Taken.Clear();
+
+        await _timers.Tick(TowerCharge.PortRetryInterval);
+
+        Assert.Equal(0, changesAfter);
+        Assert.Empty(_ports.Open);
+        Assert.DoesNotContain(_log, l => l == "Port 9100 is free now.");
+    }
+
+    [Fact]
     public async Task The_app_on_exit_saves_everything_and_closes_the_port()
     {
         _store.Save("fake-refresh-1", DateTimeOffset.UtcNow);

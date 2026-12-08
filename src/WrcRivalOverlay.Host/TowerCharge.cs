@@ -442,6 +442,9 @@ namespace WrcRivalOverlay.Host
             if (host == null || !TryOpen(host.Settings.Port))
                 return;
             await _signIn.ResumeAsync().ConfigureAwait(false);
+            // Disposed meanwhile: the step that holds the gate closes the host and the port it opened when it ends.
+            if (_disposed)
+                return;
             if (!host.ServeAgain())
             {
                 await _signIn.SuspendAsync().ConfigureAwait(false);
