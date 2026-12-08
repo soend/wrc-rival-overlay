@@ -57,8 +57,9 @@ namespace WrcRivalOverlay.App.Views
             TowerOn.IsChecked = status.Settings.TowerOn;
 
             ShowLine(status.RaceNet, RaceNetMark, RaceNetGlyph, RaceNetText);
-            SignOut.Visibility = status.CanSignOut || _signOutBusy ? Visibility.Visible : Visibility.Collapsed;
-            SignOut.IsEnabled = !_signOutBusy;
+            // Signed in while another program holds the web port, Sign out shows but cannot be used.
+            SignOut.Visibility = status.IsSignedIn || status.CanSignOut || _signOutBusy ? Visibility.Visible : Visibility.Collapsed;
+            SignOut.IsEnabled = status.CanSignOut && !_signOutBusy;
             ShowLine(status.Telemetry, TelemetryMark, TelemetryGlyph, TelemetryText);
             RemoveTelemetry.Visibility = status.CanRemoveTelemetry || _removeBusy ? Visibility.Visible : Visibility.Collapsed;
             RemoveTelemetry.IsEnabled = !_removeBusy;
@@ -67,9 +68,11 @@ namespace WrcRivalOverlay.App.Views
 
             if (Address.Text != status.BrowserSourceAddress)
                 Address.Text = status.BrowserSourceAddress;
-            Picture.ShowAddress(status.BrowserSourceAddress);
+            Picture.ShowAddress(status.TowerPictureAddress);
             TestTower.IsChecked = status.TestTowerShowing;
         }
+
+        public void Close() => Picture.Close();
 
         private static string? ButtonText(StatusButton button)
         {
@@ -151,9 +154,19 @@ namespace WrcRivalOverlay.App.Views
             Refresh();
         }
 
-        private void TowerOn_Click(object sender, RoutedEventArgs e) => _context?.Runner.SetTowerOn(TowerOn.IsChecked == true);
+        // While the app does not serve the tower the runner changes nothing and says nothing, so each toggle shows the
+        // status again at once rather than stay as clicked.
+        private void TowerOn_Click(object sender, RoutedEventArgs e)
+        {
+            _context?.Runner.SetTowerOn(TowerOn.IsChecked == true);
+            Refresh();
+        }
 
-        private void TestTower_Click(object sender, RoutedEventArgs e) => _context?.Runner.ShowTestTower(TestTower.IsChecked == true);
+        private void TestTower_Click(object sender, RoutedEventArgs e)
+        {
+            _context?.Runner.ShowTestTower(TestTower.IsChecked == true);
+            Refresh();
+        }
 
         private void CopyAddress_Click(object sender, RoutedEventArgs e)
         {

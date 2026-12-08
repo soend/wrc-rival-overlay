@@ -52,7 +52,12 @@ namespace WrcRivalOverlay.App
             var titleIcon = AppIcon.Load(32, context.Log);
             if (titleIcon != null)
                 AppTitleBar.Icon = new ImageIcon { Source = titleIcon, Width = 16, Height = 16 };
-            _tray = new TrayIcon(ShowFromTray, on => _context.Runner.SetTowerOn(on), requestExit);
+            _tray = new TrayIcon(ShowFromTray, on =>
+            {
+                // While the app does not serve the tower nothing changes and no status follows, so show it again now.
+                _context.Runner.SetTowerOn(on);
+                Refresh();
+            }, requestExit);
             SourceInitialized += (s, e) =>
             {
                 var trayIcon = AppIcon.Load(SystemParameters.SmallIconWidth * AppIcon.Scale(this), context.Log);
@@ -65,6 +70,12 @@ namespace WrcRivalOverlay.App
 
         /// <summary>Set when the app exits, so closing no longer asks.</summary>
         public bool AllowClose { get; set; }
+
+        /// <summary>
+        /// Brings the exit question forward when it is open, and says whether it was. Set by the app. While the question
+        /// is open, the tray icon, a notification and a second copy show it instead of the window.
+        /// </summary>
+        public Func<bool>? BringOpenQuestionForward { get; set; }
 
         /// <summary>Shows the window where it was last time, or in the middle of the first screen.</summary>
         public void Open()
@@ -95,7 +106,7 @@ namespace WrcRivalOverlay.App
         /// <summary>Brings the window back from the tray, or to the front, for the tray icon, a notification and a second copy.</summary>
         public void ShowFromTray()
         {
-            if (AllowClose)
+            if (AllowClose || BringOpenQuestionForward?.Invoke() == true)
                 return;
             if (_inTray)
             {
@@ -130,12 +141,29 @@ namespace WrcRivalOverlay.App
             });
         }
 
-        /// <summary>The start of the exit: no more status, no tray icon, and the window out of sight.</summary>
+        /// <summary>
+        /// The start of the exit: no more status, no tray icon, the live pictures closed, and the window out of sight. A
+        /// status already on its way to this thread finds the window closing and shows nothing.
+        /// </summary>
         public void PrepareForExit()
         {
+            if (AllowClose)
+                return;
             AllowClose = true;
             _context.Runner.StatusChanged -= OnStatusChanged;
             _tray.Dispose();
+            foreach (var view in _views)
+            {
+                try
+                {
+                    view.Close();
+                }
+                catch (Exception e)
+                {
+                    // The exit goes on whatever a view leaves behind.
+                    _context.Log("Window: closing " + view.GetType().Name + " failed: " + e);
+                }
+            }
             Hide();
         }
 
@@ -185,6 +213,8 @@ namespace WrcRivalOverlay.App
         private void Refresh()
         {
             Interlocked.Exchange(ref _refreshQueued, 0);
+            if (AllowClose)
+                return;
             var status = _context.Runner.Status;
             foreach (var view in _views)
                 view.Show(status);

@@ -15,6 +15,12 @@ namespace WrcRivalOverlay.App.Views
     /// When WebView2 cannot start, because its runtime is missing or its profile folder cannot be made, the frame says
     /// so in plain text and the rest of the window carries on. Log lines start with <c>Picture: </c>. UI thread only.
     /// </para>
+    /// <para>
+    /// The browser starts the first time the picture itself is visible, with the browser shown: WebView2 started inside
+    /// a hidden or collapsed parent can stall or draw its first page unscaled. So a picture on a tab not yet opened,
+    /// or in a window that starts in the tray, starts once it shows. The browser hides only after the page says
+    /// "hidden" or fails to load.
+    /// </para>
     /// </summary>
     internal sealed partial class TowerPicture : UserControl
     {
@@ -66,6 +72,9 @@ namespace WrcRivalOverlay.App.Views
   });
 })();";
 
+        // What the picture shows while it has no address.
+        private const string Blank = "about:blank";
+
         private static readonly TimeSpan RetryAfter = TimeSpan.FromSeconds(3);
 
         private readonly DispatcherTimer _retry;
@@ -75,6 +84,7 @@ namespace WrcRivalOverlay.App.Views
         private string? _address;
         private bool _started;
         private bool _failed;
+        private bool _closed;
 
         public TowerPicture()
         {
@@ -92,7 +102,11 @@ namespace WrcRivalOverlay.App.Views
                 if (e.WidthChanged)
                     Frame.Height = Math.Round(e.NewSize.Width * 9 / 16);
             };
-            Loaded += (s, e) => StartOnce();
+            IsVisibleChanged += (s, e) =>
+            {
+                if (IsVisible)
+                    StartOnce();
+            };
         }
 
         /// <summary>
@@ -101,28 +115,57 @@ namespace WrcRivalOverlay.App.Views
         /// </summary>
         public bool Zoomed { get; set; }
 
-        /// <summary>Gives the picture its browser. It starts once the control is in a shown window.</summary>
+        /// <summary>Gives the picture its browser. It starts once the picture is visible.</summary>
         public void Use(PreviewBrowser browser, Action<string> log)
         {
             _browser = browser;
             _log = log;
-            if (IsLoaded)
+            if (IsVisible)
                 StartOnce();
         }
 
-        /// <summary>The page to show. A new address loads at once; the same one again does nothing.</summary>
+        /// <summary>
+        /// The page to show. A new address loads at once; the same one again does nothing. Null shows a blank page and
+        /// "Nothing showing".
+        /// </summary>
         public void ShowAddress(string? address)
         {
-            if (address == _address)
+            if (_closed || address == _address)
                 return;
             _address = address;
-            ShowTower(false);
+            // Before the browser has started it stays shown, so it starts at its real size.
+            if (_core != null)
+                ShowTower(false);
             Navigate();
+        }
+
+        /// <summary>
+        /// Stops the picture for good: no more retries, and the browser closes. Called when the app exits, so nothing
+        /// keeps loading from the closing server or holds the preview profile open. A start still under way stops
+        /// quietly.
+        /// </summary>
+        public void Close()
+        {
+            if (_closed)
+                return;
+            _closed = true;
+            _retry.Stop();
+            var core = _core;
+            _core = null;
+            if (core != null)
+            {
+                core.NavigationStarting -= OnNavigationStarting;
+                core.NewWindowRequested -= OnNewWindowRequested;
+                core.NavigationCompleted -= OnNavigationCompleted;
+                core.WebMessageReceived -= OnMessage;
+                core.ProcessFailed -= OnProcessFailed;
+            }
+            View.Dispose();
         }
 
         private void StartOnce()
         {
-            if (_started || _browser == null)
+            if (_started || _closed || _browser == null)
                 return;
             _started = true;
             _ = StartAsync(_browser);
@@ -133,7 +176,11 @@ namespace WrcRivalOverlay.App.Views
             try
             {
                 var environment = await browser.EnvironmentAsync();
+                if (_closed)
+                    return;
                 await View.EnsureCoreWebView2Async(environment);
+                if (_closed)
+                    return;
                 var core = View.CoreWebView2;
                 core.Settings.AreDefaultContextMenusEnabled = false;
                 core.Settings.IsZoomControlEnabled = false;
@@ -141,44 +188,60 @@ namespace WrcRivalOverlay.App.Views
                 core.Settings.AreDevToolsEnabled = false;
                 core.Settings.AreBrowserAcceleratorKeysEnabled = false;
                 core.Settings.IsBuiltInErrorPageEnabled = false;
-                // The picture shows the tower's own page and nothing else.
-                core.NavigationStarting += (s, e) =>
-                {
-                    if (_address == null || !e.Uri.StartsWith(_address, StringComparison.OrdinalIgnoreCase))
-                        e.Cancel = true;
-                };
-                core.NewWindowRequested += (s, e) => e.Handled = true;
-                core.NavigationCompleted += (s, e) =>
-                {
-                    if (e.IsSuccess)
-                        return;
-                    // The tower's web server is not up yet, or another program holds its port. Try again shortly.
-                    ShowTower(false);
-                    _retry.Stop();
-                    _retry.Start();
-                };
+                core.NavigationStarting += OnNavigationStarting;
+                core.NewWindowRequested += OnNewWindowRequested;
+                core.NavigationCompleted += OnNavigationCompleted;
                 core.WebMessageReceived += OnMessage;
                 core.ProcessFailed += OnProcessFailed;
                 await core.AddScriptToExecuteOnDocumentCreatedAsync(WatchScript);
                 if (Zoomed)
                     await core.AddScriptToExecuteOnDocumentCreatedAsync(ZoomScript);
+                if (_closed)
+                    return;
                 _core = core;
+                if (_address == null)
+                    ShowTower(false);
                 Navigate();
             }
             catch (Exception e)
             {
+                // Closing the picture mid-start disposes the browser under the awaits. That is no failure.
+                if (_closed)
+                    return;
                 _log("Picture: the browser could not start: " + e);
                 Fail(PreviewBrowser.Reason(e));
             }
         }
 
+        // The picture shows the tower's own page and nothing else, or a blank page while it has no address.
+        private void OnNavigationStarting(object? sender, CoreWebView2NavigationStartingEventArgs e)
+        {
+            var allowed = _address == null
+                ? e.Uri == Blank
+                : e.Uri.StartsWith(_address, StringComparison.OrdinalIgnoreCase);
+            if (!allowed)
+                e.Cancel = true;
+        }
+
+        private void OnNewWindowRequested(object? sender, CoreWebView2NewWindowRequestedEventArgs e) => e.Handled = true;
+
+        private void OnNavigationCompleted(object? sender, CoreWebView2NavigationCompletedEventArgs e)
+        {
+            if (e.IsSuccess || _address == null)
+                return;
+            // The tower's web server is not up yet, or another program holds its port. Try again shortly.
+            ShowTower(false);
+            _retry.Stop();
+            _retry.Start();
+        }
+
         private void Navigate()
         {
-            if (_core == null || _address == null || _failed)
+            if (_closed || _core == null || _failed)
                 return;
             try
             {
-                _core.Navigate(_address);
+                _core.Navigate(_address ?? Blank);
             }
             catch (Exception e) when (e is ArgumentException || e is InvalidOperationException || e is System.Runtime.InteropServices.COMException)
             {
@@ -204,6 +267,8 @@ namespace WrcRivalOverlay.App.Views
 
         private void OnProcessFailed(object? sender, CoreWebView2ProcessFailedEventArgs e)
         {
+            if (_closed)
+                return;
             _log("Picture: browser process failed: " + e.ProcessFailedKind + ".");
             if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited)
             {
@@ -218,7 +283,7 @@ namespace WrcRivalOverlay.App.Views
         /// <summary>Shows the browser while the page shows the tower, and the placeholder while it does not.</summary>
         private void ShowTower(bool shown)
         {
-            if (_failed)
+            if (_failed || _closed)
                 return;
             View.Visibility = shown ? Visibility.Visible : Visibility.Hidden;
             Placeholder.Visibility = shown ? Visibility.Hidden : Visibility.Visible;
@@ -226,6 +291,8 @@ namespace WrcRivalOverlay.App.Views
 
         private void Fail(string text)
         {
+            if (_closed)
+                return;
             _failed = true;
             _retry.Stop();
             View.Visibility = Visibility.Collapsed;

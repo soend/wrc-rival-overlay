@@ -62,6 +62,8 @@ namespace WrcRivalOverlay.App.Views
 
         public void Show(AppStatus status) => Show(status, false);
 
+        public void Close() => Picture.Close();
+
         /// <param name="evenWhileTyping">
         /// Also puts the value in the text box that has the keyboard. Otherwise that box keeps what is typed in it until
         /// Enter or until it loses the keyboard, so a number cut short or a colour half typed stays as it is.

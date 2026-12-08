@@ -7,13 +7,17 @@ namespace WrcRivalOverlay.App.Views
     /// What a tab's view gets from the main window. The window calls <see cref="Attach"/> once, before it shows, and
     /// then <see cref="Show"/> with a fresh <see cref="AppStatus"/> each time the runner says something changed. Both
     /// run on the UI thread. A view calls the runner's actions from its own handlers, awaits the tasks they return and
-    /// never blocks on them.
+    /// never blocks on them. When the app exits, the window calls <see cref="Close"/> once, and no <see cref="Show"/>
+    /// follows.
     /// </summary>
     internal interface IAppView
     {
         void Attach(AppViewContext context);
 
         void Show(AppStatus status);
+
+        /// <summary>Stops what the view runs on its own, such as a live picture's browser.</summary>
+        void Close();
     }
 
     /// <summary>What the main window hands each view.</summary>

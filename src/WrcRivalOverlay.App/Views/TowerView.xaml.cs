@@ -55,6 +55,11 @@ namespace WrcRivalOverlay.App.Views
             _context = context;
         }
 
+        public void Close()
+        {
+            // Nothing runs on its own here.
+        }
+
         public void Show(AppStatus status)
         {
             var s = status.Settings;

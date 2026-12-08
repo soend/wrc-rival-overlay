@@ -39,6 +39,11 @@ namespace WrcRivalOverlay.App.Views
             Version.Text = BuildVersion.Line(typeof(MoreView).Assembly);
         }
 
+        public void Close()
+        {
+            // Nothing runs on its own here.
+        }
+
         public void Show(AppStatus status)
         {
             var port = status.Settings.Port.ToString(CultureInfo.InvariantCulture);
