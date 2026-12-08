@@ -67,6 +67,24 @@ namespace WrcRivalOverlay.Plugin.Logic
         /// <summary>0 to 100.</summary>
         public int PanelOpacityPercent { get; set; } = 88;
 
+        // Text sizes, each 50 to 200, as percentages of the page's own font sizes.
+
+        public int TitleSizePercent { get; set; } = 100;
+
+        public int HeadingsSizePercent { get; set; } = 100;
+
+        public int NamesSizePercent { get; set; } = 100;
+
+        public int PositionsSizePercent { get; set; } = 100;
+
+        public int TimesSizePercent { get; set; } = 100;
+
+        public int BottomLineSizePercent { get; set; } = 100;
+
+        public const int MinTextSizePercent = 50;
+
+        public const int MaxTextSizePercent = 200;
+
         /// <summary>0 to 120.</summary>
         public int ResultHoldSeconds { get; set; } = 15;
 
@@ -116,13 +134,19 @@ namespace WrcRivalOverlay.Plugin.Logic
             s.BehindColor = ColorOr(s.BehindColor, defaults.BehindColor);
             s.HighlightColor = ColorOr(s.HighlightColor, defaults.HighlightColor);
             s.PanelOpacityPercent = Clamp(s.PanelOpacityPercent, 0, 100);
+            s.TitleSizePercent = Clamp(s.TitleSizePercent, MinTextSizePercent, MaxTextSizePercent);
+            s.HeadingsSizePercent = Clamp(s.HeadingsSizePercent, MinTextSizePercent, MaxTextSizePercent);
+            s.NamesSizePercent = Clamp(s.NamesSizePercent, MinTextSizePercent, MaxTextSizePercent);
+            s.PositionsSizePercent = Clamp(s.PositionsSizePercent, MinTextSizePercent, MaxTextSizePercent);
+            s.TimesSizePercent = Clamp(s.TimesSizePercent, MinTextSizePercent, MaxTextSizePercent);
+            s.BottomLineSizePercent = Clamp(s.BottomLineSizePercent, MinTextSizePercent, MaxTextSizePercent);
             s.ResultHoldSeconds = Clamp(s.ResultHoldSeconds, 0, 120);
             s.StandingsRows = Clamp(s.StandingsRows, TowerSettings.MinStandingsRows, TowerSettings.MaxStandingsRows);
             s.Port = Clamp(s.Port, 1024, 65535);
             return s;
         }
 
-        /// <summary>The "Reset appearance" button: corner, distances, size, colours and opacity back to the defaults.</summary>
+        /// <summary>The "Reset appearance" button: corner, distances, sizes, colours and opacity back to the defaults.</summary>
         public void ResetAppearance()
         {
             var d = new PluginSettings();
@@ -134,11 +158,18 @@ namespace WrcRivalOverlay.Plugin.Logic
             BehindColor = d.BehindColor;
             HighlightColor = d.HighlightColor;
             PanelOpacityPercent = d.PanelOpacityPercent;
+            TitleSizePercent = d.TitleSizePercent;
+            HeadingsSizePercent = d.HeadingsSizePercent;
+            NamesSizePercent = d.NamesSizePercent;
+            PositionsSizePercent = d.PositionsSizePercent;
+            TimesSizePercent = d.TimesSizePercent;
+            BottomLineSizePercent = d.BottomLineSizePercent;
         }
 
         public OverlayAppearance ToAppearance() =>
             new OverlayAppearance(Corner, OffsetX, OffsetY, SizePercent / 100.0, AheadColor, BehindColor, HighlightColor,
-                PanelOpacityPercent / 100.0);
+                PanelOpacityPercent / 100.0, new OverlayTextSizes(TitleSizePercent / 100.0, HeadingsSizePercent / 100.0,
+                    NamesSizePercent / 100.0, PositionsSizePercent / 100.0, TimesSizePercent / 100.0, BottomLineSizePercent / 100.0));
 
         public TowerSettings ToTowerSettings() => new TowerSettings
         {

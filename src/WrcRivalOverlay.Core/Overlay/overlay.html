@@ -30,6 +30,13 @@
   --on-highlight: #ffffff;
   /* How far a slanted edge leans over the height of a chip. */
   --lean: 11px;
+  /* Text sizes as factors of the sizes below, from the appearance. Rows, columns and the panel follow them. */
+  --t-title: 1;
+  --t-heads: 1;
+  --t-names: 1;
+  --t-pos: 1;
+  --t-times: 1;
+  --t-bottom: 1;
 }
 
 * { box-sizing: border-box; }
@@ -53,7 +60,16 @@ html, body {
 
 .tower {
   position: absolute;
-  width: 580px;
+  /* The two time columns, wide enough for the times and for their headings. */
+  --col-stage: max(calc(124px * var(--t-times)), calc(90px * var(--t-heads)));
+  --col-rally: max(calc(116px * var(--t-times)), calc(90px * var(--t-heads)));
+  /* A row is as tall as its biggest text needs. */
+  --row-k: max(var(--t-names), var(--t-pos), var(--t-times));
+  /* 580px at the default sizes. Wide enough for the rows' padding, gaps and columns, and for the headings line,
+     whose progress text such as "Standings after SS11 of 12" needs about 296px. */
+  width: max(
+    calc(52px + 66px * var(--t-pos) + 222px * var(--t-names) + var(--col-stage) + var(--col-rally)),
+    calc(44px + 296px * var(--t-heads) + var(--col-stage) + var(--col-rally)));
   padding: 8px 8px 0;
   font-family: "Tower Sans", "Titillium Web", "Segoe UI", "Arial", sans-serif;
   font-weight: 700;
@@ -78,7 +94,7 @@ html, body {
 
 .stage {
   display: block;
-  font-size: 28px;
+  font-size: calc(28px * var(--t-title));
   letter-spacing: 0.02em;
   white-space: nowrap;
   overflow: hidden;
@@ -103,17 +119,17 @@ html, body {
 
 .cols, .row {
   display: grid;
-  grid-template-columns: 66px minmax(0, 1fr) 124px 116px;
+  grid-template-columns: calc(66px * var(--t-pos)) minmax(0, 1fr) var(--col-stage) var(--col-rally);
   align-items: center;
   column-gap: 8px;
   padding: 0 10px 0 2px;
 }
 
 .cols {
-  grid-template-columns: minmax(0, 1fr) 124px 116px;
+  grid-template-columns: minmax(0, 1fr) var(--col-stage) var(--col-rally);
   padding-top: 9px;
   padding-bottom: 4px;
-  font-size: 19px;
+  font-size: calc(19px * var(--t-heads));
   font-weight: 600;
   letter-spacing: 0.04em;
   color: var(--mute);
@@ -127,29 +143,30 @@ html, body {
 
 .row {
   position: relative;
-  height: 52px;
-  font-size: 28px;
+  height: calc(52px * var(--row-k));
+  font-size: calc(28px * var(--t-names));
 }
 
 /* The white chip with its slanted end, then the slash. Both are drawn behind the number. */
 .row .pos {
   position: relative;
   z-index: 0;
-  width: 66px;
-  height: 40px;
-  padding-right: 24px;
+  --lean: calc(11px * var(--t-pos));
+  width: calc(66px * var(--t-pos));
+  height: calc(40px * var(--t-pos));
+  padding-right: calc(24px * var(--t-pos));
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--navy);
-  font-size: 26px;
+  font-size: calc(26px * var(--t-pos));
 }
 
 .row .pos::before {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: 0 16px 0 0;
+  inset: 0 calc(16px * var(--t-pos)) 0 0;
   background: #fff;
   border-radius: 3px 0 0 3px;
   clip-path: polygon(0 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%);
@@ -161,8 +178,8 @@ html, body {
   z-index: -1;
   top: 0;
   bottom: 0;
-  right: 5px;
-  width: 18px;
+  right: calc(5px * var(--t-pos));
+  width: calc(18px * var(--t-pos));
   background: var(--highlight);
   clip-path: polygon(var(--lean) 0, 100% 0, calc(100% - var(--lean)) 100%, 0 100%);
 }
@@ -175,36 +192,38 @@ html, body {
 }
 
 .row .gap {
-  height: 40px;
+  height: calc(40px * var(--t-times));
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  font-size: 26px;
+  font-size: calc(26px * var(--t-times));
   margin-right: -6px;
   padding-right: 6px;
 }
 
-.row .rally { font-size: 24px; }
+.row .rally { font-size: calc(24px * var(--t-times)); }
 
 /* A small arrow before the heading of the column the rows are sorted by. */
 .cols .sorted::before {
   content: "";
   display: inline-block;
-  width: 11px;
-  height: 7px;
-  margin-right: 6px;
-  vertical-align: 3px;
+  width: calc(11px * var(--t-heads));
+  height: calc(7px * var(--t-heads));
+  margin-right: calc(6px * var(--t-heads));
+  vertical-align: calc(3px * var(--t-heads));
   background: var(--highlight);
   clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
 
 /* The standings board between stages: each driver's time, then the gap to the leader. */
-.board .row .gap { font-size: 24px; }
+.board .row .gap { font-size: calc(24px * var(--t-times)); }
 .board .row.apart { margin-top: 10px; }
+/* Bigger than the tower's progress line, so viewers can tell the board is the standings. */
+.board .progress { font-size: calc(24px * var(--t-heads)); color: var(--ink); }
 
 /* A Time Trial has no rally total, so one gap column. */
-.tt .cols { grid-template-columns: minmax(0, 1fr) 124px; }
-.tt .row { grid-template-columns: 66px minmax(0, 1fr) 124px; }
+.tt .cols { grid-template-columns: minmax(0, 1fr) var(--col-stage); }
+.tt .row { grid-template-columns: calc(66px * var(--t-pos)) minmax(0, 1fr) var(--col-stage); }
 .tt .rally { display: none; }
 
 .ahead { color: var(--ahead); }
@@ -217,9 +236,9 @@ html, body {
 .row.driver::before {
   content: "";
   position: absolute;
-  top: 6px;
-  bottom: 6px;
-  left: 56px;
+  top: calc(6px * var(--row-k));
+  bottom: calc(6px * var(--row-k));
+  left: calc(66px * var(--t-pos) - 10px);
   right: 0;
   background: var(--highlight);
   border-radius: 0 3px 3px 0;
@@ -232,7 +251,7 @@ html, body {
 
 .foot {
   padding: 8px 4px 10px;
-  font-size: 21px;
+  font-size: calc(21px * var(--t-bottom));
   font-weight: 600;
   letter-spacing: 0.02em;
   color: var(--mute);
@@ -260,7 +279,7 @@ html, body {
 /* A short message in the tower's place, such as why the tower is missing. It takes the tower's panel and look. */
 .notice .note {
   padding: 12px 6px 14px;
-  font-size: 24px;
+  font-size: calc(24px * var(--t-bottom));
   font-weight: 600;
   line-height: 1.3;
   text-transform: none;
@@ -407,6 +426,10 @@ function applyAppearance(a, el) {
   s.setProperty("--highlight", highlight);
   s.setProperty("--on-highlight", inkOn(highlight));
   s.setProperty("--panel-alpha", String(number(a.panelOpacity, DEFAULTS.panelOpacity, 0, 1)));
+  const sizes = a.textSizes || {};
+  const factors = { "--t-title": sizes.title, "--t-heads": sizes.headings, "--t-names": sizes.names,
+    "--t-pos": sizes.positions, "--t-times": sizes.times, "--t-bottom": sizes.bottomLine };
+  for (const name in factors) s.setProperty(name, String(number(factors[name], 1, 0.5, 2)));
 }
 
 function cell(tag, className, text) {
@@ -485,7 +508,7 @@ function drawNotice(state) {
 function standingsProgress(stage, of) {
   if (of === "stage") return "Stage times";
   if (stage.splitsTotal && stage.splitsDone >= stage.splitsTotal) return "Final standings";
-  return "After SS" + stage.splitsDone + " of " + stage.splitsTotal;
+  return "Standings after SS" + stage.splitsDone + " of " + stage.splitsTotal;
 }
 
 function drawStandings(state) {

@@ -215,7 +215,8 @@ The core produces one state object. The plugin serialises it as JSON and pushes 
   "splitSeq": 3,
   "appearance": {
     "corner": "top-right", "offsetX": 40, "offsetY": 40, "scale": 1.0,
-    "aheadColor": "#3ddc84", "behindColor": "#ff5a4d", "highlightColor": "#f84800", "panelOpacity": 0.88
+    "aheadColor": "#3ddc84", "behindColor": "#ff5a4d", "highlightColor": "#f84800", "panelOpacity": 0.88,
+    "textSizes": { "title": 1.0, "headings": 1.0, "names": 1.0, "positions": 1.0, "times": 1.0, "bottomLine": 1.0 }
   }
 }
 ```
@@ -229,6 +230,7 @@ The core produces one state object. The plugin serialises it as JSON and pushes 
 - `rows` are already in display order, ordered by overall gap with the Driver's row placed among the rivals. `position` is the place in the rally implied by that order and the going-in standings. With Tower order set to stage time, rows are ordered by stage gap and `position` is each driver's own place going in.
 - A blank gap is `null`.
 - `splitSeq` rises by one at every split crossing. The page flashes the changed numbers when it sees a new value.
+- `appearance.textSizes` holds the six text sizes as factors, 1.0 for the default look. A page that predates them, or a missing or out-of-range value, uses 1.0, within 0.5 to 2.
 - Names come from RaceNet and are inserted as text, never as HTML.
 
 ## Local web server
@@ -271,8 +273,8 @@ With Rally standings on, a board in the tower's panel shows the rally between cl
 - While the Driver has finished no stage of the rally, as after retiring on the first stage, it lists the first stage's times instead.
 - Before the tower has followed a club rally stage in this run of SimHub, the board comes from the pinned club. Its open rally is the one matched last if that is open, else its only open rally. The stages the Driver has finished are those up to the first stage whose board does not list the Driver. Without a pinned club, or with several open rallies and none matched last, nothing shows. Unpinning the club puts that board away.
 - The board is fetched when it first can show and every 60 seconds while it can, since other drivers keep finishing. A failed fetch waits as long before the next try.
-- The header shows the rally's location, or the first stage's label, and the segments under it count the rally's stages, filled for those the Driver has finished. The line under them reads "After SS2 of 6", "Final standings" after the last stage, or "Stage times". The columns are Time and Gap, with the sort arrow on Time.
-- The test tower ends with a made-up standings board while Rally standings is on.
+- The header shows the rally's location, or the first stage's label, and the segments under it count the rally's stages, filled for those the Driver has finished. The line under them reads "Standings after SS2 of 6", "Final standings" after the last stage, or "Stage times", in larger and brighter type than the tower's, so viewers can tell the board from the tower. The columns are Time and Gap, with the sort arrow on Time.
+- The test tower ends with a made-up standings board while Rally standings is on. It lists the top `standings rows` drivers and the Driver set apart below them, the tallest board there can be. The test tower reads both settings at every step, so a change shows on the board of the pass that is running.
 
 ## Settings
 
@@ -294,6 +296,7 @@ Settings are edited on the plugin's screen in SimHub, apply at once, and are sav
 | Behind colour | `#ff5a4d` | Any colour |
 | Highlight colour | `#f84800` | Any colour |
 | Panel opacity | 88% | 0% to 100% |
+| Title, Headings, Names, Positions, Times and Bottom line text | 100% each | 50% to 200%. Font sizes for the title; the line under it with the column headings; driver names; place numbers; times and gaps; and the position line and notices. Rows, columns and the panel grow or shrink with them, and the panel widens to fit the headings line. Size scales the result. |
 | Result hold | 15 s | 0 to 120 s |
 | Always show | Off | On, off. Keeps the final state up until the next run. |
 | Rally standings | Off | On, off. See [Standings board](#standings-board). |

@@ -315,8 +315,10 @@ namespace WrcRivalOverlay.Core.Overlay
             string aheadColor,
             string behindColor,
             string highlightColor,
-            double panelOpacity)
+            double panelOpacity,
+            OverlayTextSizes? textSizes = null)
         {
+            TextSizes = textSizes ?? OverlayTextSizes.Default;
             Corner = corner;
             OffsetX = offsetX;
             OffsetY = offsetY;
@@ -353,5 +355,44 @@ namespace WrcRivalOverlay.Core.Overlay
 
         /// <summary>0 to 1.</summary>
         public double PanelOpacity { get; }
+
+        public OverlayTextSizes TextSizes { get; }
+    }
+
+    /// <summary>
+    /// Font sizes as factors of the page's own, 1.0 for the default look. Rows, columns and the panel grow and shrink
+    /// with them, so nothing clips. <see cref="OverlayAppearance.Scale"/> then scales the whole tower on top.
+    /// </summary>
+    public sealed class OverlayTextSizes
+    {
+        public OverlayTextSizes(double title, double headings, double names, double positions, double times, double bottomLine)
+        {
+            Title = title;
+            Headings = headings;
+            Names = names;
+            Positions = positions;
+            Times = times;
+            BottomLine = bottomLine;
+        }
+
+        public static readonly OverlayTextSizes Default = new OverlayTextSizes(1.0, 1.0, 1.0, 1.0, 1.0, 1.0);
+
+        /// <summary>The stage or rally name in the header.</summary>
+        public double Title { get; }
+
+        /// <summary>The line under the header: split progress or the standings line, and the column headings.</summary>
+        public double Headings { get; }
+
+        /// <summary>Driver names in the rows.</summary>
+        public double Names { get; }
+
+        /// <summary>The place numbers in the white boxes.</summary>
+        public double Positions { get; }
+
+        /// <summary>Times and gaps in the rows, and the columns that hold them.</summary>
+        public double Times { get; }
+
+        /// <summary>The position line under the rows, and notices drawn in the tower's place.</summary>
+        public double BottomLine { get; }
     }
 }

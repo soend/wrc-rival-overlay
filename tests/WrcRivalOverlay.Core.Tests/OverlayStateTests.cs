@@ -21,7 +21,8 @@ public class OverlayStateTests
           "splitSeq": 3,
           "appearance": {
             "corner": "top-right", "offsetX": 40, "offsetY": 40, "scale": 1.0,
-            "aheadColor": "#3ddc84", "behindColor": "#ff5a4d", "highlightColor": "#f84800", "panelOpacity": 0.88
+            "aheadColor": "#3ddc84", "behindColor": "#ff5a4d", "highlightColor": "#f84800", "panelOpacity": 0.88,
+            "textSizes": { "title": 1.0, "headings": 1.0, "names": 1.0, "positions": 1.0, "times": 1.0, "bottomLine": 1.0 }
           }
         }
         """;

@@ -61,7 +61,15 @@
         "aheadColor": "#3ddc84",
         "behindColor": "#ff5a4d",
         "highlightColor": "#f84800",
-        "panelOpacity": 0.88
+        "panelOpacity": 0.88,
+        "textSizes": {
+          "title": 1.0,
+          "headings": 1.0,
+          "names": 1.0,
+          "positions": 1.0,
+          "times": 1.0,
+          "bottomLine": 1.0
+        }
       }
     }
   },
@@ -118,7 +126,15 @@
         "aheadColor": "#3ddc84",
         "behindColor": "#ff5a4d",
         "highlightColor": "#f84800",
-        "panelOpacity": 0.88
+        "panelOpacity": 0.88,
+        "textSizes": {
+          "title": 1.0,
+          "headings": 1.0,
+          "names": 1.0,
+          "positions": 1.0,
+          "times": 1.0,
+          "bottomLine": 1.0
+        }
       }
     }
   },
@@ -182,7 +198,15 @@
         "aheadColor": "#3ddc84",
         "behindColor": "#ff5a4d",
         "highlightColor": "#f84800",
-        "panelOpacity": 0.88
+        "panelOpacity": 0.88,
+        "textSizes": {
+          "title": 1.0,
+          "headings": 1.0,
+          "names": 1.0,
+          "positions": 1.0,
+          "times": 1.0,
+          "bottomLine": 1.0
+        }
       }
     }
   },
@@ -246,7 +270,15 @@
         "aheadColor": "#3ddc84",
         "behindColor": "#ff5a4d",
         "highlightColor": "#f84800",
-        "panelOpacity": 0.88
+        "panelOpacity": 0.88,
+        "textSizes": {
+          "title": 1.0,
+          "headings": 1.0,
+          "names": 1.0,
+          "positions": 1.0,
+          "times": 1.0,
+          "bottomLine": 1.0
+        }
       }
     }
   },
@@ -310,7 +342,15 @@
         "aheadColor": "#3ddc84",
         "behindColor": "#ff5a4d",
         "highlightColor": "#f84800",
-        "panelOpacity": 0.88
+        "panelOpacity": 0.88,
+        "textSizes": {
+          "title": 1.0,
+          "headings": 1.0,
+          "names": 1.0,
+          "positions": 1.0,
+          "times": 1.0,
+          "bottomLine": 1.0
+        }
       }
     }
   },
@@ -339,32 +379,67 @@
             "position": 2,
             "name": "R. Mägi",
             "isDriver": false,
-            "timeMs": 250874,
-            "gapMs": 1564
+            "timeMs": 249978,
+            "gapMs": 668
           },
           {
             "position": 3,
             "name": "M. Kask",
             "isDriver": false,
-            "timeMs": 251147,
-            "gapMs": 1837
+            "timeMs": 250660,
+            "gapMs": 1350
           },
           {
             "position": 4,
             "name": "P. Lepp",
             "isDriver": false,
-            "timeMs": 253902,
-            "gapMs": 4592
+            "timeMs": 251356,
+            "gapMs": 2046
           },
           {
             "position": 5,
             "name": "K. Rebane",
             "isDriver": false,
-            "timeMs": 254257,
-            "gapMs": 4947
+            "timeMs": 252066,
+            "gapMs": 2756
+          },
+          {
+            "position": 6,
+            "name": "Jüri Õun",
+            "isDriver": false,
+            "timeMs": 252790,
+            "gapMs": 3480
           },
           {
             "position": 7,
+            "name": "A. Tamm",
+            "isDriver": false,
+            "timeMs": 253528,
+            "gapMs": 4218
+          },
+          {
+            "position": 8,
+            "name": "T. Sepp",
+            "isDriver": false,
+            "timeMs": 253980,
+            "gapMs": 4670
+          },
+          {
+            "position": 9,
+            "name": "H. Kukk",
+            "isDriver": false,
+            "timeMs": 254746,
+            "gapMs": 5436
+          },
+          {
+            "position": 10,
+            "name": "E. Ilves",
+            "isDriver": false,
+            "timeMs": 255526,
+            "gapMs": 6216
+          },
+          {
+            "position": 12,
             "name": "Driver",
             "isDriver": true,
             "timeMs": 256587,
@@ -381,7 +456,15 @@
         "aheadColor": "#3ddc84",
         "behindColor": "#ff5a4d",
         "highlightColor": "#f84800",
-        "panelOpacity": 0.88
+        "panelOpacity": 0.88,
+        "textSizes": {
+          "title": 1.0,
+          "headings": 1.0,
+          "names": 1.0,
+          "positions": 1.0,
+          "times": 1.0,
+          "bottomLine": 1.0
+        }
       }
     }
   },

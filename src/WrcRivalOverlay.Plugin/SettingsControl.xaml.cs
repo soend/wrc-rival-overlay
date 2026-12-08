@@ -190,6 +190,11 @@ namespace WrcRivalOverlay.Plugin
                 ShowColor(HighlightColor, HighlightSwatch, s.HighlightColor);
                 PanelOpacity.Value = s.PanelOpacityPercent;
                 PanelOpacityText.Text = s.PanelOpacityPercent + "%";
+                foreach (var (slider, text, get, _) in TextSizes())
+                {
+                    slider.Value = get(s);
+                    text.Text = get(s) + "%";
+                }
                 Port.Text = s.Port.ToString(CultureInfo.InvariantCulture);
                 Address.Text = _host.BrowserSourceAddress;
                 SaveRaceNetData.IsChecked = s.SaveRaceNetData;
@@ -417,6 +422,31 @@ namespace WrcRivalOverlay.Plugin
             var percent = (int)Math.Round(e.NewValue);
             PanelOpacityText.Text = percent + "%";
             Change(s => s.PanelOpacityPercent = percent);
+        }
+
+        /// <summary>The six text size sliders, each with its label and the setting it reads and writes.</summary>
+        private (Slider Slider, TextBlock Text, Func<PluginSettings, int> Get, Action<PluginSettings, int> Set)[] TextSizes() => new (Slider, TextBlock, Func<PluginSettings, int>, Action<PluginSettings, int>)[]
+        {
+            (TitleSize, TitleSizeText, s => s.TitleSizePercent, (s, v) => s.TitleSizePercent = v),
+            (HeadingsSize, HeadingsSizeText, s => s.HeadingsSizePercent, (s, v) => s.HeadingsSizePercent = v),
+            (NamesSize, NamesSizeText, s => s.NamesSizePercent, (s, v) => s.NamesSizePercent = v),
+            (PositionsSize, PositionsSizeText, s => s.PositionsSizePercent, (s, v) => s.PositionsSizePercent = v),
+            (TimesSize, TimesSizeText, s => s.TimesSizePercent, (s, v) => s.TimesSizePercent = v),
+            (BottomLineSize, BottomLineSizeText, s => s.BottomLineSizePercent, (s, v) => s.BottomLineSizePercent = v),
+        };
+
+        private void TextSize_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            if (!_ready)
+                return;
+            var percent = (int)Math.Round(e.NewValue);
+            foreach (var (slider, text, _, set) in TextSizes())
+            {
+                if (slider != sender)
+                    continue;
+                text.Text = percent + "%";
+                Change(s => set(s, percent));
+            }
         }
 
         private void ResetAppearance_Click(object sender, RoutedEventArgs e) => _host.ResetAppearance();
