@@ -2,6 +2,8 @@
 
 This is the build spec for the rival overlay. Terms such as rival, stage gap and overall gap are defined in [GLOSSARY.md](../GLOSSARY.md).
 
+A standalone app that serves the tower without SimHub is specified in [app-spec.md](app-spec.md). It is not built yet.
+
 ## What it does
 
 While the Driver drives a club rally stage in EA Sports WRC, a timing tower on the stream compares the Driver against rivals who have already finished that stage. For each rival it shows the stage gap at the last split and the overall gap in the rally. The data comes from RaceNet and from the game's telemetry through SimHub. The tower is shown by Streamlabs Desktop as a browser source.
