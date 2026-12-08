@@ -24,8 +24,8 @@ namespace WrcRivalOverlay.App.Logic
 
     /// <summary>
     /// Reads a telemetry save: line 1 is <c># rivaltower v1</c>, and each line after it is one packet, the milliseconds
-    /// since the app started, a space, then the packet's bytes in hex. The version line lets a later structure change
-    /// leave old saves readable, or refuse them clearly.
+    /// since the app started, a space, then the packet's bytes in hex, none for an empty datagram. The version line lets
+    /// a later structure change leave old saves readable, or refuse them clearly.
     /// </summary>
     public static class TelemetrySaveFile
     {
@@ -113,8 +113,9 @@ namespace WrcRivalOverlay.App.Logic
                     return null;
                 milliseconds = (milliseconds * 10) + (line[i] - '0');
             }
+            // No hex at all is an empty datagram, which the writer saves like any other.
             var hex = line.Length - space - 1;
-            if (hex == 0 || hex % 2 != 0)
+            if (hex % 2 != 0)
                 return null;
             var bytes = new byte[hex / 2];
             for (var i = 0; i < bytes.Length; i++)

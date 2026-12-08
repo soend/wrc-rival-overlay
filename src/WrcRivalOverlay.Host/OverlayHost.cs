@@ -118,6 +118,9 @@ namespace WrcRivalOverlay.Host
 
         public string StatusLine => _statusLine;
 
+        /// <summary>What the tower is doing, which <see cref="StatusLine"/> words.</summary>
+        public TowerStatus TowerStatus => _overlay.Status;
+
         /// <summary>The banner colour for <see cref="StatusLine"/>. It is set before <see cref="StatusLineChanged"/> fires.</summary>
         public StatusTone StatusTone => _statusTone;
 

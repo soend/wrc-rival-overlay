@@ -32,6 +32,9 @@ namespace WrcRivalOverlay.Host
 
         public const string NotSignedIn = "Not signed in. Use Sign in to RaceNet.";
 
+        /// <summary>How the line for <see cref="SignInPhase.NeedsSignIn"/> starts. The reason follows it.</summary>
+        public const string SignInAgainPrefix = "Sign in again: ";
+
         /// <param name="reason">Why the phase was entered, without a final full stop. Never contains a token.</param>
         /// <param name="retryIn">For <see cref="SignInPhase.Retrying"/>, the wait until the next try.</param>
         public static string Describe(SignInPhase phase, string? accountName, string? reason = null, TimeSpan? retryIn = null) =>
@@ -46,7 +49,7 @@ namespace WrcRivalOverlay.Host
                 SignInPhase.Retrying => "Signed in, but the last renewal failed: " + Sentence(reason ?? "no details")
                                         + (retryIn == null ? "" : " Trying again in " + Minutes(retryIn.Value) + "."),
                 SignInPhase.RenewingSilently => "The RaceNet sign-in ran out. Renewing it through the sign-in window's profile, out of sight.",
-                _ => "Sign in again: " + Sentence(reason ?? "RaceNet did not accept the token"),
+                _ => SignInAgainPrefix + Sentence(reason ?? "RaceNet did not accept the token"),
             };
 
         private static string Sentence(string text) => text.TrimEnd('.') + ".";

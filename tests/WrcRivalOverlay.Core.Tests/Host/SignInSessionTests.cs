@@ -34,13 +34,13 @@ public sealed class SignInSessionTests : IDisposable
             Directory.Delete(_folder, true);
     }
 
-    private SignInSession Session(bool withBrowser = true)
+    private SignInSession Session(bool withBrowser = true, string? notificationLead = null)
     {
         _session = new SignInSession(_tokens, _transport, _clock, line =>
             {
                 lock (_log)
                     _log.Add(line);
-            }, _store, withBrowser ? _browser : null, (title, text) => _notes.Add((title, text)));
+            }, _store, withBrowser ? _browser : null, (title, text) => _notes.Add((title, text)), notificationLead);
         _session.LineChanged += _lines.Add;
         return _session;
     }
@@ -204,6 +204,32 @@ public sealed class SignInSessionTests : IDisposable
         await session.CheckAtStartAsync();
         Assert.Single(_notes);
         Assert.Equal(2, _browser.SilentRuns);
+    }
+
+    [Fact]
+    public async Task The_plugins_notification_says_where_to_sign_in_and_why()
+    {
+        _store.Save("fake-refresh-old", _clock.UtcNow);
+        _http.Status(HttpStatusCode.Unauthorized);
+        var session = Session(withBrowser: false);
+
+        await session.CheckAtStartAsync();
+
+        Assert.Equal("Open SimHub, WRC rival tower, and use Sign in to RaceNet. RaceNet did not accept the token.",
+            Assert.Single(_notes).Text);
+    }
+
+    [Fact]
+    public async Task The_app_gives_its_own_lead_for_the_notification()
+    {
+        _store.Save("fake-refresh-old", _clock.UtcNow);
+        _http.Status(HttpStatusCode.Unauthorized);
+        var session = Session(withBrowser: false, notificationLead: SignInSession.AppNotificationLead);
+
+        await session.CheckAtStartAsync();
+
+        Assert.Equal("Open WRC rival tower and use Sign in to RaceNet. RaceNet did not accept the token.",
+            Assert.Single(_notes).Text);
     }
 
     [Fact]

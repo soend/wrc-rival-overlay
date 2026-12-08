@@ -53,9 +53,7 @@ namespace WrcRivalOverlay.Plugin
             BuildVersion.ReleaseOf(typeof(RivalTowerPlugin).Assembly),
             new HttpClient { Timeout = TimeSpan.FromSeconds(30) },
             Paths.UpdateNotifiedFile,
-            release => WindowsNotification.Show(
-                $"WRC rival tower {release.Tag} is out",
-                "Click here for the download page. Your settings and RaceNet sign-in are kept when you update.",
+            release => WindowsNotification.Show(UpdateChecker.NoticeTitle(release), UpdateChecker.NoticeText,
                 Log, () => WindowsNotification.OpenPage(release.Page, Log), info: true),
             Log);
 

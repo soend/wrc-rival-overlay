@@ -51,6 +51,19 @@ public sealed class TelemetrySaveFileTests : IDisposable
     }
 
     [Fact]
+    public void An_empty_datagram_is_written_as_a_time_alone_and_reads_back_as_an_empty_packet()
+    {
+        var text = Write((5, []), (6, Second));
+
+        var packets = TelemetrySaveFile.Read(new StringReader(text)).ToList();
+
+        Assert.Equal("# rivaltower v1\n5 \n6 73657375abcdef00\n", text);
+        Assert.Empty(packets[0].Bytes);
+        Assert.Equal(5, packets[0].Milliseconds);
+        Assert.Equal(Second, packets[1].Bytes);
+    }
+
+    [Fact]
     public void The_reader_takes_Windows_line_ends_blank_lines_and_capital_hex()
     {
         var packets = TelemetrySaveFile.Read(new StringReader("# rivaltower v1\r\n5 73657375ABCDEF00\r\n\r\n")).ToList();

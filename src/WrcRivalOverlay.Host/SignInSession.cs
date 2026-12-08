@@ -71,6 +71,12 @@ namespace WrcRivalOverlay.Host
 
         public const string NotificationTitle = "WRC rival tower: sign in to RaceNet";
 
+        /// <summary>The plugin's notification text before the reason.</summary>
+        public const string PluginNotificationLead = "Open SimHub, WRC rival tower, and use Sign in to RaceNet.";
+
+        /// <summary>The app's notification text before the reason.</summary>
+        public const string AppNotificationLead = "Open WRC rival tower and use Sign in to RaceNet.";
+
         private readonly RaceNetTokenProvider _tokens;
         private readonly IRaceNetTransport _transport;
         private readonly IClock _clock;
@@ -78,6 +84,7 @@ namespace WrcRivalOverlay.Host
         private readonly TokenStore? _store;
         private readonly ISignInBrowser? _browser;
         private readonly Action<string, string>? _notify;
+        private readonly string _notificationLead;
         private readonly RenewalSchedule _schedule = new RenewalSchedule();
         private readonly SemaphoreSlim _op = new SemaphoreSlim(1, 1);
         private readonly CancellationTokenSource _disposing = new CancellationTokenSource();
@@ -100,8 +107,13 @@ namespace WrcRivalOverlay.Host
         /// <param name="store">Where the token is kept between runs. Without one it lives in memory only.</param>
         /// <param name="browser">The sign-in window. Without one nobody can sign in, only a stored token is renewed.</param>
         /// <param name="notify">Raises a Windows notification with a title and a text.</param>
+        /// <param name="notificationLead">
+        /// The notification's text before the reason, which says where to sign in. <see cref="PluginNotificationLead"/>
+        /// if null.
+        /// </param>
         public SignInSession(RaceNetTokenProvider tokens, IRaceNetTransport transport, IClock clock, Action<string> log,
-            TokenStore? store = null, ISignInBrowser? browser = null, Action<string, string>? notify = null)
+            TokenStore? store = null, ISignInBrowser? browser = null, Action<string, string>? notify = null,
+            string? notificationLead = null)
         {
             _tokens = tokens;
             _transport = transport;
@@ -110,6 +122,7 @@ namespace WrcRivalOverlay.Host
             _store = store;
             _browser = browser;
             _notify = notify;
+            _notificationLead = notificationLead ?? PluginNotificationLead;
             if (tokens.HasRefreshToken)
             {
                 _phase = SignInPhase.SignedIn;
@@ -645,7 +658,7 @@ namespace WrcRivalOverlay.Host
                 _log("Sign-in: needs the Driver: " + reason + ". Raising a Windows notification.");
                 try
                 {
-                    _notify(NotificationTitle, "Open SimHub, WRC rival tower, and use Sign in to RaceNet. " + (reason ?? "").TrimEnd('.') + ".");
+                    _notify(NotificationTitle, _notificationLead + " " + (reason ?? "").TrimEnd('.') + ".");
                 }
                 catch (Exception e)
                 {

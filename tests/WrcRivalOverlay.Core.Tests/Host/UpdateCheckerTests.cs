@@ -47,6 +47,16 @@ public sealed class UpdateCheckerTests : IDisposable
     }
 
     [Fact]
+    public void The_notice_names_the_release_and_says_what_a_click_does()
+    {
+        var release = PluginRelease.FromTag("v1.3.0")!;
+
+        Assert.Equal("WRC rival tower v1.3.0 is out", UpdateChecker.NoticeTitle(release));
+        Assert.Equal("Click here for the download page. Your settings and RaceNet sign-in are kept when you update.",
+            UpdateChecker.NoticeText);
+    }
+
+    [Fact]
     public async Task A_newer_release_is_offered_and_notified()
     {
         _http.Json(Latest("v1.0.2"));

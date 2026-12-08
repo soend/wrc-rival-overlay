@@ -67,6 +67,12 @@ namespace WrcRivalOverlay.Host
 
         public static readonly TimeSpan Interval = TimeSpan.FromHours(12);
 
+        /// <summary>The text of the notification about a new release. Both hosts show it.</summary>
+        public const string NoticeText = "Click here for the download page. Your settings and RaceNet sign-in are kept when you update.";
+
+        /// <summary>The title of the notification about <paramref name="release"/>.</summary>
+        public static string NoticeTitle(PluginRelease release) => $"WRC rival tower {release.Tag} is out";
+
         private readonly Version? _installed;
         private readonly HttpClient _http;
         private readonly string _notifiedFile;
