@@ -16,26 +16,36 @@ namespace WrcRivalOverlay.Plugin
     /// Lives on SimHub's UI thread. Every WebView2 failure ends as a line in the window and a log line starting
     /// <c>Preview: </c>, never as an exception into SimHub.
     /// </para>
+    /// <para>
+    /// It opens only while the plugin runs the tower, and shows the host that was in charge when it opened. The plugin
+    /// closes it when it stands down, and each take-back makes a new host.
+    /// </para>
     /// </summary>
     internal sealed class TowerPreview
     {
-        private readonly OverlayHost _host;
+        private readonly TowerCharge _charge;
         private readonly string _profileFolder;
         private readonly Action<string> _log;
         private Task<CoreWebView2Environment>? _environment;
         private PreviewWindow? _window;
 
+        // The host the open window shows. Null while no window is open.
+        private OverlayHost? _host;
+
         // Whether this window turned the test tower on, so closing it turns off only what it started.
         private bool _startedTestTower;
 
-        public TowerPreview(OverlayHost host, string profileFolder, Action<string> log)
+        public TowerPreview(TowerCharge charge, string profileFolder, Action<string> log)
         {
-            _host = host;
+            _charge = charge;
             _profileFolder = profileFolder;
             _log = log;
         }
 
-        /// <summary>Opens the window, or brings it to the front if it is open already.</summary>
+        /// <summary>
+        /// Opens the window, or brings it to the front if it is open already. Does nothing while the plugin does not
+        /// run the tower.
+        /// </summary>
         public async void Open()
         {
             if (_window != null)
@@ -43,13 +53,17 @@ namespace WrcRivalOverlay.Plugin
                 _window.Activate();
                 return;
             }
+            var host = _charge.InCharge ? _charge.CurrentHost : null;
+            if (host == null)
+                return;
             var window = new PreviewWindow();
             _window = window;
-            window.Closed += (s, e) => OnClosed(window);
+            _host = host;
+            window.Closed += (s, e) => OnClosed(window, host);
             window.Show();
-            if (!_host.ShowTestTower)
+            if (!host.ShowTestTower)
             {
-                _host.ShowTestTower = true;
+                host.ShowTestTower = true;
                 _startedTestTower = true;
             }
             try
@@ -67,13 +81,13 @@ namespace WrcRivalOverlay.Plugin
                 // The window shows the plugin's own page and nothing else.
                 core.NavigationStarting += (s, e) =>
                 {
-                    if (!IsOverlayPage(e.Uri))
+                    if (!IsOverlayPage(host, e.Uri))
                         e.Cancel = true;
                 };
                 core.NewWindowRequested += (s, e) => e.Handled = true;
                 core.ProcessFailed += (s, e) => _log("Preview: browser process failed: " + e.ProcessFailedKind + ".");
-                _host.SettingsChanged += OnSettings;
-                window.Address = _host.BrowserSourceAddress;
+                host.SettingsChanged += OnSettings;
+                window.Address = host.BrowserSourceAddress;
                 core.Navigate(window.Address);
             }
             catch (Exception e)
@@ -84,18 +98,21 @@ namespace WrcRivalOverlay.Plugin
             }
         }
 
-        /// <summary>Closes the window when the plugin stops.</summary>
+        /// <summary>Closes the window when the plugin stops or stands down.</summary>
         public void Close() => _window?.Close();
 
-        private void OnClosed(PreviewWindow window)
+        private void OnClosed(PreviewWindow window, OverlayHost host)
         {
-            _host.SettingsChanged -= OnSettings;
+            host.SettingsChanged -= OnSettings;
             if (_window == window)
+            {
                 _window = null;
+                _host = null;
+            }
             if (_startedTestTower)
             {
                 _startedTestTower = false;
-                _host.ShowTestTower = false;
+                host.ShowTestTower = false;
             }
         }
 
@@ -103,15 +120,18 @@ namespace WrcRivalOverlay.Plugin
         private void OnSettings(PluginSettings settings) => Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
         {
             var window = _window;
-            var address = _host.BrowserSourceAddress;
-            if (window == null || window.IsClosed || window.Address == null || window.Address == address)
+            var host = _host;
+            if (window == null || host == null || window.IsClosed || window.Address == null)
+                return;
+            var address = host.BrowserSourceAddress;
+            if (window.Address == address)
                 return;
             window.Address = address;
             window.View.CoreWebView2?.Navigate(address);
         }));
 
-        private bool IsOverlayPage(string uri) =>
-            uri.StartsWith(_host.BrowserSourceAddress, StringComparison.OrdinalIgnoreCase);
+        private static bool IsOverlayPage(OverlayHost host, string uri) =>
+            uri.StartsWith(host.BrowserSourceAddress, StringComparison.OrdinalIgnoreCase);
 
         private Task<CoreWebView2Environment> EnvironmentAsync()
         {

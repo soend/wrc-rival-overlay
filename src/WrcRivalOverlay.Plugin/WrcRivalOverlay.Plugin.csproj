@@ -30,6 +30,7 @@
     <!-- Windows-only code the app needs too. It lives once in src/WrcRivalOverlay.Windows, which has no project file. -->
     <Compile Include="..\WrcRivalOverlay.Windows\DpapiProtector.cs" LinkBase="Windows" />
     <Compile Include="..\WrcRivalOverlay.Windows\WindowsNotification.cs" LinkBase="Windows" />
+    <Compile Include="..\WrcRivalOverlay.Windows\NamedSignal.cs" LinkBase="Windows" />
   </ItemGroup>
 
   <ItemGroup>

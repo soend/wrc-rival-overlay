@@ -13,7 +13,10 @@ namespace WrcRivalOverlay.Plugin
 {
     /// <summary>
     /// The plugin's screen in SimHub. It shows the host's settings and lines and hands every change straight to the
-    /// host, which applies and saves it. Only Windows runs this, so it holds no logic worth testing.
+    /// <see cref="TowerCharge"/>, which applies and saves it while the plugin runs the tower. While the WRC rival tower
+    /// app runs it instead, the screen shows the stand-down notice and greys out everything that would change the
+    /// tower. Each take-back makes a new host, so the screen follows <see cref="TowerCharge.ChargeChanged"/>. Only
+    /// Windows runs this, so it holds no logic worth testing.
     /// </summary>
     public partial class SettingsControl : UserControl
     {
@@ -25,9 +28,14 @@ namespace WrcRivalOverlay.Plugin
             (OverlayCorner.BottomLeft, "Bottom left"),
         };
 
-        private readonly OverlayHost _host;
+        private readonly TowerCharge _charge;
+        private readonly SignInSession _signIn;
         private readonly UpdateChecker _updates;
         private readonly Action _openPreview;
+
+        // The host this screen listens to: the one in charge, or null while the plugin does not run the tower.
+        // Only touched on the UI thread.
+        private OverlayHost? _host;
         private List<ClubChoice> _clubs = new List<ClubChoice>();
         private bool _showing;
 
@@ -38,18 +46,23 @@ namespace WrcRivalOverlay.Plugin
         public SettingsControl()
         {
             InitializeComponent();
-            _host = null!;
+            _charge = null!;
+            _signIn = null!;
             _updates = null!;
             _openPreview = () => { };
         }
 
         /// <param name="version">The About section's line from <see cref="BuildVersion.Line"/>.</param>
-        public SettingsControl(OverlayHost host, UpdateChecker updates, string version, string toggleActionName, Action openPreview) : this()
+        /// <param name="signIn">The plugin's sign-in, which outlives each host.</param>
+        public SettingsControl(TowerCharge charge, SignInSession signIn, UpdateChecker updates, string version, string toggleActionName,
+            Action openPreview) : this()
         {
-            _host = host;
+            _charge = charge;
+            _signIn = signIn;
             _updates = updates;
             _openPreview = openPreview;
             Version.Text = version;
+            StandDownText.Text = TowerCharge.StandDownNotice;
             ToggleBinding.ActionName = toggleActionName;
             RivalsPerSide.ItemsSource = new[] { 1, 2, 3 };
             TowerOrder.ItemsSource = Orders;
@@ -74,24 +87,57 @@ namespace WrcRivalOverlay.Plugin
 
         private void Attach()
         {
-            _host.StatusLineChanged += OnStatusLine;
-            _host.SignInLineChanged += OnSignInLine;
-            _host.SettingsChanged += OnSettings;
-            _host.TestTowerChanged += OnTestTower;
+            _charge.ChargeChanged += OnChargeChanged;
+            _signIn.LineChanged += OnSignInLine;
             _updates.Found += OnUpdate;
             ShowUpdate(_updates.Available);
-            ShowStatus(_host.StatusLine);
-            ShowSignIn(_host.SignInLine);
-            Show(_host.Settings);
+            FollowCharge();
         }
 
         private void Detach()
         {
-            _host.StatusLineChanged -= OnStatusLine;
-            _host.SignInLineChanged -= OnSignInLine;
-            _host.SettingsChanged -= OnSettings;
-            _host.TestTowerChanged -= OnTestTower;
+            _charge.ChargeChanged -= OnChargeChanged;
+            _signIn.LineChanged -= OnSignInLine;
             _updates.Found -= OnUpdate;
+            ListenTo(null);
+        }
+
+        // Comes from a timer thread or a thread pool thread.
+        private void OnChargeChanged() => Dispatcher.BeginInvoke(new Action(FollowCharge));
+
+        /// <summary>
+        /// Listens to the host in charge, or to none while standing down, and shows everything again from it: the
+        /// settings and the sign-in may have changed while the app had the tower.
+        /// </summary>
+        private void FollowCharge()
+        {
+            var host = _charge.InCharge ? _charge.CurrentHost : null;
+            ListenTo(host);
+            StandDownBanner.Visibility = _charge.StoodDown ? Visibility.Visible : Visibility.Collapsed;
+            // Everything that changes the tower is greyed out unless this plugin runs it.
+            SettingsPanel.IsEnabled = host != null;
+            ShowStatus();
+            ShowSignIn(_signIn.Line);
+            Show(_charge.Settings);
+        }
+
+        private void ListenTo(OverlayHost? host)
+        {
+            if (ReferenceEquals(host, _host))
+                return;
+            if (_host != null)
+            {
+                _host.StatusLineChanged -= OnStatusLine;
+                _host.SettingsChanged -= OnSettings;
+                _host.TestTowerChanged -= OnTestTower;
+            }
+            _host = host;
+            if (host != null)
+            {
+                host.StatusLineChanged += OnStatusLine;
+                host.SettingsChanged += OnSettings;
+                host.TestTowerChanged += OnTestTower;
+            }
         }
 
         private void OnUpdate(PluginRelease release) => Dispatcher.BeginInvoke(new Action(() => ShowUpdate(release)));
@@ -110,17 +156,26 @@ namespace WrcRivalOverlay.Plugin
             UpdateBanner.Visibility = Visibility.Visible;
         }
 
-        // Host events come from any thread.
-        private void OnStatusLine(string line) => Dispatcher.BeginInvoke(new Action(() => ShowStatus(line)));
+        // Host events come from any thread. Each handler shows what is current once it runs on the UI thread, so a late
+        // event from a host that has since stood down shows nothing stale.
+        private void OnStatusLine(string line) => Dispatcher.BeginInvoke(new Action(ShowStatus));
 
         private static readonly Color Good = Color.FromRgb(0x3d, 0xdc, 0x84);
         private static readonly Color Warning = Color.FromRgb(0xff, 0xb3, 0x00);
         private static readonly Color Neutral = Color.FromRgb(0x80, 0x80, 0x80);
 
-        private void ShowStatus(string line)
+        /// <summary>The host's status line, or the stand-down line while the app runs the tower.</summary>
+        private void ShowStatus()
         {
-            StatusLine.Text = line;
-            Tint(StatusBanner, _host.StatusTone switch
+            var host = _host;
+            if (host == null)
+            {
+                StatusLine.Text = _charge.StoodDown ? TowerCharge.StandDownStatusLine : "";
+                Tint(StatusBanner, Neutral);
+                return;
+            }
+            StatusLine.Text = host.StatusLine;
+            Tint(StatusBanner, host.StatusTone switch
             {
                 StatusTone.Live => Good,
                 StatusTone.Problem => Warning,
@@ -134,13 +189,12 @@ namespace WrcRivalOverlay.Plugin
             banner.Background = new SolidColorBrush(Color.FromArgb(0x26, color.R, color.G, color.B));
         }
 
-        private void OnSignInLine(string line) => Dispatcher.BeginInvoke(new Action(() => ShowSignIn(line)));
+        private void OnSignInLine(string line) => Dispatcher.BeginInvoke(new Action(() => ShowSignIn(_signIn.Line)));
 
         /// <summary>The sign-in line, and the buttons that make sense for where the sign-in stands.</summary>
         private void ShowSignIn(string line)
         {
-            var session = _host.SignIn;
-            var phase = session.Phase;
+            var phase = _signIn.Phase;
             SignInLine.Text = phase == SignInPhase.SignedIn ? "\u2714  " + line : line;
             Tint(SignInBanner, phase switch
             {
@@ -153,13 +207,14 @@ namespace WrcRivalOverlay.Plugin
             SignInButton.Visibility = phase == SignInPhase.SignedIn ? Visibility.Collapsed : Visibility.Visible;
             SignOutButton.Visibility = phase == SignInPhase.SignedOut ? Visibility.Collapsed : Visibility.Visible;
             SignOutButton.Margin = SignInButton.Visibility == Visibility.Visible ? new Thickness(8, 0, 0, 0) : new Thickness(0);
-            SignInButton.IsEnabled = session.CanSignIn;
-            SignOutButton.IsEnabled = session.CanSignOut;
+            // Both are off while the app has the sign-in.
+            SignInButton.IsEnabled = _charge.CanSignIn;
+            SignOutButton.IsEnabled = _charge.CanSignOut;
         }
 
-        private void OnSettings(PluginSettings settings) => Dispatcher.BeginInvoke(new Action(() => Show(settings)));
+        private void OnSettings(PluginSettings settings) => Dispatcher.BeginInvoke(new Action(() => Show(_charge.Settings)));
 
-        private void OnTestTower(bool on) => Dispatcher.BeginInvoke(new Action(() => ShowTestTower.IsChecked = on));
+        private void OnTestTower(bool on) => Dispatcher.BeginInvoke(new Action(() => ShowTestTower.IsChecked = _host?.ShowTestTower == true));
 
         /// <summary>Puts the settings on screen without treating that as the Driver changing them.</summary>
         private void Show(PluginSettings s)
@@ -179,7 +234,7 @@ namespace WrcRivalOverlay.Plugin
                 AlwaysShow.IsChecked = s.AlwaysShow;
                 StandingsOn.IsChecked = s.StandingsOn;
                 StandingsRows.SelectedItem = s.StandingsRows;
-                ShowTestTower.IsChecked = _host.ShowTestTower;
+                ShowTestTower.IsChecked = _host?.ShowTestTower == true;
                 Corner.SelectedIndex = Array.FindIndex(Corners, c => c.Corner == s.Corner);
                 OffsetX.Text = s.OffsetX.ToString(CultureInfo.InvariantCulture);
                 OffsetY.Text = s.OffsetY.ToString(CultureInfo.InvariantCulture);
@@ -196,7 +251,7 @@ namespace WrcRivalOverlay.Plugin
                     text.Text = get(s) + "%";
                 }
                 Port.Text = s.Port.ToString(CultureInfo.InvariantCulture);
-                Address.Text = _host.BrowserSourceAddress;
+                Address.Text = _charge.BrowserSourceAddress;
                 SaveRaceNetData.IsChecked = s.SaveRaceNetData;
             }
             finally
@@ -224,7 +279,7 @@ namespace WrcRivalOverlay.Plugin
         private void Change(Action<PluginSettings> change)
         {
             if (!_showing)
-                _host.ChangeSettings(change);
+                _charge.ChangeSettings(change);
         }
 
         /// <summary>A text box takes effect on Enter or when it loses focus. A value that does not read goes back to the current one.</summary>
@@ -247,7 +302,7 @@ namespace WrcRivalOverlay.Plugin
             else if (box == HighlightColor && PluginSettings.IsColor(text))
                 Change(s => s.HighlightColor = text);
             // Shows the value as the host clamped it, or the old one if this one did not read.
-            Show(_host.Settings);
+            Show(_charge.Settings);
         }
 
         private void TowerOn_Click(object sender, RoutedEventArgs e) => Change(s => s.TowerOn = TowerOn.IsChecked == true);
@@ -306,11 +361,14 @@ namespace WrcRivalOverlay.Plugin
 
         private async void LoadClubs_Click(object sender, RoutedEventArgs e)
         {
+            var host = _host;
+            if (host == null)
+                return;
             LoadClubs.IsEnabled = false;
             ClubsLine.Text = "Asking RaceNet for your clubs.";
             try
             {
-                var result = await _host.LoadClubsAsync();
+                var result = await host.LoadClubsAsync();
                 if (result.IsSuccess && result.Value != null)
                 {
                     _clubs = result.Value.Select(c => new ClubChoice(c.ClubId, c.IsActiveNow ? c.ClubName : c.ClubName + ", no championship running")).ToList();
@@ -320,7 +378,7 @@ namespace WrcRivalOverlay.Plugin
                 {
                     ClubsLine.Text = "Could not load the clubs: " + (result.Error ?? "no details") + ".";
                 }
-                Show(_host.Settings);
+                Show(_charge.Settings);
             }
             catch (Exception ex)
             {
@@ -358,7 +416,7 @@ namespace WrcRivalOverlay.Plugin
         /// <summary>Opens the folder the RaceNet data is saved in, made first if nothing has been saved yet.</summary>
         private void OpenSavesFolder_Click(object sender, RoutedEventArgs e)
         {
-            var folder = _host.SavesFolder;
+            var folder = _host?.SavesFolder;
             if (folder == null)
                 return;
             try
@@ -393,7 +451,14 @@ namespace WrcRivalOverlay.Plugin
 
         private void Preview_Click(object sender, RoutedEventArgs e) => _openPreview();
 
-        private void ShowTestTower_Click(object sender, RoutedEventArgs e) => _host.ShowTestTower = ShowTestTower.IsChecked == true;
+        private void ShowTestTower_Click(object sender, RoutedEventArgs e)
+        {
+            var host = _host;
+            if (host != null)
+                host.ShowTestTower = ShowTestTower.IsChecked == true;
+            else
+                ShowTestTower.IsChecked = false;
+        }
 
         private void Corner_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
@@ -449,13 +514,13 @@ namespace WrcRivalOverlay.Plugin
             }
         }
 
-        private void ResetAppearance_Click(object sender, RoutedEventArgs e) => _host.ResetAppearance();
+        private void ResetAppearance_Click(object sender, RoutedEventArgs e) => _charge.ResetAppearance();
 
         private void CopyAddress_Click(object sender, RoutedEventArgs e)
         {
             try
             {
-                Clipboard.SetText(_host.BrowserSourceAddress);
+                Clipboard.SetText(_charge.BrowserSourceAddress);
             }
             catch (Exception)
             {
@@ -463,9 +528,9 @@ namespace WrcRivalOverlay.Plugin
             }
         }
 
-        private async void SignIn_Click(object sender, RoutedEventArgs e) => await RunSignIn(() => _host.SignInWithWindowAsync());
+        private async void SignIn_Click(object sender, RoutedEventArgs e) => await RunSignIn(() => _charge.SignInWithWindowAsync());
 
-        private async void SignOut_Click(object sender, RoutedEventArgs e) => await RunSignIn(() => _host.SignOutAsync());
+        private async void SignOut_Click(object sender, RoutedEventArgs e) => await RunSignIn(() => _charge.SignOutAsync());
 
         /// <summary>Runs a sign-in button's work with the buttons off, and shows the line it ends with.</summary>
         private async System.Threading.Tasks.Task RunSignIn(Func<System.Threading.Tasks.Task<string>> work)
