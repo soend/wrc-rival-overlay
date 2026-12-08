@@ -3,11 +3,21 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf">
-    <!-- The page is transparent, so it sits on a dark grey like a game behind it. The browser draws over everything in
-         its place, so the placeholder shows by hiding the browser, never by drawing on top of it. The browser starts
-         shown; the code hides it once its page says there is nothing to see. -->
-    <Border x:Name="Frame" Background="#2A2E35" BorderThickness="1" CornerRadius="6"
-            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+    <!-- The page is transparent, so it sits on a grey checkerboard that reads as transparent, the same in both modes.
+         The browser cannot show this through itself, so its page gets the same checkerboard from the code. The
+         browser draws over everything in its place, so the placeholder shows by hiding the browser, never by drawing
+         on top of it. The browser starts shown; the code hides it once its page says there is nothing to see. -->
+    <Border x:Name="Frame" BorderThickness="1" CornerRadius="6" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+        <Border.Background>
+            <DrawingBrush TileMode="Tile" Viewport="0,0,20,20" ViewportUnits="Absolute">
+                <DrawingBrush.Drawing>
+                    <DrawingGroup>
+                        <GeometryDrawing Brush="#33383D" Geometry="M0,0 H20 V20 H0 Z" />
+                        <GeometryDrawing Brush="#3A3F44" Geometry="M10,0 H20 V10 H10 Z M0,10 H10 V20 H0 Z" />
+                    </DrawingGroup>
+                </DrawingBrush.Drawing>
+            </DrawingBrush>
+        </Border.Background>
         <Grid>
             <TextBlock x:Name="Placeholder" Text="Nothing showing" Foreground="#B3FFFFFF" TextWrapping="Wrap"
                        TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16" />

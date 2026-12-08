@@ -72,6 +72,18 @@ namespace WrcRivalOverlay.App.Views
   });
 })();";
 
+        // Runs in the page before its own script. Puts the frame's grey checkerboard behind the transparent page, as
+        // the mock-up draws it, so the picture reads as transparent. Only this picture adds it: the page the browser
+        // source loads stays as it is.
+        private const string CheckerScript = @"(function () {
+  document.addEventListener('DOMContentLoaded', function () {
+    var style = document.createElement('style');
+    style.textContent = 'html{background:repeating-conic-gradient(#3a3f44 0 25%,#33383d 0 50%) 0 0/20px 20px !important}'
+      + 'body{background:transparent !important}';
+    document.head.appendChild(style);
+  });
+})();";
+
         // What the picture shows while it has no address.
         private const string Blank = "about:blank";
 
@@ -89,8 +101,8 @@ namespace WrcRivalOverlay.App.Views
         public TowerPicture()
         {
             InitializeComponent();
-            // What shows through the transparent page. The same grey as the frame.
-            View.DefaultBackgroundColor = System.Drawing.Color.FromArgb(0x2a, 0x2e, 0x35);
+            // What shows before the page draws its checkerboard. The darker of its two greys.
+            View.DefaultBackgroundColor = System.Drawing.Color.FromArgb(0x33, 0x38, 0x3d);
             _retry = new DispatcherTimer { Interval = RetryAfter };
             _retry.Tick += (s, e) =>
             {
@@ -194,6 +206,7 @@ namespace WrcRivalOverlay.App.Views
                 core.WebMessageReceived += OnMessage;
                 core.ProcessFailed += OnProcessFailed;
                 await core.AddScriptToExecuteOnDocumentCreatedAsync(WatchScript);
+                await core.AddScriptToExecuteOnDocumentCreatedAsync(CheckerScript);
                 if (Zoomed)
                     await core.AddScriptToExecuteOnDocumentCreatedAsync(ZoomScript);
                 if (_closed)
