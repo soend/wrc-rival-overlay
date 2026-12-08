@@ -7,7 +7,6 @@ using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
-using Wpf.Ui.Appearance;
 using WrcRivalOverlay.App.Logic;
 using WrcRivalOverlay.App.Views;
 using FluentWindow = Wpf.Ui.Controls.FluentWindow;
@@ -44,7 +43,7 @@ namespace WrcRivalOverlay.App
             _context = context;
             _requestExit = requestExit;
             InitializeComponent();
-            SystemThemeWatcher.Watch(this);
+            WindowTheme.Follow(this);
             _viewElements = new FrameworkElement[] { DashboardView, TowerView, AppearanceView, MoreView };
             _views = new IAppView[] { DashboardView, TowerView, AppearanceView, MoreView };
             foreach (var view in _views)
