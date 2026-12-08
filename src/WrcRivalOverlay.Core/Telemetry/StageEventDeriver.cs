@@ -43,7 +43,8 @@ namespace WrcRivalOverlay.Core.Telemetry
                 _ended = false;
                 _splits = null;
                 _gameSplits.Clear();
-                events.Add(new StageStarted(sample.GameMode, sample.Shakedown, sample.RouteId, sample.VehicleClassId));
+                var joinedPartWay = previous == null && sample.StageCurrentTime > 0;
+                events.Add(new StageStarted(sample.GameMode, sample.Shakedown, sample.RouteId, sample.VehicleClassId, joinedPartWay));
             }
 
             // The packet that ends the run carries the last split's time, which is split N, the finish.

@@ -274,6 +274,43 @@ public class StageEventDeriverTests
     }
 
     [Fact]
+    public void A_run_first_seen_with_the_clock_at_zero_is_not_joined_part_way()
+    {
+        var started = (StageStarted)new StageEventDeriver().Push(new SyntheticRun(previousSplit: 0).Next(progress: 0)).Single();
+
+        Assert.False(started.JoinedPartWay);
+    }
+
+    [Fact]
+    public void A_run_first_seen_with_the_clock_running_is_joined_part_way_until_the_next_run()
+    {
+        var run = new SyntheticRun(previousSplit: 0);
+        var deriver = new StageEventDeriver();
+        run.Next(progress: 0);
+
+        var joined = (StageStarted)deriver.Push(run.Next(progress: 0.3)).Single();
+        PushAll(deriver, run.Drive(toProgress: 0.6, splitAt: 0.5, splitSeconds: 58.25));
+        var restart = (StageStarted)deriver.Push(run.Restart(newSession: false)).Single();
+
+        Assert.True(joined.JoinedPartWay);
+        Assert.False(restart.JoinedPartWay);
+    }
+
+    [Fact]
+    public void A_new_session_start_after_a_run_joined_part_way_is_not_joined_part_way()
+    {
+        var run = new SyntheticRun(previousSplit: 0);
+        var deriver = new StageEventDeriver();
+        run.Next(progress: 0);
+        deriver.Push(run.Next(progress: 0.1));
+
+        var sample = run.Next(progress: 0.1001);
+        sample.SessionStartUid = 99;
+
+        Assert.False(((StageStarted)deriver.Push(sample).Single()).JoinedPartWay);
+    }
+
+    [Fact]
     public void A_new_session_start_is_a_stage_start_even_when_the_clock_does_not_fall()
     {
         var run = new SyntheticRun(previousSplit: 0);
@@ -367,6 +404,8 @@ internal sealed class SyntheticRun
         _shakedown = shakedown;
         _session = session;
         _routeId = routeId;
+        // The game's first packet of a run has the stage clock at zero.
+        _clock = -1.0 / 60;
     }
 
     public double Clock => _clock;

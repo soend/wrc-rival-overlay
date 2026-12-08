@@ -430,6 +430,22 @@ public sealed class RivalTowerTests : IDisposable
     }
 
     [Fact]
+    public void A_run_joined_part_way_keeps_the_tower_hidden_until_the_next_run()
+    {
+        _run.Next(progress: 0);
+        Push(_run.Next(progress: 0.3));
+        Push(_run.Drive(toProgress: 0.51, splitAt: 0.5, splitSeconds: DriverSplits[1]));
+
+        Assert.Equal(OverlayPhase.Hidden, _tower.State.Phase);
+        Assert.Equal(TowerStatusKind.NotInClubStage, _tower.Status.Kind);
+        Assert.Empty(_transport.Sent);
+
+        Push(_run.Restart(newSession: false));
+
+        Assert.NotEmpty(_transport.Sent);
+    }
+
+    [Fact]
     public void A_shakedown_keeps_the_tower_hidden()
     {
         Push(new SyntheticRun(previousSplit: 0, shakedown: true, routeId: 95).Next(progress: 0));

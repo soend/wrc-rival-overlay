@@ -50,7 +50,7 @@ The plugin reads the game's raw `SessionUpdate` object from SimHub on every data
 
 The core derives these events:
 
-- **Stage start.** A new session start, or `stage_current_time` falling back. Any splits held for the Driver are discarded. A restart looks the same and is handled the same.
+- **Stage start.** A new session start, or `stage_current_time` falling back. Any splits held for the Driver are discarded. A restart looks the same and is handled the same. The tower does not follow a run first seen with `stage_current_time` already above zero, as when SimHub starts or the game's data first arrives mid-stage. It can't know how many splits the Driver passed before that, so it would number the later ones wrong. The tower stays hidden until the next run, which starts with the clock at zero or with a new session start.
 - **Split crossed.** N is the number of splits in the rivals' RaceNet results for this stage, 4 or 8 in everything seen so far. Split k is crossed when `stage_previous_split_time` takes its k-th new value of the run, and that value is its duration. The value in the run's first packet never counts, since some runs start with the previous run's. Progress plays no part, because where the game's split points sit along it varies by stage. A split the game sends no time for is not reported. Only splits 1 to N-1 come from here. The packet that ends the run carries the last split's time, and the finish comes from `stage_result_time`.
 - **Finish.** `stage_result_status` becomes 1. The Driver's stage time is `stage_result_time`.
 - **Retired.** `stage_result_status` becomes 3, 4 or 5. The tower hides. A restart from the pause menu also sets 3, and a new run follows on the same route.
