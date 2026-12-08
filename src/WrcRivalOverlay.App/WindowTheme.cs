@@ -34,7 +34,7 @@ namespace WrcRivalOverlay.App
             // Behind the status row while nothing is wrong and nothing is live.
             ("StatusInfoBackgroundBrush", Color.FromRgb(0xE6, 0xEE, 0xF6), Color.FromRgb(0x2B, 0x2F, 0x36)),
             // A ready check line that waits, and the white glyph on it in both modes.
-            ("WaitingMarkBrush", Color.FromRgb(0x8A, 0x8A, 0x8A), Color.FromRgb(0x77, 0x77, 0x77)),
+            ("WaitingMarkBrush", Color.FromRgb(0x75, 0x75, 0x75), Color.FromRgb(0x77, 0x77, 0x77)),
             ("WaitingMarkGlyphBrush", Colors.White, Colors.White),
         };
 
@@ -58,7 +58,9 @@ namespace WrcRivalOverlay.App
                 theme = wanted.Value;
             }
             var dark = theme == ApplicationTheme.Dark;
-            var resources = Application.Current.Resources;
+            // A queued call can land after the app has gone.
+            var resources = Application.Current?.Resources;
+            if (resources == null) return;
             foreach (var (key, light, darkColor) in Palette)
             {
                 var brush = new SolidColorBrush(dark ? darkColor : light);

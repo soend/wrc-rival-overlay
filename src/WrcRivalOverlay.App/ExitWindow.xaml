@@ -3,7 +3,7 @@
                  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-                 Title="Exit WRC rival tower?" Width="340" Height="160" MinWidth="0" MinHeight="0"
+                 Title="Exit WRC rival tower?" Width="340" Height="168" MinWidth="0" MinHeight="0"
                  ResizeMode="NoResize" ShowInTaskbar="True" WindowStartupLocation="CenterScreen"
                  ExtendsContentIntoTitleBar="True" WindowBackdropType="Mica">
     <Grid>
@@ -26,7 +26,7 @@
             </Border>
             <Border Padding="22,20" Background="{DynamicResource SolidBackgroundFillColorQuarternaryBrush}">
                 <StackPanel>
-                    <TextBlock Text="Exit WRC rival tower?" Margin="0,0,40,0" FontSize="18" FontWeight="SemiBold"
+                    <TextBlock Text="Exit WRC rival tower?" Margin="0,0,26,0" FontSize="18" FontWeight="SemiBold"
                                TextWrapping="Wrap" />
                     <TextBlock Text="The app stops serving the tower." Margin="0,8,0,0" TextWrapping="Wrap" />
                 </StackPanel>

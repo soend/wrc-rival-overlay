@@ -100,7 +100,7 @@
                                                     Style="{StaticResource Quiet}" Content="Sign out"
                                                     Visibility="Collapsed" Click="SignOut_Click" />
                                 <StackPanel Style="{StaticResource RowName}">
-                                    <TextBlock Text="RaceNet" />
+                                    <TextBlock Text="RaceNet" TextWrapping="Wrap" />
                                     <TextBlock x:Name="RaceNetText" Style="{StaticResource Small}" />
                                 </StackPanel>
                             </DockPanel>
@@ -114,7 +114,7 @@
                                                     Style="{StaticResource Quiet}" Content="Remove from the game's config"
                                                     Visibility="Collapsed" Click="RemoveTelemetry_Click" />
                                 <StackPanel Style="{StaticResource RowName}">
-                                    <TextBlock Text="Game telemetry" />
+                                    <TextBlock Text="Game telemetry" TextWrapping="Wrap" />
                                     <TextBlock x:Name="TelemetryText" Style="{StaticResource Small}" />
                                     <TextBlock x:Name="TelemetryProblem" Style="{StaticResource Small}" Visibility="Collapsed" />
                                 </StackPanel>
@@ -126,7 +126,7 @@
                                     <TextBlock x:Name="GameGlyph" Style="{StaticResource MarkGlyph}" />
                                 </Grid>
                                 <StackPanel Style="{StaticResource RowName}">
-                                    <TextBlock Text="Game" />
+                                    <TextBlock Text="Game" TextWrapping="Wrap" />
                                     <TextBlock x:Name="GameText" Style="{StaticResource Small}" />
                                 </StackPanel>
                             </DockPanel>
@@ -137,7 +137,7 @@
                                     <TextBlock x:Name="StageGlyph" Style="{StaticResource MarkGlyph}" />
                                 </Grid>
                                 <StackPanel Style="{StaticResource RowName}">
-                                    <TextBlock Text="Stage" />
+                                    <TextBlock Text="Stage" TextWrapping="Wrap" />
                                     <TextBlock x:Name="StageText" Style="{StaticResource Small}" />
                                 </StackPanel>
                             </DockPanel>
