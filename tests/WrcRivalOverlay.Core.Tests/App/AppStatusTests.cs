@@ -519,4 +519,40 @@ public sealed class AppStatusTests
 
         Assert.Equal(showing, AppStatus.Of(state).TestTowerShowing);
     }
+
+    [Theory]
+    [InlineData(SignInPhase.SignedIn, true)]
+    [InlineData(SignInPhase.Retrying, true)]
+    [InlineData(SignInPhase.SignedOut, false)]
+    [InlineData(SignInPhase.NeedsSignIn, false)]
+    [InlineData(SignInPhase.Checking, false)]
+    [InlineData(SignInPhase.RenewingSilently, false)]
+    [InlineData(SignInPhase.WaitingForWindow, false)]
+    public void The_snapshot_says_whether_the_app_is_signed_in_whatever_sign_out_may_do_now(SignInPhase phase, bool signedIn)
+    {
+        var state = Good();
+        state.SignInPhase = phase;
+        state.CanSignOut = false;
+
+        Assert.Equal(signedIn, AppStatus.Of(state).IsSignedIn);
+    }
+
+    [Fact]
+    public void The_tower_picture_shows_the_browser_source_while_the_app_serves_it()
+    {
+        var state = Good();
+        state.BrowserSourceAddress = "http://127.0.0.1:8889/";
+
+        Assert.Equal("http://127.0.0.1:8889/", AppStatus.Of(state).TowerPictureAddress);
+    }
+
+    [Fact]
+    public void The_tower_picture_shows_nothing_while_another_program_serves_on_the_port()
+    {
+        var state = Good();
+        state.WebPortTaken = true;
+        state.BrowserSourceAddress = "http://127.0.0.1:8889/";
+
+        Assert.Null(AppStatus.Of(state).TowerPictureAddress);
+    }
 }

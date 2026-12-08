@@ -141,6 +141,8 @@ namespace WrcRivalOverlay.App.Logic
             TelemetryPort = state.TelemetryPort;
             CanRemoveTelemetry = state.Telemetry == GameTelemetryState.InPlace || state.Telemetry == GameTelemetryState.PortTaken;
             TestTowerShowing = state.TestTowerShowing;
+            IsSignedIn = state.SignInPhase == SignInPhase.SignedIn || state.SignInPhase == SignInPhase.Retrying;
+            TowerPictureAddress = state.WebPortTaken ? null : state.BrowserSourceAddress;
             CanSignIn = state.CanSignIn;
             CanSignOut = state.CanSignOut;
             Settings = state.Settings;
@@ -176,6 +178,18 @@ namespace WrcRivalOverlay.App.Logic
 
         /// <summary>The test tower plays on the browser source.</summary>
         public bool TestTowerShowing { get; }
+
+        /// <summary>
+        /// RaceNet is signed in, so the ready check shows Sign out. Whether Sign out works now is
+        /// <see cref="CanSignOut"/>: not while another program holds the web port.
+        /// </summary>
+        public bool IsSignedIn { get; }
+
+        /// <summary>
+        /// The page the Dashboard's live picture shows: the browser source while the app serves it, and null while
+        /// another program serves on the port, whose page is not the app's to show.
+        /// </summary>
+        public string? TowerPictureAddress { get; }
 
         public bool CanSignIn { get; }
 
