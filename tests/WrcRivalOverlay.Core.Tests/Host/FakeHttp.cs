@@ -10,6 +10,9 @@ internal sealed class FakeHttp : HttpMessageHandler
 
     public List<(HttpRequestMessage Request, string? Body)> Sent { get; } = new();
 
+    /// <summary>When set, each request waits for it before it is answered, as a slow RaceNet would.</summary>
+    public Task? HoldAnswers { get; set; }
+
     public void Json(string body, HttpStatusCode status = HttpStatusCode.OK) =>
         Answers.Enqueue(_ => new HttpResponseMessage(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") });
 
@@ -21,6 +24,8 @@ internal sealed class FakeHttp : HttpMessageHandler
     {
         var body = request.Content == null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
         Sent.Add((request, body));
+        if (HoldAnswers != null)
+            await HoldAnswers;
         if (Answers.Count == 0)
             throw new InvalidOperationException("No answer scripted for " + request.RequestUri);
         return Answers.Dequeue()(request);

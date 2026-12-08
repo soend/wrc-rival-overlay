@@ -476,6 +476,213 @@ public sealed class SignInSessionTests : IDisposable
         Assert.Equal(SignInText.NotSignedIn + " Signed out, but the sign-in window's cookies could not be cleared: the WebView2 runtime is not installed.", line);
     }
 
+    /// <summary>Signs in through the window with a token that rotates to <paramref name="rotated"/>, as Driver.</summary>
+    private async Task<SignInSession> SignedIn(string rotated = "fake-refresh-2")
+    {
+        var session = Session();
+        _transport.Name = "Driver";
+        _http.Json(FakeHttp.Tokens("access-1", rotated));
+        await SignIn(session, "fake-refresh-1");
+        Assert.Equal(SignInPhase.SignedIn, session.Phase);
+        return session;
+    }
+
+    private static async Task Eventually(Func<bool> condition)
+    {
+        var until = DateTime.UtcNow.AddSeconds(10);
+        while (!condition())
+        {
+            if (DateTime.UtcNow > until)
+                throw new TimeoutException("The condition did not come true in time.");
+            await Task.Delay(10);
+        }
+    }
+
+    [Fact]
+    public async Task A_suspended_session_does_not_renew_and_offers_no_buttons()
+    {
+        var session = await SignedIn();
+
+        await session.SuspendAsync();
+        _clock.Advance(TimeSpan.FromHours(4));
+        await session.TickAsync();
+        var line = await session.SignInWithWindowAsync();
+        var signOut = await session.SignOutAsync();
+        var access = await session.GetAccessTokenAsync(CancellationToken.None);
+
+        Assert.True(session.IsSuspended);
+        Assert.Single(_http.Sent);
+        Assert.Null(access);
+        Assert.False(session.CanSignIn);
+        Assert.False(session.CanSignOut);
+        Assert.Equal(session.Line, line);
+        Assert.Equal(session.Line, signOut);
+        Assert.True(_tokens.HasRefreshToken);
+        Assert.Equal(0, _browser.Clears);
+    }
+
+    [Fact]
+    public async Task Suspending_saves_the_token()
+    {
+        var session = await SignedIn();
+        _store.Delete();
+
+        await session.SuspendAsync();
+
+        Assert.Equal("fake-refresh-2", _store.Load().RefreshToken);
+    }
+
+    [Fact]
+    public async Task Suspending_a_session_that_holds_no_token_leaves_the_stored_one_alone()
+    {
+        _store.Save("fake-refresh-other", _clock.UtcNow);
+        var session = Session();
+
+        await session.SuspendAsync();
+
+        Assert.Equal("fake-refresh-other", _store.Load().RefreshToken);
+        Assert.Empty(_http.Sent);
+    }
+
+    [Fact]
+    public async Task Suspending_twice_does_not_save_over_what_the_other_host_stored_since()
+    {
+        var session = await SignedIn();
+        await session.SuspendAsync();
+        _store.Save("fake-refresh-other", _clock.UtcNow);
+
+        await session.SuspendAsync();
+
+        Assert.Equal("fake-refresh-other", _store.Load().RefreshToken);
+    }
+
+    [Fact]
+    public async Task Suspending_lets_a_renewal_under_way_finish_and_saves_its_token()
+    {
+        var session = await SignedIn();
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _http.HoldAnswers = release.Task;
+        _http.Json(FakeHttp.Tokens("access-2", "fake-refresh-3"));
+        _clock.Advance(RenewalSchedule.Interval);
+
+        var renewal = session.TickAsync();
+        await Eventually(() => _http.Sent.Count == 2);
+        var suspend = session.SuspendAsync();
+        await Task.Delay(50);
+        Assert.False(suspend.IsCompleted);
+
+        release.SetResult();
+        await suspend;
+        await renewal;
+
+        Assert.Equal(SignInPhase.SignedIn, session.Phase);
+        Assert.Equal("fake-refresh-3", _store.Load().RefreshToken);
+    }
+
+    [Fact]
+    public async Task Suspending_closes_an_open_sign_in_window_and_puts_the_line_back()
+    {
+        var session = Session();
+        _browser.StayOpen = true;
+        var window = session.SignInWithWindowAsync();
+        await _browser.Opened.Task;
+        Assert.Equal(SignInPhase.WaitingForWindow, session.Phase);
+
+        await session.SuspendAsync();
+        await window.WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.Equal(SignInPhase.SignedOut, session.Phase);
+        Assert.Equal(SignInText.NotSignedIn, session.Line);
+        Assert.Empty(_notes);
+    }
+
+    [Fact]
+    public async Task Suspending_stops_a_silent_renewal_without_asking_the_Driver()
+    {
+        _store.Save("fake-refresh-old", _clock.UtcNow);
+        _http.Status(HttpStatusCode.NoContent);
+        _browser.StayOpen = true;
+        var session = Session();
+        var check = session.CheckAtStartAsync();
+        await _browser.Opened.Task;
+
+        await session.SuspendAsync();
+        await check.WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.Empty(_notes);
+        Assert.Equal(1, _browser.SilentRuns);
+    }
+
+    [Fact]
+    public async Task Starting_a_suspended_session_checks_nothing_until_it_resumes()
+    {
+        _store.Save("fake-refresh-1", _clock.UtcNow);
+        var session = Session();
+        await session.SuspendAsync();
+
+        session.Start();
+        await Task.Delay(100);
+        Assert.Empty(_http.Sent);
+        Assert.Equal(SignInPhase.SignedOut, session.Phase);
+
+        _http.Json(FakeHttp.Tokens("access-1", "fake-refresh-2"));
+        await session.ResumeAsync();
+        await Eventually(() => session.Phase == SignInPhase.SignedIn);
+
+        Assert.Equal("RACENET-REFRESH-TOKEN=fake-refresh-1", Cookie(Assert.Single(_http.Sent).Request));
+        Assert.False(session.IsSuspended);
+    }
+
+    [Fact]
+    public async Task Resuming_loads_the_token_the_other_host_stored_and_checks_it()
+    {
+        var session = await SignedIn();
+        _http.Json(FakeHttp.Tokens("access-2", "fake-refresh-3"));
+        session.Start();
+        await Eventually(() => session.Phase == SignInPhase.SignedIn && _http.Sent.Count == 2);
+        await session.SuspendAsync();
+        _http.Sent.Clear();
+        _store.Save("fake-refresh-other", _clock.UtcNow);
+        _transport.Name = "Other";
+        _http.Json(FakeHttp.Tokens("access-9", "fake-refresh-10"));
+
+        await session.ResumeAsync();
+        await Eventually(() => session.Phase == SignInPhase.SignedIn && session.AccountName == "Other");
+
+        Assert.Equal("RACENET-REFRESH-TOKEN=fake-refresh-other", Cookie(Assert.Single(_http.Sent).Request));
+        Assert.Equal("fake-refresh-10", _store.Load().RefreshToken);
+        Assert.True(session.CanSignOut);
+    }
+
+    [Fact]
+    public async Task Resuming_when_the_other_host_signed_out_forgets_the_token_and_the_name()
+    {
+        var session = await SignedIn();
+        await session.SuspendAsync();
+        _store.Delete();
+
+        await session.ResumeAsync();
+
+        Assert.False(_tokens.HasRefreshToken);
+        Assert.Null(session.AccountName);
+        Assert.Equal(SignInPhase.SignedOut, session.Phase);
+        Assert.Equal(SignInText.NotSignedIn, session.Line);
+        Assert.Null(session.Schedule.NextAt);
+        Assert.Single(_http.Sent);
+    }
+
+    [Fact]
+    public async Task Resuming_a_session_that_was_never_suspended_does_nothing()
+    {
+        var session = await SignedIn();
+        _store.Delete();
+
+        await session.ResumeAsync();
+
+        Assert.True(_tokens.HasRefreshToken);
+        Assert.Equal(SignInPhase.SignedIn, session.Phase);
+    }
+
     private sealed class NameTransport : IRaceNetTransport
     {
         public string? Name { get; set; }

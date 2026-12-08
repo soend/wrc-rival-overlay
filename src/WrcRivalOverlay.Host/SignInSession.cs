@@ -58,6 +58,10 @@ namespace WrcRivalOverlay.Host
     /// survive. The session is also the RaceNet client's <see cref="IAccessTokenProvider"/>: a renewal the client asks
     /// for that fails is handled here like the session's own.
     /// </para>
+    /// <para>
+    /// While the other host runs the tower, the session is suspended: it renews nothing, asks RaceNet nothing and
+    /// offers no buttons. Resuming reloads the stored token, which the other host may have changed.
+    /// </para>
     /// <para>Log lines start with <c>Sign-in: </c> and never contain a token.</para>
     /// </summary>
     public sealed class SignInSession : IAccessTokenProvider, IDisposable
@@ -78,6 +82,12 @@ namespace WrcRivalOverlay.Host
         private readonly SemaphoreSlim _op = new SemaphoreSlim(1, 1);
         private readonly CancellationTokenSource _disposing = new CancellationTokenSource();
         private readonly object _lineLock = new object();
+
+        // Guards the timer and the start, suspend and resume steps.
+        private readonly object _runLock = new object();
+        private CancellationTokenSource _browserStop = new CancellationTokenSource();
+        private volatile bool _suspended;
+        private Task? _suspending;
 
         private volatile SignInPhase _phase = SignInPhase.SignedOut;
         private volatile string _line = SignInText.NotSignedIn;
@@ -127,7 +137,7 @@ namespace WrcRivalOverlay.Host
             get
             {
                 var phase = _phase;
-                return _browser != null && !IsBusy(phase) && phase != SignInPhase.SignedIn;
+                return _browser != null && !_suspended && !IsBusy(phase) && phase != SignInPhase.SignedIn;
             }
         }
 
@@ -137,31 +147,94 @@ namespace WrcRivalOverlay.Host
             get
             {
                 var phase = _phase;
-                return !IsBusy(phase) && phase != SignInPhase.SignedOut;
+                return !_suspended && !IsBusy(phase) && phase != SignInPhase.SignedOut;
             }
         }
 
         public RenewalSchedule Schedule => _schedule;
 
+        /// <summary>Whether the session is suspended while the other host runs the tower.</summary>
+        public bool IsSuspended => _suspended;
+
         /// <summary>
         /// Starts the check and the renewal timer, once per session. The check runs in the background. Later calls, from
-        /// the hosts SimHub makes after a game change, do nothing.
+        /// the hosts SimHub makes after a game change, do nothing. On a suspended session the check and the timer wait
+        /// for <see cref="ResumeAsync"/>.
         /// </summary>
         public void Start()
         {
             if (Interlocked.Exchange(ref _started, 1) == 1)
                 return;
-            _timer = new Timer(_ => _ = TickAsync(), null, TickInterval, TickInterval);
-            _ = CheckAtStartAsync();
+            lock (_runLock)
+            {
+                if (!_suspended)
+                    Run();
+            }
+        }
+
+        /// <summary>
+        /// Hands the sign-in over to the other host: stops the renewal timer, closes an open sign-in window or silent
+        /// renewal, lets a renewal under way finish, then saves the token. Nothing renews or calls RaceNet until
+        /// <see cref="ResumeAsync"/>. Suspending a suspended session does nothing, so it never saves over a token the
+        /// other host stored since.
+        /// </summary>
+        public Task SuspendAsync()
+        {
+            lock (_runLock)
+            {
+                if (_suspending != null)
+                    return _suspending;
+                _suspended = true;
+                _timer?.Dispose();
+                _timer = null;
+                _browserStop.Cancel();
+                _suspending = FinishSuspendingAsync();
+                return _suspending;
+            }
+        }
+
+        /// <summary>
+        /// Takes the sign-in back from the other host. Reloads the stored token whatever is in memory, because the
+        /// other host may have renewed it, signed out or signed in as someone else. With no stored token the session
+        /// forgets its tokens and the account name. Then, if the session was started, the timer and the check at start
+        /// run again, the check in the background. Does nothing on a session that is not suspended.
+        /// </summary>
+        public async Task ResumeAsync()
+        {
+            Task? suspending;
+            lock (_runLock)
+                suspending = _suspending;
+            if (suspending == null)
+                return;
+            await suspending.ConfigureAwait(false);
+            await _op.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                ReloadStored();
+            }
+            finally
+            {
+                _op.Release();
+            }
+            lock (_runLock)
+            {
+                _browserStop.Dispose();
+                _browserStop = new CancellationTokenSource();
+                _suspending = null;
+                _suspended = false;
+                if (_started == 1 && !_disposed)
+                    Run();
+            }
+            _log("Sign-in: resumed.");
         }
 
         /// <summary>For the RaceNet client: the access token held, or a renewal. A failed renewal is handled in the background.</summary>
         public async Task<string?> GetAccessTokenAsync(CancellationToken cancellationToken) =>
-            Reported(await _tokens.GetAsync(cancellationToken).ConfigureAwait(false));
+            _suspended ? null : Reported(await _tokens.GetAsync(cancellationToken).ConfigureAwait(false));
 
         /// <summary>For the RaceNet client after RaceNet refused a token. A failed renewal is handled in the background.</summary>
         public async Task<string?> RenewAccessTokenAsync(CancellationToken cancellationToken) =>
-            Reported(await _tokens.RenewAsync(cancellationToken).ConfigureAwait(false));
+            _suspended ? null : Reported(await _tokens.RenewAsync(cancellationToken).ConfigureAwait(false));
 
         /// <summary>
         /// Loads the stored token unless one is already in memory, then renews with it once. A refused token goes on to
@@ -203,7 +276,7 @@ namespace WrcRivalOverlay.Host
         /// <summary>Runs a renewal when one is due. The timer calls it every minute; tests call it directly.</summary>
         public Task TickAsync()
         {
-            if (_disposed || !_schedule.IsDue(_clock.UtcNow) || (_phase != SignInPhase.SignedIn && _phase != SignInPhase.Retrying))
+            if (_disposed || _suspended || !_schedule.IsDue(_clock.UtcNow) || (_phase != SignInPhase.SignedIn && _phase != SignInPhase.Retrying))
                 return Task.CompletedTask;
             return Exclusive("the background renewal", async cancel =>
             {
@@ -234,7 +307,7 @@ namespace WrcRivalOverlay.Host
                 var before = Snapshot();
                 Enter(SignInPhase.WaitingForWindow);
                 _log("Sign-in: opening the sign-in window.");
-                var outcome = await RunBrowserAsync(b => b.SignInAsync(AcceptAsync, cancel)).ConfigureAwait(false);
+                var outcome = await RunBrowserAsync((b, c) => b.SignInAsync(AcceptAsync, c), cancel).ConfigureAwait(false);
                 if (outcome.SignedIn)
                 {
                     _log("Sign-in: signed in through the window.");
@@ -300,12 +373,63 @@ namespace WrcRivalOverlay.Host
 
         public void Dispose()
         {
-            if (_disposed)
-                return;
-            _disposed = true;
-            _timer?.Dispose();
+            lock (_runLock)
+            {
+                if (_disposed)
+                    return;
+                _disposed = true;
+                _timer?.Dispose();
+            }
             _disposing.Cancel();
             _tokens.RefreshTokenRotated -= OnRotated;
+        }
+
+        /// <summary>Starts the renewal timer and the check at start. Called under the run lock.</summary>
+        private void Run()
+        {
+            _timer = new Timer(_ => _ = TickAsync(), null, TickInterval, TickInterval);
+            _ = CheckAtStartAsync();
+        }
+
+        private async Task FinishSuspendingAsync()
+        {
+            // A renewal under way finishes first, so the token saved is the newest.
+            await _op.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                var token = _tokens.CurrentRefreshToken;
+                if (token != null)
+                    OnRotated(token);
+            }
+            finally
+            {
+                _op.Release();
+            }
+            _log("Sign-in: suspended while the other host runs the tower.");
+        }
+
+        /// <summary>Loads the stored token in place of the one in memory, after the other host had the sign-in.</summary>
+        private void ReloadStored()
+        {
+            if (_store == null)
+                return;
+            var stored = _store.Load();
+            if (stored.Problem != null)
+                _log("Sign-in: " + stored.Problem + ".");
+            if (stored.RefreshToken == null)
+            {
+                _tokens.SetRefreshToken(null);
+                _accountName = null;
+                _schedule.Stop();
+                _log("Sign-in: no stored sign-in after the hand-over. Signed out.");
+                Enter(SignInPhase.SignedOut);
+                return;
+            }
+            // Another token may be another account. The check at start looks the name up again.
+            if (stored.RefreshToken != _tokens.CurrentRefreshToken)
+                _accountName = null;
+            _tokens.SetRefreshToken(stored.RefreshToken);
+            _log("Sign-in: loaded the stored sign-in again, saved " + When(stored.SavedAt) + ".");
         }
 
         private async Task HandleFailureAsync(Renewal renewal, bool silent, CancellationToken cancel)
@@ -331,14 +455,14 @@ namespace WrcRivalOverlay.Host
             {
                 Enter(SignInPhase.RenewingSilently);
                 _log("Sign-in: silent renewal started.");
-                var outcome = await RunBrowserAsync(b => b.RenewSilentlyAsync(AcceptAsync, cancel)).ConfigureAwait(false);
+                var outcome = await RunBrowserAsync((b, c) => b.RenewSilentlyAsync(AcceptAsync, c), cancel).ConfigureAwait(false);
                 if (outcome.SignedIn)
                 {
                     _log("Sign-in: silent renewal worked.");
                     await FinishSignInAsync(null, "silent renewal", cancel).ConfigureAwait(false);
                     return;
                 }
-                _log("Sign-in: silent renewal failed: " + (outcome.Reason ?? "no reason given") + ".");
+                _log("Sign-in: silent renewal failed: " + (outcome.Reason ?? (_suspended ? "stopped for the hand-over" : "no reason given")) + ".");
             }
             Enter(SignInPhase.NeedsSignIn, reason);
         }
@@ -353,15 +477,25 @@ namespace WrcRivalOverlay.Host
             return failure == null;
         }
 
-        private async Task<BrowserOutcome> RunBrowserAsync(Func<ISignInBrowser, Task<BrowserOutcome>> run)
+        /// <summary>Runs the window or silent renewal. Suspending closes it, which counts as the Driver closing it.</summary>
+        private async Task<BrowserOutcome> RunBrowserAsync(Func<ISignInBrowser, CancellationToken, Task<BrowserOutcome>> run,
+            CancellationToken cancel)
         {
+            CancellationToken stop;
+            lock (_runLock)
+                stop = _browserStop.Token;
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancel, stop);
             try
             {
-                return await run(_browser!).ConfigureAwait(false);
+                return await run(_browser!, linked.Token).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (_disposing.IsCancellationRequested)
             {
                 throw;
+            }
+            catch (OperationCanceledException) when (stop.IsCancellationRequested && !cancel.IsCancellationRequested)
+            {
+                return BrowserOutcome.Closed;
             }
             catch (Exception e)
             {
@@ -449,6 +583,12 @@ namespace WrcRivalOverlay.Host
             {
                 return;
             }
+            if (_suspended)
+            {
+                // Waited behind the work a suspension let finish. The other host has the sign-in now.
+                _op.Release();
+                return;
+            }
             try
             {
                 await run(linked.Token).ConfigureAwait(false);
@@ -489,8 +629,9 @@ namespace WrcRivalOverlay.Host
             {
                 _phase = phase;
                 // One notification per spell of being signed out by RaceNet, not one per failed try.
-                notify = phase == SignInPhase.NeedsSignIn && !_notified;
-                if (phase == SignInPhase.NeedsSignIn)
+                // A suspended session leaves the Driver to the host in charge.
+                notify = phase == SignInPhase.NeedsSignIn && !_notified && !_suspended;
+                if (notify)
                     _notified = true;
                 else if (phase == SignInPhase.SignedIn || phase == SignInPhase.SignedOut)
                     _notified = false;
