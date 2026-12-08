@@ -738,6 +738,55 @@ public sealed class SignInSessionTests : IDisposable
     }
 
     [Fact]
+    public async Task Resuming_signed_out_says_so_once_the_buttons_work_again()
+    {
+        var session = await SignedIn();
+        await session.SuspendAsync();
+        _store.Delete();
+        var seen = new List<(string Line, bool CanSignIn)>();
+        session.LineChanged += line => seen.Add((line, session.CanSignIn));
+
+        await session.ResumeAsync();
+
+        Assert.Equal(new[] { (SignInText.NotSignedIn, true) }, seen);
+    }
+
+    [Fact]
+    public async Task Two_resumes_at_once_reload_and_start_the_timer_once()
+    {
+        var session = await SignedIn();
+        _http.Json(FakeHttp.Tokens("access-2", "fake-refresh-3"));
+        session.Start();
+        await Eventually(() => _http.Sent.Count == 2 && session.Phase == SignInPhase.SignedIn);
+        // A renewal the RaceNet client asked for keeps the suspension from finishing, so both resumes wait for it.
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _http.HoldAnswers = release.Task;
+        _http.Json(FakeHttp.Tokens("access-3", "fake-refresh-4"));
+        var renewal = session.RenewAccessTokenAsync(CancellationToken.None);
+        await Eventually(() => _http.Sent.Count == 3);
+        var suspend = session.SuspendAsync();
+
+        var first = session.ResumeAsync();
+        var second = session.ResumeAsync();
+        _http.Json(FakeHttp.Tokens("access-4", "fake-refresh-5"));
+        release.SetResult();
+        await Task.WhenAll(suspend, first, second, renewal);
+
+        Assert.Single(_log, l => l == "Sign-in: resumed.");
+        Assert.Single(_log, l => l.StartsWith("Sign-in: loaded the stored sign-in again", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Suspending_logs_no_reason_the_session_cannot_know()
+    {
+        var session = await SignedIn();
+
+        await session.SuspendAsync();
+
+        Assert.Contains("Sign-in: suspended.", _log);
+    }
+
+    [Fact]
     public async Task Resuming_a_session_that_was_never_suspended_does_nothing()
     {
         var session = await SignedIn();

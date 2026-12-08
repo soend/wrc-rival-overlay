@@ -95,6 +95,7 @@ namespace WrcRivalOverlay.Host
         private CancellationTokenSource _browserStop = new CancellationTokenSource();
         private volatile bool _suspended;
         private Task? _suspending;
+        private Task? _resuming;
 
         private volatile SignInPhase _phase = SignInPhase.SignedOut;
         private volatile string _line = SignInText.NotSignedIn;
@@ -195,6 +196,10 @@ namespace WrcRivalOverlay.Host
         {
             lock (_runLock)
             {
+                // A resume under way finishes first, so the session never ends up resumed after this call.
+                if (_resuming != null)
+                    return _resuming.ContinueWith(_ => SuspendAsync(), CancellationToken.None,
+                        TaskContinuationOptions.None, TaskScheduler.Default).Unwrap();
                 if (_suspending != null)
                     return _suspending;
                 _suspended = true;
@@ -210,36 +215,68 @@ namespace WrcRivalOverlay.Host
         /// Takes the sign-in back from the other host. Reloads the stored token whatever is in memory, because the
         /// other host may have renewed it, signed out or signed in as someone else. With no stored token the session
         /// forgets its tokens and the account name. Then, if the session was started, the timer and the check at start
-        /// run again, the check in the background. Does nothing on a session that is not suspended.
+        /// run again, the check in the background. Does nothing on a session that is not suspended. A second call while
+        /// one is under way waits for that one.
         /// </summary>
-        public async Task ResumeAsync()
+        public Task ResumeAsync()
         {
             Task? suspending;
+            TaskCompletionSource<bool> done;
             lock (_runLock)
+            {
+                if (_resuming != null)
+                    return _resuming;
                 suspending = _suspending;
-            if (suspending == null)
-                return;
-            await suspending.ConfigureAwait(false);
-            await _op.WaitAsync().ConfigureAwait(false);
+                if (suspending == null)
+                    return Task.CompletedTask;
+                done = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                _resuming = done.Task;
+            }
+            _ = ResumeCoreAsync(suspending, done);
+            return done.Task;
+        }
+
+        private async Task ResumeCoreAsync(Task suspending, TaskCompletionSource<bool> done)
+        {
             try
             {
-                ReloadStored();
+                await suspending.ConfigureAwait(false);
+                bool signedOut;
+                await _op.WaitAsync().ConfigureAwait(false);
+                try
+                {
+                    signedOut = ReloadStored();
+                }
+                finally
+                {
+                    _tokens.Unhold();
+                    _op.Release();
+                }
+                lock (_runLock)
+                {
+                    _browserStop.Dispose();
+                    _browserStop = new CancellationTokenSource();
+                    _suspending = null;
+                    _suspended = false;
+                }
+                // Only now, so a handler that reads CanSignIn finds the session no longer suspended.
+                if (signedOut)
+                    Enter(SignInPhase.SignedOut);
+                lock (_runLock)
+                {
+                    _resuming = null;
+                    if (_started == 1 && !_disposed && !_suspended)
+                        Run();
+                }
+                _log("Sign-in: resumed.");
+                done.TrySetResult(true);
             }
-            finally
+            catch (Exception e)
             {
-                _tokens.Unhold();
-                _op.Release();
+                lock (_runLock)
+                    _resuming = null;
+                done.TrySetException(e);
             }
-            lock (_runLock)
-            {
-                _browserStop.Dispose();
-                _browserStop = new CancellationTokenSource();
-                _suspending = null;
-                _suspended = false;
-                if (_started == 1 && !_disposed)
-                    Run();
-            }
-            _log("Sign-in: resumed.");
         }
 
         /// <summary>For the RaceNet client: the access token held, or a renewal. A failed renewal is handled in the background.</summary>
@@ -401,6 +438,7 @@ namespace WrcRivalOverlay.Host
         /// <summary>Starts the renewal timer and the check at start. Called under the run lock.</summary>
         private void Run()
         {
+            _timer?.Dispose();
             _timer = new Timer(_ => _ = TickAsync(), null, TickInterval, TickInterval);
             _ = CheckAtStartAsync();
         }
@@ -421,14 +459,17 @@ namespace WrcRivalOverlay.Host
             {
                 _op.Release();
             }
-            _log("Sign-in: suspended while the other host runs the tower.");
+            _log("Sign-in: suspended.");
         }
 
-        /// <summary>Loads the stored token in place of the one in memory, after the other host had the sign-in.</summary>
-        private void ReloadStored()
+        /// <summary>
+        /// Loads the stored token in place of the one in memory, after the other host had the sign-in. Returns true when
+        /// there is none, so the session is signed out. The caller enters that phase once the suspension is over.
+        /// </summary>
+        private bool ReloadStored()
         {
             if (_store == null)
-                return;
+                return false;
             var stored = _store.Load();
             if (stored.Problem != null)
                 _log("Sign-in: " + stored.Problem + ".");
@@ -438,14 +479,14 @@ namespace WrcRivalOverlay.Host
                 _accountName = null;
                 _schedule.Stop();
                 _log("Sign-in: no stored sign-in after the hand-over. Signed out.");
-                Enter(SignInPhase.SignedOut);
-                return;
+                return true;
             }
             // Another token may be another account. The check at start looks the name up again.
             if (stored.RefreshToken != _tokens.CurrentRefreshToken)
                 _accountName = null;
             _tokens.SetRefreshToken(stored.RefreshToken);
             _log("Sign-in: loaded the stored sign-in again, saved " + When(stored.SavedAt) + ".");
+            return false;
         }
 
         private async Task HandleFailureAsync(Renewal renewal, bool silent, CancellationToken cancel)
