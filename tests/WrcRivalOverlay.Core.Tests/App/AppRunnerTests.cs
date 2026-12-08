@@ -689,17 +689,28 @@ public sealed class AppRunnerTests : IAsyncLifetime, IDisposable
     public async Task Status_changes_during_the_exit_come_from_another_thread_than_the_callers()
     {
         var runner = await Started();
-        var caller = Environment.CurrentManagedThreadId;
+        var callerId = -1;
+        var all = 0;
         var fromCaller = 0;
         runner.StatusChanged += () =>
         {
-            if (Environment.CurrentManagedThreadId == caller)
+            Interlocked.Increment(ref all);
+            if (Environment.CurrentManagedThreadId == Volatile.Read(ref callerId))
                 Interlocked.Increment(ref fromCaller);
         };
+        Task? stop = null;
+        // A thread of its own, which the thread pool can never hand the exit's work to.
+        var caller = new Thread(() =>
+        {
+            Volatile.Write(ref callerId, Environment.CurrentManagedThreadId);
+            stop = runner.StopAsync();
+        });
 
-        var stop = runner.StopAsync();
-        await stop;
+        caller.Start();
+        caller.Join();
+        await stop!;
 
+        Assert.True(all > 0, "The exit raised no status change, so the test saw nothing.");
         Assert.Equal(0, fromCaller);
     }
 

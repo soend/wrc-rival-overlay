@@ -296,8 +296,9 @@ namespace WrcRivalOverlay.App.Logic
                     return;
                 _gameTimer = _startTimer(GameCheckInterval, () => TimerTickAsync("The game check", GameCheckAsync));
                 _quietTimer = _startTimer(QuietCheckInterval, () => TimerTickAsync("The packet check", QuietCheck));
+                // Under the same lock, so an exit that has begun never starts the update check. It cannot be stopped.
+                _updates.Start();
             }
-            _updates.Start();
             RaiseStatusChanged();
         }
 
