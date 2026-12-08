@@ -28,6 +28,13 @@
   <ItemGroup>
     <!-- The plugin's own code that reads SimHub's data but needs no SimHub or WPF. The plugin targets net48, so it is compiled in here instead of referenced. -->
     <Compile Include="..\..\src\WrcRivalOverlay.Plugin\Logic\*.cs" LinkBase="PluginLogic" />
+    <!--
+      The app's code that needs no WPF. The app targets net48, so it is compiled in here instead of referenced. The
+      replay host compiles in the files it needs to read telemetry saves, and this project gets those through its
+      reference to the replay host, so they are left out here. Keep this list the same as the one in the replay host.
+    -->
+    <Compile Include="..\..\src\WrcRivalOverlay.App\Logic\*.cs" LinkBase="AppLogic"
+             Exclude="..\..\src\WrcRivalOverlay.App\Logic\TelemetryStructure.cs;..\..\src\WrcRivalOverlay.App\Logic\PacketDecoder.cs;..\..\src\WrcRivalOverlay.App\Logic\TelemetryAssembler.cs;..\..\src\WrcRivalOverlay.App\Logic\TelemetrySaveFile.cs" />
   </ItemGroup>
 
 </Project>
