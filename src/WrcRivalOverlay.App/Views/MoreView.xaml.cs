@@ -65,8 +65,16 @@ namespace WrcRivalOverlay.App.Views
             Port.Text = context.Runner.Status.Settings.Port.ToString(CultureInfo.InvariantCulture);
         }
 
-        private void SaveRaceNetData_Click(object sender, RoutedEventArgs e) =>
-            _context?.Runner.ChangeSettings(s => s.SaveRaceNetData = SaveRaceNetData.IsChecked == true);
+        // While the app does not serve the tower the runner changes nothing and says nothing, so the toggle shows the
+        // saved value again at once rather than stay as clicked.
+        private void SaveRaceNetData_Click(object sender, RoutedEventArgs e)
+        {
+            var context = _context;
+            if (context == null)
+                return;
+            context.Runner.ChangeSettings(s => s.SaveRaceNetData = SaveRaceNetData.IsChecked == true);
+            Show(context.Runner.Status);
+        }
 
         private void SaveTelemetry_Click(object sender, RoutedEventArgs e) =>
             _context?.Runner.ChangeAppSettings(s => s.SaveTelemetry = SaveTelemetry.IsChecked == true);

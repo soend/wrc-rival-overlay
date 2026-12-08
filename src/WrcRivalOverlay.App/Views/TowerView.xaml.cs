@@ -154,19 +154,19 @@ namespace WrcRivalOverlay.App.Views
                 }
                 else
                 {
-                    ShowClubsLine(SettingsTexts.ClubsFailedPrefix + (result.Error ?? "no details") + ".");
+                    ShowClubsLine(SettingsTexts.ClubsFailed(result.Error));
                 }
             }
             catch (Exception ex)
             {
                 context.Log("Tower tab: loading the clubs failed: " + ex);
-                ShowClubsLine(SettingsTexts.ClubsFailedPrefix + ex.Message);
+                ShowClubsLine(SettingsTexts.ClubsFailed(ex.Message));
             }
             finally
             {
                 _loadingClubs = false;
                 LoadClubs.IsEnabled = true;
-                Show(context.Runner.Status);
+                Refresh();
             }
         }
 
@@ -176,9 +176,19 @@ namespace WrcRivalOverlay.App.Views
             ClubsLine.Visibility = text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         }
 
-        private void TestTower_Click(object sender, RoutedEventArgs e) => _context?.Runner.ShowTestTower(TestTower.IsChecked == true);
+        // While the app does not serve the tower the runner changes nothing and says nothing, so each toggle shows the
+        // status again at once rather than stay as clicked, as the Dashboard's toggles do.
+        private void TestTower_Click(object sender, RoutedEventArgs e)
+        {
+            _context?.Runner.ShowTestTower(TestTower.IsChecked == true);
+            Refresh();
+        }
 
-        private void TimeTrialOn_Click(object sender, RoutedEventArgs e) => Change(s => s.TimeTrialOn = TimeTrialOn.IsChecked == true);
+        private void TimeTrialOn_Click(object sender, RoutedEventArgs e)
+        {
+            Change(s => s.TimeTrialOn = TimeTrialOn.IsChecked == true);
+            Refresh();
+        }
 
         private void TimeTrialSurface_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
@@ -205,9 +215,24 @@ namespace WrcRivalOverlay.App.Views
             Change(s => s.ResultHoldSeconds = seconds);
         }
 
-        private void AlwaysShow_Click(object sender, RoutedEventArgs e) => Change(s => s.AlwaysShow = AlwaysShow.IsChecked == true);
+        private void AlwaysShow_Click(object sender, RoutedEventArgs e)
+        {
+            Change(s => s.AlwaysShow = AlwaysShow.IsChecked == true);
+            Refresh();
+        }
 
-        private void StandingsOn_Click(object sender, RoutedEventArgs e) => Change(s => s.StandingsOn = StandingsOn.IsChecked == true);
+        private void StandingsOn_Click(object sender, RoutedEventArgs e)
+        {
+            Change(s => s.StandingsOn = StandingsOn.IsChecked == true);
+            Refresh();
+        }
+
+        /// <summary>Shows the latest status again, so a toggle the runner did not act on goes back at once.</summary>
+        private void Refresh()
+        {
+            if (_context != null)
+                Show(_context.Runner.Status);
+        }
 
         private void StandingsRows_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {

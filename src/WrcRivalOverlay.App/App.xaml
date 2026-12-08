@@ -11,6 +11,17 @@
                 <ui:ThemesDictionary Theme="Light" />
                 <ui:ControlsDictionary />
             </ResourceDictionary.MergedDictionaries>
+            <!-- WPF UI styles its own HyperlinkButton, not the links inside a TextBlock, which would keep Windows' dark
+                 blue on a dark card. Its accent text brushes are a dark accent in light mode and a light one in dark
+                 mode, and it swaps them when the theme changes, so they are looked up each time. -->
+            <Style TargetType="Hyperlink">
+                <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                <Style.Triggers>
+                    <Trigger Property="IsMouseOver" Value="True">
+                        <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorSecondaryBrush}" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

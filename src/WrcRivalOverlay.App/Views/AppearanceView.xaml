@@ -76,9 +76,9 @@
                             <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.DistanceFromEdgesHelp}" />
                             <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                                 <TextBox x:Name="OffsetX" Width="90" AutomationProperties.AutomationId="OffsetX"
-                                         AutomationProperties.Name="{x:Static host:SettingsTexts.DistanceFromEdges}" />
+                                         AutomationProperties.Name="Distance from the side, px" />
                                 <TextBox x:Name="OffsetY" Width="90" Margin="8,0,0,0" AutomationProperties.AutomationId="OffsetY"
-                                         AutomationProperties.Name="{x:Static host:SettingsTexts.DistanceFromEdges}" />
+                                         AutomationProperties.Name="Distance from the top or bottom, px" />
                             </StackPanel>
                         </StackPanel>
                         <Border Style="{StaticResource Divider}" />
