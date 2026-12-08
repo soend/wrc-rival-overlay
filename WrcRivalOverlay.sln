@@ -19,6 +19,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WrcRivalOverlay.Plugin", "s
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WrcRivalOverlay.Host", "src\WrcRivalOverlay.Host\WrcRivalOverlay.Host.csproj", "{32CDD747-FB64-4761-BD05-C777D6A77995}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "WrcRivalOverlay.App", "src\WrcRivalOverlay.App\WrcRivalOverlay.App.csproj", "{D97A54CD-3C2D-4FF3-9AB3-596657819D80}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -101,6 +103,18 @@ Global
 		{32CDD747-FB64-4761-BD05-C777D6A77995}.Release|x64.Build.0 = Release|Any CPU
 		{32CDD747-FB64-4761-BD05-C777D6A77995}.Release|x86.ActiveCfg = Release|Any CPU
 		{32CDD747-FB64-4761-BD05-C777D6A77995}.Release|x86.Build.0 = Release|Any CPU
+		{D97A54CD-3C2D-4FF3-9AB3-596657819D80}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D97A54CD-3C2D-4FF3-9AB3-596657819D80}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D97A54CD-3C2D-4FF3-9AB3-596657819D80}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{D97A54CD-3C2D-4FF3-9AB3-596657819D80}.Debug|x64.Build.0 = Debug|Any CPU
+		{D97A54CD-3C2D-4FF3-9AB3-596657819D80}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{D97A54CD-3C2D-4FF3-9AB3-596657819D80}.Debug|x86.Build.0 = Debug|Any CPU
+		{D97A54CD-3C2D-4FF3-9AB3-596657819D80}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D97A54CD-3C2D-4FF3-9AB3-596657819D80}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D97A54CD-3C2D-4FF3-9AB3-596657819D80}.Release|x64.ActiveCfg = Release|Any CPU
+		{D97A54CD-3C2D-4FF3-9AB3-596657819D80}.Release|x64.Build.0 = Release|Any CPU
+		{D97A54CD-3C2D-4FF3-9AB3-596657819D80}.Release|x86.ActiveCfg = Release|Any CPU
+		{D97A54CD-3C2D-4FF3-9AB3-596657819D80}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

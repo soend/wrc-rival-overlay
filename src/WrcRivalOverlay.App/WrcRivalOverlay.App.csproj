@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Windows 10 from 1903 and Windows 11 include .NET Framework 4.8, so the app needs nothing installed. -->
+    <TargetFramework>net48</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <!-- WebView2's native loader comes in one copy, for x64. -->
+    <PlatformTarget>x64</PlatformTarget>
+    <UseWPF>true</UseWPF>
+    <!-- Lets the WPF build run on the Linux development machine as well as on Windows. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Nullable>enable</Nullable>
+    <RootNamespace>WrcRivalOverlay.App</RootNamespace>
+    <AssemblyName>WrcRivalOverlay</AssemblyName>
+    <!-- The version the app shows is the git commit, stamped by StampGitCommit below. -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- net48 reference assemblies, so the app builds without the .NET Framework targeting pack installed. -->
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <!-- The app brings its own copies of all of these. The plugin uses SimHub's. -->
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+    <PackageReference Include="WPF-UI" Version="4.3.0" />
+    <PackageReference Include="WPF-UI.Tray" Version="4.3.0" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\WrcRivalOverlay.Core\WrcRivalOverlay.Core.csproj" />
+    <ProjectReference Include="..\WrcRivalOverlay.Web\WrcRivalOverlay.Web.csproj" />
+    <ProjectReference Include="..\WrcRivalOverlay.Host\WrcRivalOverlay.Host.csproj" />
+  </ItemGroup>
+
+  <Import Project="..\StampGitCommit.targets" />
+
+</Project>

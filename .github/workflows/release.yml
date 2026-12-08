@@ -32,6 +32,9 @@ jobs:
       - name: Check formatting
         run: dotnet format whitespace . --folder --verify-no-changes
       - run: dotnet test tests/WrcRivalOverlay.Core.Tests -c Release --nologo
+      # The app needs nothing from SimHub, so a change that breaks its build fails here.
+      - name: Build the app
+        run: dotnet build src/WrcRivalOverlay.App -c Release --nologo
       - name: Test the fixture scripts
         run: python3 -m unittest discover -s fixtures -p 'test_*.py'
 
