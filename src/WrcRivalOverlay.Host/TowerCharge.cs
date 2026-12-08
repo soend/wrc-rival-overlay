@@ -80,6 +80,9 @@ namespace WrcRivalOverlay.Host
         // A port the app opened to see whether it is free, handed to the host when it asks for that port.
         private readonly object _listenLock = new object();
         private (int Port, IOverlayListener Listener)? _opened;
+        // Set while a host starts on a port the app found taken, so the host does not bind it before the sign-in
+        // is resumed. The retry opens it in order.
+        private bool _refuseListen;
 
         private IDisposable? _pollTimer;
         private IDisposable? _retryTimer;
@@ -321,9 +324,25 @@ namespace WrcRivalOverlay.Host
                 _inCharge = true;
                 _stoodDown = false;
             }
-            host.Start();
-            if (!portFree)
+            if (portFree)
+            {
+                host.Start();
+            }
+            else
+            {
+                lock (_listenLock)
+                    _refuseListen = true;
+                try
+                {
+                    host.Start();
+                }
+                finally
+                {
+                    lock (_listenLock)
+                        _refuseListen = false;
+                }
                 StartRetry();
+            }
             ChargeChanged?.Invoke();
         }
 
@@ -337,7 +356,7 @@ namespace WrcRivalOverlay.Host
             }
             StopRetry();
             await _signIn.SuspendAsync().ConfigureAwait(false);
-            StandingDown?.Invoke();
+            RaiseStandingDown();
             if (host != null)
             {
                 host.SaveChanges();
@@ -355,6 +374,25 @@ namespace WrcRivalOverlay.Host
                 _stoodDown = true;
             }
             ChargeChanged?.Invoke();
+        }
+
+        /// <summary>Raises <see cref="StandingDown"/> to each handler. A handler that throws is logged, so the port still closes.</summary>
+        private void RaiseStandingDown()
+        {
+            var handlers = StandingDown;
+            if (handlers == null)
+                return;
+            foreach (Action handler in handlers.GetInvocationList())
+            {
+                try
+                {
+                    handler();
+                }
+                catch (Exception e)
+                {
+                    _log("Closing a window for the hand-over failed: " + e);
+                }
+            }
         }
 
         /// <summary>The plugin starting while the app runs: nothing to hand over, but the sign-in is the app's.</summary>
@@ -448,6 +486,8 @@ namespace WrcRivalOverlay.Host
                         return opened.Value.Listener;
                     opened.Value.Listener.Dispose();
                 }
+                if (_refuseListen)
+                    throw new InvalidOperationException($"Port {port} is taken. The app tries it again shortly.");
             }
             return _listen(port);
         }
@@ -529,9 +569,20 @@ namespace WrcRivalOverlay.Host
             }
             finally
             {
-                if (_disposed)
-                    CloseOnDispose();
                 _gate.Release();
+            }
+            // Dispose may have come while this step held the gate and left the closing to it. Whoever gets the gate
+            // first closes the host, so it is never left open.
+            if (_disposed && _gate.Wait(0))
+            {
+                try
+                {
+                    CloseOnDispose();
+                }
+                finally
+                {
+                    _gate.Release();
+                }
             }
         }
     }

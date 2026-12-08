@@ -388,6 +388,34 @@ public sealed class OverlayHostTests : IDisposable
         Assert.Equal(("10002", "eventScandia"), (restarted.Overlay.Identifier.PreviousRally?.ClubId, restarted.Overlay.Identifier.PreviousRally?.RallyId));
     }
 
+    [Fact]
+    public async Task Saving_now_waits_for_a_save_the_timer_has_under_way()
+    {
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var release = new ManualResetEventSlim();
+        var saves = 0;
+        _host = new OverlayHost(new PluginSettings(), _transport, _session, SystemClock.Instance,
+            _ => new HttpListenerOverlayListener(0),
+            _ =>
+            {
+                Interlocked.Increment(ref saves);
+                entered.TrySetResult();
+                release.Wait(Wait);
+            },
+            _ => { });
+        _host.Start();
+        _host.ToggleTower();
+        await entered.Task.WaitAsync(Wait);
+
+        var saveNow = Task.Run(_host.SaveChanges);
+        await Task.Delay(200);
+        Assert.False(saveNow.IsCompleted);
+
+        release.Set();
+        await saveNow.WaitAsync(Wait);
+        Assert.Equal(1, saves);
+    }
+
     /// <summary>The Scandia fixtures, plus an answer for the account name lookup.</summary>
     private sealed class Transport : IRaceNetTransport
     {

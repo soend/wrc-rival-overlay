@@ -601,6 +601,25 @@ public sealed class SignInSessionTests : IDisposable
     }
 
     [Fact]
+    public async Task A_client_renewal_that_reaches_the_tokens_after_suspending_sends_nothing()
+    {
+        var session = await SignedIn();
+        await session.SuspendAsync();
+        _store.Save("fake-refresh-other", _clock.UtcNow);
+
+        // A client call that passed the session's own check just before the suspension.
+        var renewal = await _tokens.RenewAsync(CancellationToken.None);
+
+        Assert.Null(renewal.AccessToken);
+        Assert.Single(_http.Sent);
+        Assert.Equal("fake-refresh-other", _store.Load().RefreshToken);
+
+        _http.Json(FakeHttp.Tokens("access-2"));
+        await session.ResumeAsync();
+        Assert.Equal("access-2", await session.GetAccessTokenAsync(CancellationToken.None));
+    }
+
+    [Fact]
     public async Task Suspending_closes_an_open_sign_in_window_and_puts_the_line_back()
     {
         var session = Session();

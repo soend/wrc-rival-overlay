@@ -344,6 +344,49 @@ public sealed class TowerChargeTests : IDisposable
     }
 
     [Fact]
+    public async Task A_port_that_frees_while_the_app_takes_charge_is_taken_in_order_by_the_retry()
+    {
+        _ports.Taken.Add(PluginSettings.DefaultPort);
+        // The plugin closes the port just after the app first found it taken.
+        _ports.AfterAsk = _ => _ports.Taken.Clear();
+        var charge = Charge(plugin: false);
+
+        await charge.StartAsync();
+
+        Assert.True(charge.WebPortTaken);
+        Assert.True(_session.IsSuspended);
+        Assert.Empty(_ports.Open);
+        Assert.Equal(new[] { PluginSettings.DefaultPort }, _ports.Asked);
+
+        await _timers.Tick(TowerCharge.PortRetryInterval);
+
+        Assert.False(charge.WebPortTaken);
+        Assert.False(_session.IsSuspended);
+        Assert.Equal(PluginSettings.DefaultPort, Assert.Single(_ports.Open).Port);
+        Assert.True(charge.CurrentHost!.IsServing);
+    }
+
+    [Fact]
+    public async Task A_StandingDown_handler_that_throws_still_lets_the_port_close()
+    {
+        var charge = Charge();
+        await charge.StartAsync();
+        charge.StandingDown += () => throw new InvalidOperationException("A window failed to close.");
+        var later = false;
+        charge.StandingDown += () => later = true;
+        charge.ToggleTower();
+
+        _app.Running = true;
+        await Poll();
+
+        Assert.Empty(_ports.Open);
+        Assert.Null(charge.CurrentHost);
+        Assert.True(later);
+        Assert.False((bool)SavedSettings()["TowerOn"]!);
+        Assert.Contains(_log, l => l.Contains("A window failed to close.", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Changing_the_port_while_waiting_tries_the_new_one_at_once()
     {
         _ports.Taken.Add(PluginSettings.DefaultPort);
@@ -511,6 +554,9 @@ public sealed class TowerChargeTests : IDisposable
 
         public int Opened { get; private set; }
 
+        /// <summary>Runs after each ask, as another program closing or opening a port meanwhile.</summary>
+        public Action<int>? AfterAsk { get; set; }
+
         public IReadOnlyList<FakeListener> Open
         {
             get
@@ -522,15 +568,22 @@ public sealed class TowerChargeTests : IDisposable
 
         public IOverlayListener Listen(int port)
         {
-            lock (_open)
+            try
             {
-                Asked.Add(port);
-                if (Taken.Contains(port))
-                    throw new HttpListenerException(183, "Another program uses the port.");
-                var listener = new FakeListener(port);
-                _open.Add(listener);
-                Opened++;
-                return listener;
+                lock (_open)
+                {
+                    Asked.Add(port);
+                    if (Taken.Contains(port) || _open.Any(l => !l.IsClosed && l.Port == port))
+                        throw new HttpListenerException(183, "Another program uses the port.");
+                    var listener = new FakeListener(port);
+                    _open.Add(listener);
+                    Opened++;
+                    return listener;
+                }
+            }
+            finally
+            {
+                AfterAsk?.Invoke(port);
             }
         }
     }

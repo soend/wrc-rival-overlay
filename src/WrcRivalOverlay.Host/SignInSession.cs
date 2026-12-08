@@ -214,6 +214,7 @@ namespace WrcRivalOverlay.Host
             }
             finally
             {
+                _tokens.Unhold();
                 _op.Release();
             }
             lock (_runLock)
@@ -398,7 +399,7 @@ namespace WrcRivalOverlay.Host
             await _op.WaitAsync().ConfigureAwait(false);
             try
             {
-                await _tokens.WaitUntilIdleAsync().ConfigureAwait(false);
+                await _tokens.HoldAsync().ConfigureAwait(false);
                 var token = _tokens.CurrentRefreshToken;
                 if (token != null)
                     OnRotated(token);

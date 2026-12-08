@@ -40,6 +40,9 @@ namespace WrcRivalOverlay.Host
         private readonly LiveOverlay _overlay;
 
         private readonly object _settingsLock = new object();
+
+        // One save at a time, so saving now waits for a save the timer has under way. Taken before the settings lock.
+        private readonly object _saveLock = new object();
         private PluginSettings _settings;
         private TowerSettings _towerSettings;
         private bool _dirty;
@@ -161,7 +164,7 @@ namespace WrcRivalOverlay.Host
             return IsServing;
         }
 
-        /// <summary>Saves changed settings now rather than within a second.</summary>
+        /// <summary>Saves changed settings now rather than within a second. Returns once a save under way has finished too.</summary>
         public void SaveChanges() => SaveIfChanged();
 
         /// <summary>Takes one telemetry sample. A stage the tower follows starting turns the test tower off.</summary>
@@ -238,21 +241,24 @@ namespace WrcRivalOverlay.Host
 
         private void SaveIfChanged()
         {
-            PluginSettings settings;
-            lock (_settingsLock)
+            lock (_saveLock)
             {
-                if (!_dirty)
-                    return;
-                _dirty = false;
-                settings = _settings.Clone();
-            }
-            try
-            {
-                _save(settings);
-            }
-            catch (Exception e)
-            {
-                _log("Saving the settings failed: " + e.Message);
+                PluginSettings settings;
+                lock (_settingsLock)
+                {
+                    if (!_dirty)
+                        return;
+                    _dirty = false;
+                    settings = _settings.Clone();
+                }
+                try
+                {
+                    _save(settings);
+                }
+                catch (Exception e)
+                {
+                    _log("Saving the settings failed: " + e.Message);
+                }
             }
         }
 

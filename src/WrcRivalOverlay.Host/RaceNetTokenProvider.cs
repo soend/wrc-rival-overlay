@@ -85,6 +85,7 @@ namespace WrcRivalOverlay.Host
         private readonly HttpClient _http;
         private readonly IClock _clock;
         private readonly SemaphoreSlim _gate = new SemaphoreSlim(1, 1);
+        private bool _held;
         private readonly object _lock = new object();
         private string? _refreshToken;
         private string? _accessToken;
@@ -244,11 +245,24 @@ namespace WrcRivalOverlay.Host
             return null;
         }
 
-        /// <summary>Waits until a renewal, sign-in or sign-out under way has finished, its new token announced.</summary>
-        internal async Task WaitUntilIdleAsync()
+        /// <summary>
+        /// Stops renewals for the hand-over: waits until a renewal, sign-in or sign-out under way has finished, its new
+        /// token announced, and makes every renewal after it answer with no token and no call to RaceNet until
+        /// <see cref="Unhold"/>.
+        /// </summary>
+        internal async Task HoldAsync()
         {
+            lock (_lock)
+                _held = true;
             await _gate.WaitAsync().ConfigureAwait(false);
             _gate.Release();
+        }
+
+        /// <summary>Lets renewals run again after <see cref="HoldAsync"/>.</summary>
+        internal void Unhold()
+        {
+            lock (_lock)
+                _held = false;
         }
 
         /// <summary>The access token held while it has a while to run, otherwise a renewal.</summary>
@@ -278,6 +292,9 @@ namespace WrcRivalOverlay.Host
                 string? refreshToken;
                 lock (_lock)
                 {
+                    // The other host has the sign-in. Checked under the gate, so nothing renews once HoldAsync ends.
+                    if (_held)
+                        return Renewal.Got(null);
                     // Someone else renewed while this call waited for the gate.
                     if (_accessToken != null && _accessToken != stale && _generation == generation)
                         return Renewal.Got(_accessToken);
