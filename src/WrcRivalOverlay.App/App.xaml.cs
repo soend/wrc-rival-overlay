@@ -58,6 +58,9 @@ namespace WrcRivalOverlay.App
             catch (Exception ex)
             {
                 _crashes.Write("at start-up", ex);
+                // The window may be up already. It closes without the exit question.
+                if (_window != null)
+                    _window.AllowClose = true;
                 Shutdown(1);
             }
         }
