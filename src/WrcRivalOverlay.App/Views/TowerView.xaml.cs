@@ -104,10 +104,16 @@ namespace WrcRivalOverlay.App.Views
                 PinnedClub.SelectedItem = selected;
         }
 
+        /// <summary>
+        /// Hands the change to the runner, then shows the settings again. While another program holds the web port the
+        /// runner takes only a new port, so a list, slider or toggle it refused goes back at once.
+        /// </summary>
         private void Change(Action<PluginSettings> change)
         {
-            if (_ready && !_showing)
-                _context?.Runner.ChangeSettings(change);
+            if (!_ready || _showing)
+                return;
+            _context?.Runner.ChangeSettings(change);
+            Refresh();
         }
 
         private void RivalsPerSide_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -176,7 +182,7 @@ namespace WrcRivalOverlay.App.Views
             ClubsLine.Visibility = text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         }
 
-        // While the app does not serve the tower the runner changes nothing and says nothing, so each toggle shows the
+        // While the app does not serve the tower the runner changes nothing and says nothing, so the toggle shows the
         // status again at once rather than stay as clicked, as the Dashboard's toggles do.
         private void TestTower_Click(object sender, RoutedEventArgs e)
         {
@@ -187,7 +193,6 @@ namespace WrcRivalOverlay.App.Views
         private void TimeTrialOn_Click(object sender, RoutedEventArgs e)
         {
             Change(s => s.TimeTrialOn = TimeTrialOn.IsChecked == true);
-            Refresh();
         }
 
         private void TimeTrialSurface_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -218,16 +223,14 @@ namespace WrcRivalOverlay.App.Views
         private void AlwaysShow_Click(object sender, RoutedEventArgs e)
         {
             Change(s => s.AlwaysShow = AlwaysShow.IsChecked == true);
-            Refresh();
         }
 
         private void StandingsOn_Click(object sender, RoutedEventArgs e)
         {
             Change(s => s.StandingsOn = StandingsOn.IsChecked == true);
-            Refresh();
         }
 
-        /// <summary>Shows the latest status again, so a toggle the runner did not act on goes back at once.</summary>
+        /// <summary>Shows the latest status again, so a control the runner did not act on goes back at once.</summary>
         private void Refresh()
         {
             if (_context != null)

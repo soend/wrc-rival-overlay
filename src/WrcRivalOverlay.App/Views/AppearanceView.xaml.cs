@@ -126,10 +126,17 @@ namespace WrcRivalOverlay.App.Views
                 (BottomLineSize, BottomLineSizeText, s => s.BottomLineSizePercent, (s, v) => s.BottomLineSizePercent = v),
             };
 
+        /// <summary>
+        /// Hands the change to the runner, then shows the settings again. While another program holds the web port the
+        /// runner takes no appearance change, so a list or slider goes back at once. A box being typed in keeps its text
+        /// until Enter or until it loses the keyboard, as always.
+        /// </summary>
         private void Change(Action<PluginSettings> change)
         {
-            if (_ready && !_showing)
-                _context?.Runner.ChangeSettings(change);
+            if (!_ready || _showing || _context == null)
+                return;
+            _context.Runner.ChangeSettings(change);
+            Show(_context.Runner.Status, false);
         }
 
         private void Corner_SelectionChanged(object sender, SelectionChangedEventArgs e)
