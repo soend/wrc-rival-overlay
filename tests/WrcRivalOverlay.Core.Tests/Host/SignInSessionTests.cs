@@ -580,6 +580,27 @@ public sealed class SignInSessionTests : IDisposable
     }
 
     [Fact]
+    public async Task Suspending_lets_a_renewal_the_RaceNet_client_asked_for_finish_and_saves_its_token()
+    {
+        var session = await SignedIn();
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _http.HoldAnswers = release.Task;
+        _http.Json(FakeHttp.Tokens("access-2", "fake-refresh-3"));
+
+        var renewal = session.RenewAccessTokenAsync(CancellationToken.None);
+        await Eventually(() => _http.Sent.Count == 2);
+        var suspend = session.SuspendAsync();
+        await Task.Delay(50);
+        Assert.False(suspend.IsCompleted);
+
+        release.SetResult();
+        await suspend;
+
+        Assert.Equal("access-2", await renewal);
+        Assert.Equal("fake-refresh-3", _store.Load().RefreshToken);
+    }
+
+    [Fact]
     public async Task Suspending_closes_an_open_sign_in_window_and_puts_the_line_back()
     {
         var session = Session();

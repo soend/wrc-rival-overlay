@@ -244,6 +244,13 @@ namespace WrcRivalOverlay.Host
             return null;
         }
 
+        /// <summary>Waits until a renewal, sign-in or sign-out under way has finished, its new token announced.</summary>
+        internal async Task WaitUntilIdleAsync()
+        {
+            await _gate.WaitAsync().ConfigureAwait(false);
+            _gate.Release();
+        }
+
         /// <summary>The access token held while it has a while to run, otherwise a renewal.</summary>
         public async Task<Renewal> GetAsync(CancellationToken cancellationToken)
         {

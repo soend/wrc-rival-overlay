@@ -393,10 +393,12 @@ namespace WrcRivalOverlay.Host
 
         private async Task FinishSuspendingAsync()
         {
-            // A renewal under way finishes first, so the token saved is the newest.
+            // A renewal under way finishes first, the session's own or one the RaceNet client asked for, so the
+            // token saved is the newest.
             await _op.WaitAsync().ConfigureAwait(false);
             try
             {
+                await _tokens.WaitUntilIdleAsync().ConfigureAwait(false);
                 var token = _tokens.CurrentRefreshToken;
                 if (token != null)
                     OnRotated(token);
