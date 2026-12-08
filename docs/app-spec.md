@@ -1,6 +1,6 @@
 # App spec
 
-This is the build spec for the app: a standalone Windows program that serves the rival tower without SimHub. It also describes what changes in the SimHub plugin so the two can share one PC. Nothing in it is built yet.
+This is the build spec for the app: a standalone Windows program that serves the rival tower without SimHub. It also describes what changes in the SimHub plugin so the two can share one PC. The alpha of the app and of the plugin's changes is built. Still open on the gaming PC are driving the plugin once after the move to Host, the [checklists](#checklists-on-the-gaming-pc) and the [drives to capture from the app](#drives-to-capture-from-the-app). The alpha itself stands in for the Windows probe in the [order of work](#order-of-work).
 
 It builds on [spec.md](spec.md), which describes the plugin as it is. Everything spec.md says about RaceNet, stages, rivals, gaps, the overlay state, the page and the tower's design holds for the app unchanged and is not repeated here. Once the app is built, this document is folded into spec.md.
 
