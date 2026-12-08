@@ -394,13 +394,13 @@ namespace WrcRivalOverlay.Plugin
                 }
                 else
                 {
-                    ClubsLine.Text = "Could not load the clubs: " + (result.Error ?? "no details") + ".";
+                    ClubsLine.Text = SettingsTexts.ClubsFailed(result.Error);
                 }
                 Show(_charge.Settings);
             }
             catch (Exception ex)
             {
-                ClubsLine.Text = "Could not load the clubs: " + ex.Message;
+                ClubsLine.Text = SettingsTexts.ClubsFailed(ex.Message);
             }
             finally
             {

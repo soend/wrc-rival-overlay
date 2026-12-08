@@ -21,14 +21,22 @@ public class SettingsTextsTests
 
     private static readonly string AppViewsFolder = Path.Combine(Fixtures.RepoRoot, "src", "WrcRivalOverlay.App", "Views");
 
+    /// <summary>Texts the plugin's screen shows through a method of <see cref="SettingsTexts"/>, with the call it makes.</summary>
+    private static readonly Dictionary<string, string> ShownThroughMethod = new(StringComparer.Ordinal)
+    {
+        [nameof(SettingsTexts.ClubsFailedPrefix)] = "SettingsTexts.ClubsFailed(",
+    };
+
     [Fact]
     public void Every_text_is_on_the_plugins_screen_word_for_word()
     {
         var shown = PluginXamlTexts();
         var literals = PluginCodeLiterals();
+        var code = PluginCode();
 
         var missing = Texts()
-            .Where(text => !shown.Contains(Normalise(text.Value)) && !literals.Contains(text.Value))
+            .Where(text => !shown.Contains(Normalise(text.Value)) && !literals.Contains(text.Value)
+                && !(ShownThroughMethod.TryGetValue(text.Name, out var call) && code.Contains(call, StringComparison.Ordinal)))
             .Select(text => text.Name + ": " + text.Value)
             .ToList();
 
@@ -61,7 +69,9 @@ public class SettingsTextsTests
         Assert.Contains(SettingsTexts.RivalsPerSideHelp, shown);
         Assert.Contains(SettingsTexts.LoadMyClubs, shown);
         Assert.DoesNotContain(SettingsTexts.RivalsPerSideHelp + " More.", shown);
-        Assert.Contains(SettingsTexts.ClubsFailedPrefix, PluginCodeLiterals());
+        Assert.Contains("SettingsTexts.ClubsFailed(result.Error)", PluginCode());
+        Assert.Contains("SettingsTexts.ClubsFailed(ex.Message)", PluginCode());
+        Assert.DoesNotContain(SettingsTexts.ClubsFailedPrefix, PluginCodeLiterals());
     }
 
     [Fact]
@@ -109,9 +119,11 @@ public class SettingsTextsTests
     /// <summary>The string literals in the screen's code-behind, which holds the choices and the club lines.</summary>
     private static HashSet<string> PluginCodeLiterals()
     {
-        var code = File.ReadAllText(Path.Combine(PluginFolder, "SettingsControl.xaml.cs"));
+        var code = PluginCode();
         return Regex.Matches(code, "\"((?:[^\"\\\\]|\\\\.)*)\"").Select(match => match.Groups[1].Value).ToHashSet(StringComparer.Ordinal);
     }
+
+    private static string PluginCode() => File.ReadAllText(Path.Combine(PluginFolder, "SettingsControl.xaml.cs"));
 
     private static string Normalise(string text) => Regex.Replace(text, @"\s+", " ").Trim();
 }
