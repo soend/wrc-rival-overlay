@@ -196,12 +196,12 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="Show test tower" />
-                            <TextBlock Style="{StaticResource Small}"
-                                       Text="Plays a made-up stage on the browser source, so you can check the position and the look before a rally. It turns itself off when a real stage starts." />
+                            <TextBlock Text="{x:Static host:SettingsTexts.ShowTestTower}" />
+                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.ShowTestTowerHelp}" />
                         </StackPanel>
                         <ui:ToggleSwitch x:Name="TestTower" Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center"
-                                         AutomationProperties.Name="Show test tower" Click="TestTower_Click" />
+                                         AutomationProperties.Name="{x:Static host:SettingsTexts.ShowTestTower}"
+                                         Click="TestTower_Click" />
                     </Grid>
                 </Border>
             </StackPanel>
