@@ -54,6 +54,17 @@ public sealed class TelemetryListenerTests : IDisposable
         Assert.StartsWith($"Port {first.Port} could not be opened: ", error, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(65536)]
+    public void A_port_out_of_range_is_refused_before_any_socket_is_made(int port)
+    {
+        var listener = TelemetryListener.TryOpen(port, _ => { }, out var error);
+
+        Assert.Null(listener);
+        Assert.Equal($"Port {port} could not be opened: it is not between 0 and 65535.", error);
+    }
+
     [Fact]
     public void After_dispose_nothing_more_arrives_and_the_port_is_free_again()
     {

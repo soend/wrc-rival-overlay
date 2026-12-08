@@ -39,6 +39,12 @@ namespace WrcRivalOverlay.App.Logic
         /// </param>
         public static TelemetryListener? TryOpen(int port, Action<byte[]> received, out string? error)
         {
+            // Checked before the socket exists: the end point would throw for it, past the catch below.
+            if (port < IPEndPoint.MinPort || port > IPEndPoint.MaxPort)
+            {
+                error = $"Port {port} could not be opened: it is not between {IPEndPoint.MinPort} and {IPEndPoint.MaxPort}.";
+                return null;
+            }
             var socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
             try
             {
