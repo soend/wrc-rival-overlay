@@ -23,13 +23,33 @@ public class TestTowerTests
     [Fact]
     public void With_the_standings_on_the_rally_standings_follow_the_finish()
     {
-        var steps = TestTower.Sequence(OverlayAppearance.Default, Hold, standings: true);
+        var steps = TestTower.Sequence(OverlayAppearance.Default, Hold, standingsRows: 10);
 
         Assert.Equal(new[] { OverlayPhase.Finished, OverlayPhase.Standings, OverlayPhase.Hidden },
             steps.Skip(5).Select(s => s.State.Phase));
         var board = steps[6].State.Standings!;
         Assert.Single(board.Rows, r => r.IsDriver);
         Assert.Null(board.Rows[0].GapMs);
+    }
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(10)]
+    [InlineData(20)]
+    public void The_standings_board_lists_the_standings_rows_with_the_Driver_set_apart_below(int standingsRows)
+    {
+        var board = TestTower.Sequence(OverlayAppearance.Default, Hold, standingsRows)
+            .Single(s => s.State.Phase == OverlayPhase.Standings).State.Standings!;
+
+        // The tallest board the real one can draw, so the test tower shows whether it fits.
+        Assert.Equal(Enumerable.Range(1, standingsRows), board.Rows.Take(standingsRows).Select(r => r.Position));
+        Assert.All(board.Rows.Take(standingsRows), r => Assert.False(r.IsDriver));
+        var driver = board.Rows[^1];
+        Assert.Equal(standingsRows + 1, board.Rows.Count);
+        Assert.True(driver.IsDriver);
+        Assert.True(driver.Position > standingsRows + 1);
+        Assert.Equal(board.Rows.Select(r => r.TimeMs).OrderBy(t => t), board.Rows.Select(r => r.TimeMs));
+        Assert.Equal(board.Rows.Select(r => r.Name).Distinct().Count(), board.Rows.Count);
     }
 
     private static IEnumerable<OverlayState> Shown() => Steps().Select(s => s.State).Where(s => s.Phase != OverlayPhase.Hidden);
@@ -164,5 +184,50 @@ public class TestTowerTests
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => run);
         Assert.Equal(new OverlayCorner?[] { null, OverlayCorner.TopRight, OverlayCorner.BottomLeft }, corners);
+    }
+
+    [Fact]
+    public async Task Turning_the_standings_on_during_a_pass_shows_the_board_on_that_pass()
+    {
+        var clock = new FakeClock();
+        int? standingsRows = null;
+        var phases = new List<OverlayPhase>();
+        using var stop = new CancellationTokenSource();
+        var tower = new TestTower(clock, () => OverlayAppearance.Default, () => Hold, () => standingsRows);
+
+        var run = tower.RunAsync(state =>
+        {
+            phases.Add(state.Phase);
+            if (state.Phase == OverlayPhase.Running)
+                standingsRows = 12;
+            if (phases.Count == 8)
+                stop.Cancel();
+        }, stop.Token);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => run);
+        Assert.Equal(OverlayPhase.Standings, phases[6]);
+    }
+
+    [Fact]
+    public async Task Turning_the_standings_off_at_the_board_moves_on_to_the_next_pass()
+    {
+        var clock = new FakeClock();
+        int? standingsRows = 10;
+        var phases = new List<OverlayPhase>();
+        using var stop = new CancellationTokenSource();
+        var tower = new TestTower(clock, () => OverlayAppearance.Default, () => Hold, () => standingsRows);
+
+        var run = tower.RunAsync(state =>
+        {
+            phases.Add(state.Phase);
+            if (state.Phase == OverlayPhase.Standings)
+                standingsRows = null;
+            if (phases.Count == 9)
+                stop.Cancel();
+        }, stop.Token);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => run);
+        // The pass's closing pause goes with the board, and the next pass opens with its own.
+        Assert.Equal(new[] { OverlayPhase.Standings, OverlayPhase.Hidden, OverlayPhase.BeforeFirstSplit }, phases.Skip(6));
     }
 }

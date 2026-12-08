@@ -38,17 +38,20 @@ namespace WrcRivalOverlay.Core.Overlay
         private readonly IClock _clock;
         private readonly Func<OverlayAppearance> _appearance;
         private readonly Func<TimeSpan> _resultHold;
-        private readonly Func<bool> _standings;
+        private readonly Func<int?> _standingsRows;
 
         /// <param name="appearance">Read again for every state, so appearance changes show while the tower runs.</param>
-        /// <param name="resultHold">Read again on every pass, like <paramref name="appearance"/>.</param>
-        /// <param name="standings">Whether the standings board is on, read again on every pass. Off when not given.</param>
-        public TestTower(IClock clock, Func<OverlayAppearance> appearance, Func<TimeSpan> resultHold, Func<bool>? standings = null)
+        /// <param name="resultHold">Read again on every pass.</param>
+        /// <param name="standingsRows">
+        /// How many rows the standings board lists, or null while the board is off. Read again for every state, like
+        /// <paramref name="appearance"/>. Off when not given.
+        /// </param>
+        public TestTower(IClock clock, Func<OverlayAppearance> appearance, Func<TimeSpan> resultHold, Func<int?>? standingsRows = null)
         {
             _clock = clock;
             _appearance = appearance;
             _resultHold = resultHold;
-            _standings = standings ?? (() => false);
+            _standingsRows = standingsRows ?? (() => null);
         }
 
         /// <summary>
@@ -60,14 +63,16 @@ namespace WrcRivalOverlay.Core.Overlay
             while (true)
             {
                 var hold = _resultHold();
-                var standings = _standings();
-                var count = Sequence(_appearance(), hold, standings).Count;
-                for (var i = 0; i < count; i++)
+                // The sequence is built again for every step, so the board comes or goes on this pass. Turning it off
+                // while it shows ends the pass early, and the next pass opens with its own hidden pause.
+                for (var i = 0; ; i++)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    var step = Sequence(_appearance(), hold, standings)[i];
-                    publish(step.State);
-                    await _clock.Delay(step.Duration, cancellationToken).ConfigureAwait(false);
+                    var steps = Sequence(_appearance(), hold, _standingsRows());
+                    if (i >= steps.Count)
+                        break;
+                    publish(steps[i].State);
+                    await _clock.Delay(steps[i].Duration, cancellationToken).ConfigureAwait(false);
                 }
             }
         }
@@ -76,9 +81,9 @@ namespace WrcRivalOverlay.Core.Overlay
         /// Hidden, before the first split, three splits, the finish held for <paramref name="resultHold"/>,
         /// then hidden again. Along the way rows swap when an overall gap changes sign, one rival's stage
         /// gap stays blank until the finish, one rival joins late, and the position line holds, goes up and
-        /// goes down. With <paramref name="standings"/>, the rally standings follow the finish before the tower hides.
+        /// goes down. With <paramref name="standingsRows"/>, the rally standings follow the finish before the tower hides.
         /// </summary>
-        public static IReadOnlyList<TestTowerStep> Sequence(OverlayAppearance appearance, TimeSpan resultHold, bool standings = false)
+        public static IReadOnlyList<TestTowerStep> Sequence(OverlayAppearance appearance, TimeSpan resultHold, int? standingsRows = null)
         {
             const int splits = 4;
             OverlayState Shown(OverlayPhase phase, int done, OverlayRow[] rows, int position) =>
@@ -129,21 +134,39 @@ namespace WrcRivalOverlay.Core.Overlay
                     OverlayRow.Rival(5, "Jüri Õun", 880, -70),
                     OverlayRow.Rival(6, "A. Tamm", 2_150, -2_150),
                 }, position: 4), resultHold),
-            }.Concat(standings ? new[] { new TestTowerStep(Standings(appearance), StandingsPause) } : Array.Empty<TestTowerStep>())
+            }.Concat(standingsRows is int rows ? new[] { new TestTowerStep(Standings(appearance, rows), StandingsPause) } : Array.Empty<TestTowerStep>())
             .Concat(new[] { new TestTowerStep(OverlayState.Hidden(OverlaySource.Test), HiddenPause) })
             .ToList();
         }
 
-        /// <summary>The rally standings after the test stage, with five rows from the top and the Driver below them.</summary>
-        private static OverlayState Standings(OverlayAppearance appearance) =>
-            OverlayState.ShowStandings(OverlaySource.Test, new OverlayStage(RallyLabel, 6, 1), new OverlayStandings(OverlayStandingsOf.Rally, new[]
+        // Made up, like the stage's names. One more than the board can list, for the driver between it and the Driver.
+        private static readonly string[] StandingsNames =
+        {
+            "L. Saar", "R. Mägi", "M. Kask", "P. Lepp", "K. Rebane", "Jüri Õun", "A. Tamm", "T. Sepp", "H. Kukk",
+            "E. Ilves", "S. Pärn", "J. Kuusk", "O. Vaher", "I. Lõhmus", "V. Kivi", "G. Raud", "U. Org", "N. Aru",
+            "D. Mets", "B. Laur", "C. Jõgi",
+        };
+
+        private const long LeaderTimeMs = 249_310;
+
+        /// <summary>
+        /// The rally standings after the test stage: the top <paramref name="rows"/> drivers, then the Driver set apart
+        /// below them. That is the tallest board the real one draws, so the test tower shows whether it fits.
+        /// </summary>
+        private static OverlayState Standings(OverlayAppearance appearance, int rows)
+        {
+            rows = Math.Max(1, Math.Min(StandingsNames.Length - 1, rows));
+            // The Driver's total is the finish's stage time, with the drivers ahead spread out below it.
+            const long driverTimeMs = 256_587;
+            var step = (driverTimeMs - LeaderTimeMs) / (rows + 1);
+            var top = Enumerable.Range(0, rows).Select(i =>
             {
-                new OverlayStandingsRow(1, "L. Saar", false, 249_310, null),
-                new OverlayStandingsRow(2, "R. Mägi", false, 250_874, 1_564),
-                new OverlayStandingsRow(3, "M. Kask", false, 251_147, 1_837),
-                new OverlayStandingsRow(4, "P. Lepp", false, 253_902, 4_592),
-                new OverlayStandingsRow(5, "K. Rebane", false, 254_257, 4_947),
-                new OverlayStandingsRow(7, DriverName, true, 256_587, 7_277),
-            }), appearance);
+                var time = LeaderTimeMs + i * step + i * i * 7 % 300;
+                return new OverlayStandingsRow(i + 1, StandingsNames[i], false, time, i == 0 ? (long?)null : time - LeaderTimeMs);
+            });
+            var driver = new OverlayStandingsRow(rows + 2, DriverName, true, driverTimeMs, driverTimeMs - LeaderTimeMs);
+            return OverlayState.ShowStandings(OverlaySource.Test, new OverlayStage(RallyLabel, 6, 1),
+                new OverlayStandings(OverlayStandingsOf.Rally, top.Concat(new[] { driver }).ToList()), appearance);
+        }
     }
 }

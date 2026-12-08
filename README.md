@@ -240,7 +240,7 @@ The standings update every minute while they are up, as other drivers finish the
 
 The game tells SimHub nothing until a stage is loaded, so the plugin can't tell which rally you are about to drive. If you want the board up before your first stage of the day, pin your club. The plugin then shows that club's open rally as soon as SimHub starts. Without a pinned club, the board first appears after you finish a stage.
 
-With Show test tower on, the test tower ends with a made-up standings board while Rally standings is ticked, so you can check how it fits on your stream.
+With Show test tower on, the test tower ends with a made-up standings board while Rally standings is ticked, so you can check how it fits on your stream. The board lists as many drivers as Standings rows, with your own row below them, which is the tallest it can get. Ticking Rally standings or changing Standings rows shows on the test tower's next board.
 
 ## Updating and uninstalling
 

@@ -272,7 +272,7 @@ With Rally standings on, a board in the tower's panel shows the rally between cl
 - Before the tower has followed a club rally stage in this run of SimHub, the board comes from the pinned club. Its open rally is the one matched last if that is open, else its only open rally. The stages the Driver has finished are those up to the first stage whose board does not list the Driver. Without a pinned club, or with several open rallies and none matched last, nothing shows. Unpinning the club puts that board away.
 - The board is fetched when it first can show and every 60 seconds while it can, since other drivers keep finishing. A failed fetch waits as long before the next try.
 - The header shows the rally's location, or the first stage's label, and the segments under it count the rally's stages, filled for those the Driver has finished. The line under them reads "After SS2 of 6", "Final standings" after the last stage, or "Stage times". The columns are Time and Gap, with the sort arrow on Time.
-- The test tower ends with a made-up standings board while Rally standings is on.
+- The test tower ends with a made-up standings board while Rally standings is on. It lists the top `standings rows` drivers and the Driver set apart below them, the tallest board there can be. The test tower reads both settings at every step, so a change shows on the board of the pass that is running.
 
 ## Settings
 

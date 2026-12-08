@@ -108,7 +108,11 @@ namespace WrcRivalOverlay.Core.Overlay
                     return;
                 cancel = _testTower = new CancellationTokenSource();
             }
-            var test = new TestTower(_clock, () => _settings().Appearance, () => _settings().ClampedResultHold, () => _settings().StandingsOn);
+            var test = new TestTower(_clock, () => _settings().Appearance, () => _settings().ClampedResultHold, () =>
+            {
+                var settings = _settings();
+                return settings.StandingsOn ? settings.ClampedStandingsRows : (int?)null;
+            });
             void Publish(OverlayState state)
             {
                 lock (_lock)
