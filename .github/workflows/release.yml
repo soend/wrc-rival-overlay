@@ -202,14 +202,15 @@ jobs:
           "plugin=$plugin" >> $env:GITHUB_OUTPUT
           "standalone=$standalone" >> $env:GITHUB_OUTPUT
 
-      # Only when a manual run asks for it. It writes what it saw to the smoke-test artifact below.
+      # Only when a manual run asks for it. It writes what it saw to the smoke-test artifact below. The app opens in
+      # dark mode, as the mock-up it was drawn from.
       - name: Smoke-test the app
         if: github.event_name == 'workflow_dispatch' && inputs.smoke_test
         timeout-minutes: 10
         shell: pwsh
         env:
           STANDALONE: ${{ steps.zip.outputs.standalone }}
-        run: ./tools/ci/smoke-test.ps1 -Zip $env:STANDALONE -OutDir (Join-Path $env:RUNNER_TEMP 'smoke-test')
+        run: ./tools/ci/smoke-test.ps1 -Zip $env:STANDALONE -OutDir (Join-Path $env:RUNNER_TEMP 'smoke-test') -Dark
 
       # Both artifacts upload even when the smoke test fails. gh run download fetches them. A tag's zips live on in
       # its release, and a manual run's zips are for trying a build now, so neither needs to stay long.

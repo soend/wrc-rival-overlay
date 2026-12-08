@@ -23,11 +23,16 @@ WrcRivalOverlay-Standalone-<version>.zip.
 
 .PARAMETER OutDir
 Where the screenshots, logs and text files go. It is created if missing.
+
+.PARAMETER Dark
+Puts the runner's user in Windows' dark mode before the app starts, so the screenshots show the window as the
+mock-up draws it. The hosted runner starts in light mode, and the app reads the mode when it starts.
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)][string]$Zip,
-    [Parameter(Mandatory = $true)][string]$OutDir
+    [Parameter(Mandatory = $true)][string]$OutDir,
+    [switch]$Dark
 )
 
 $ErrorActionPreference = 'Stop'
@@ -111,6 +116,21 @@ function Save-Screenshot([string]$name) {
     catch {
         Add-Warning "Screenshot $name failed: $($_.Exception.Message)"
     }
+}
+
+# The three values WPF UI 4.3.0 reads to choose light or dark, in its order: the theme file's name first, then the
+# apps switch, then the system switch. The app itself lets the apps switch win. All three say dark, so either way
+# the window opens dark. The runner is thrown away after the job, so nothing is put back.
+function Set-DarkMode {
+    $themes = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes'
+    $personalize = Join-Path $themes 'Personalize'
+    if (-not (Test-Path -LiteralPath $personalize)) { New-Item -Path $personalize -Force | Out-Null }
+    Set-ItemProperty -LiteralPath $themes -Name 'CurrentTheme' -Value (Join-Path $env:WINDIR 'resources\Themes\dark.theme') -Type String
+    Set-ItemProperty -LiteralPath $personalize -Name 'AppsUseLightTheme' -Value 0 -Type DWord
+    Set-ItemProperty -LiteralPath $personalize -Name 'SystemUsesLightTheme' -Value 0 -Type DWord
+    $current = (Get-ItemProperty -LiteralPath $themes).CurrentTheme
+    $values = Get-ItemProperty -LiteralPath $personalize
+    Write-Note "Dark mode: CurrentTheme=$current AppsUseLightTheme=$($values.AppsUseLightTheme) SystemUsesLightTheme=$($values.SystemUsesLightTheme)"
 }
 
 function Test-PortListening {
@@ -285,6 +305,10 @@ try {
     Save-Text 'app-files.txt' $listing
     $exe = Join-Path $appFolder 'WrcRivalOverlay.exe'
     if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "The zip has no WrcRivalOverlay\WrcRivalOverlay.exe" }
+
+    if ($Dark) {
+        try { Set-DarkMode } catch { Add-Warning "Switching to dark mode failed, so the app may open light: $($_.Exception.Message)" }
+    }
 
     Write-Note "Data folder $dataFolder exists before the start: $(Test-Path -LiteralPath $dataFolder)"
     if (Test-PortListening) { Add-Warning "Something already listens on port $Port before the app starts" }
