@@ -261,6 +261,21 @@ public sealed class AppStatusTests
     }
 
     [Fact]
+    public void Before_the_app_takes_charge_the_sign_in_shows_as_being_checked()
+    {
+        var state = Good();
+        state.Starting = true;
+        state.SignInPhase = SignInPhase.SignedOut;
+        state.Telemetry = GameTelemetryState.NotSwitchedOn;
+
+        var status = AppStatus.Of(state);
+
+        AssertRow(state, "Checking RaceNet sign-in", "Checking the sign-in with RaceNet.");
+        Assert.Equal(StatusTone.Idle, status.Row.Tone);
+        Assert.Equal(("Checking the sign-in", ReadyMark.Waiting), (status.RaceNet.Text, status.RaceNet.Mark));
+    }
+
+    [Fact]
     public void Silent_renewal_under_way()
     {
         var state = Good();

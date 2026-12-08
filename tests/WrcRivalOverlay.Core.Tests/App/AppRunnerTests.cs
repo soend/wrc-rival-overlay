@@ -101,6 +101,20 @@ public sealed class AppRunnerTests : IAsyncLifetime, IDisposable
         return runner;
     }
 
+    /// <summary>Starts the app and lets its first wait for the web port run out.</summary>
+    private async Task<AppRunner> StartedPastTheWait()
+    {
+        var runner = Runner();
+        var start = runner.StartAsync();
+        for (var i = 0; i < TowerCharge.PortWaitTries; i++)
+        {
+            await Eventually(() => start.IsCompleted || _timers.Running.Contains(TowerCharge.PortWaitInterval));
+            await _timers.Tick(TowerCharge.PortWaitInterval);
+        }
+        await start;
+        return runner;
+    }
+
     private void UseConfig(string fixture, bool withStructure = true)
     {
         Directory.CreateDirectory(_telemetryFolder);
@@ -236,7 +250,7 @@ public sealed class AppRunnerTests : IAsyncLifetime, IDisposable
     {
         _web.Taken.Add(PluginSettings.DefaultPort);
 
-        var runner = await Started();
+        var runner = await StartedPastTheWait();
 
         Assert.Equal("Another program is serving on port 8889", runner.Status.Row.Headline);
         Assert.False(runner.Status.CanSignIn);
@@ -246,6 +260,37 @@ public sealed class AppRunnerTests : IAsyncLifetime, IDisposable
         await _timers.Tick(TowerCharge.PortRetryInterval);
 
         Assert.NotEqual("Another program is serving on port 8889", runner.Status.Row.Headline);
+    }
+
+    [Fact]
+    public async Task While_the_app_waits_a_few_seconds_for_the_web_port_the_row_says_it_checks_the_sign_in()
+    {
+        _web.Taken.Add(PluginSettings.DefaultPort);
+        var runner = Runner();
+
+        var start = runner.StartAsync();
+        await Eventually(() => _timers.Running.Contains(TowerCharge.PortWaitInterval));
+        await _timers.Tick(TowerCharge.PortWaitInterval);
+
+        Assert.Equal("Checking RaceNet sign-in", runner.Status.Row.Headline);
+        Assert.Equal("Checking the sign-in", runner.Status.RaceNet.Text);
+        Assert.False(runner.Status.CanSignIn);
+        Assert.False(start.IsCompleted);
+    }
+
+    [Fact]
+    public async Task An_exit_while_the_app_waits_for_the_web_port_does_not_wait_for_it()
+    {
+        _web.Taken.Add(PluginSettings.DefaultPort);
+        var runner = Runner();
+        var start = runner.StartAsync();
+        await Eventually(() => _timers.Running.Contains(TowerCharge.PortWaitInterval));
+
+        await runner.StopAsync();
+        await start;
+
+        Assert.Empty(_timers.Running);
+        Assert.Contains("Stopped.", LogLines());
     }
 
     // ---- Telemetry
@@ -536,7 +581,7 @@ public sealed class AppRunnerTests : IAsyncLifetime, IDisposable
     public async Task Loading_clubs_without_a_tower_says_why()
     {
         _web.Taken.Add(PluginSettings.DefaultPort);
-        var runner = await Started();
+        var runner = await StartedPastTheWait();
 
         var result = await runner.LoadClubsAsync();
 

@@ -61,6 +61,12 @@ namespace WrcRivalOverlay.App.Logic
     /// </summary>
     public sealed class AppState
     {
+        /// <summary>
+        /// The app has yet to take charge: it starts, and waits a few seconds for the web port while a plugin stands
+        /// down. The sign-in is not checked yet.
+        /// </summary>
+        public bool Starting { get; set; }
+
         /// <summary>Another program serves on <see cref="WebPort"/>, so the app waits.</summary>
         public bool WebPortTaken { get; set; }
 
@@ -219,6 +225,9 @@ namespace WrcRivalOverlay.App.Logic
 
         private static StatusRow? SignInRow(AppState state)
         {
+            // Until the app takes charge, the sign-in it has not checked yet shows as being checked.
+            if (state.Starting)
+                return new StatusRow("Checking RaceNet sign-in", "Checking the sign-in with RaceNet.", StatusTone.Idle);
             switch (state.SignInPhase)
             {
                 case SignInPhase.SignedOut:
@@ -337,6 +346,8 @@ namespace WrcRivalOverlay.App.Logic
 
         private static ReadyLine RaceNetLine(AppState state)
         {
+            if (state.Starting)
+                return new ReadyLine("Checking the sign-in", ReadyMark.Waiting);
             switch (state.SignInPhase)
             {
                 case SignInPhase.SignedIn:

@@ -127,10 +127,10 @@ namespace WrcRivalOverlay.App.Logic
 
         /// <summary>
         /// Starts the app: takes charge of the tower, which reads <c>settings.json</c> (filled from SimHub's copy on the
-        /// first start), reloads <c>signin.dat</c> and checks the sign-in, then serves the page, or waits while another
-        /// program holds the port. Then the local test preview, the game's telemetry config and port, the game check,
-        /// and the update check. Runs on the thread pool, so the window need not wait for it. Later calls return the
-        /// same task.
+        /// first start), waits a few seconds for the web port while a plugin stands down, reloads <c>signin.dat</c> and
+        /// checks the sign-in, then serves the page, or waits while another program holds the port. Then the local test
+        /// preview, the game's telemetry config and port, the game check, and the update check. Runs on the thread pool,
+        /// so the window need not wait for it. Later calls return the same task.
         /// </summary>
         public Task StartAsync()
         {
@@ -240,6 +240,7 @@ namespace WrcRivalOverlay.App.Logic
             var webPortTaken = _charge.WebPortTaken;
             var state = new AppState
             {
+                Starting = _charge.Starting,
                 WebPortTaken = webPortTaken,
                 WebPort = webPortTaken ? _charge.WebPort : settings.Port,
                 SignInPhase = _signIn.Phase,
@@ -304,6 +305,8 @@ namespace WrcRivalOverlay.App.Logic
 
         private async Task StopCoreAsync()
         {
+            // The start may be waiting a few seconds for the web port. The exit does not wait for that.
+            _charge.EndPortWait();
             Task? start;
             lock (_runLock)
                 start = _start;

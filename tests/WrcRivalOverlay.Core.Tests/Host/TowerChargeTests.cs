@@ -75,6 +75,15 @@ public sealed class TowerChargeTests : IDisposable
 
     private Task Poll() => _timers.Tick(TowerCharge.PollInterval);
 
+    /// <summary>Starts the app, lets its first wait for the web port run out, and returns once the start is done.</summary>
+    private async Task StartPastTheWait(TowerCharge charge)
+    {
+        var start = charge.StartAsync();
+        for (var i = 0; i < TowerCharge.PortWaitTries && !start.IsCompleted; i++)
+            await _timers.Tick(TowerCharge.PortWaitInterval);
+        await start;
+    }
+
     private static async Task Eventually(Func<bool> condition)
     {
         var until = DateTime.UtcNow.AddSeconds(10);
@@ -314,7 +323,7 @@ public sealed class TowerChargeTests : IDisposable
         _store.Save("fake-refresh-1", DateTimeOffset.UtcNow);
         var charge = Charge(plugin: false);
 
-        await charge.StartAsync();
+        await StartPastTheWait(charge);
 
         Assert.True(charge.InCharge);
         Assert.True(charge.WebPortTaken);
@@ -344,19 +353,23 @@ public sealed class TowerChargeTests : IDisposable
     }
 
     [Fact]
-    public async Task A_port_that_frees_while_the_app_takes_charge_is_taken_in_order_by_the_retry()
+    public async Task A_port_that_frees_just_after_the_wait_is_taken_in_order_by_the_retry()
     {
         _ports.Taken.Add(PluginSettings.DefaultPort);
-        // The plugin closes the port just after the app first found it taken.
-        _ports.AfterAsk = _ => _ports.Taken.Clear();
+        // The plugin closes the port just after the app's last try in the wait.
+        _ports.AfterAsk = _ =>
+        {
+            if (_ports.Asked.Count == 1 + TowerCharge.PortWaitTries)
+                _ports.Taken.Clear();
+        };
         var charge = Charge(plugin: false);
 
-        await charge.StartAsync();
+        await StartPastTheWait(charge);
 
         Assert.True(charge.WebPortTaken);
         Assert.True(_session.IsSuspended);
         Assert.Empty(_ports.Open);
-        Assert.Equal(new[] { PluginSettings.DefaultPort }, _ports.Asked);
+        Assert.Equal(1 + TowerCharge.PortWaitTries, _ports.Asked.Count);
 
         await _timers.Tick(TowerCharge.PortRetryInterval);
 
@@ -364,6 +377,182 @@ public sealed class TowerChargeTests : IDisposable
         Assert.False(_session.IsSuspended);
         Assert.Equal(PluginSettings.DefaultPort, Assert.Single(_ports.Open).Port);
         Assert.True(charge.CurrentHost!.IsServing);
+    }
+
+    [Fact]
+    public async Task The_app_takes_over_from_a_plugin_that_stands_down_with_what_it_flushed()
+    {
+        var plugin = await SignedInPluginCharge();
+        var appHttp = new FakeHttp();
+        appHttp.Json(FakeHttp.Tokens("access-app", "fake-refresh-app"));
+        using var appSession = new SignInSession(new RaceNetTokenProvider(new HttpClient(appHttp), SystemClock.Instance),
+            new NoRaceNet(), SystemClock.Instance, Log, _store, new FakeSignInBrowser());
+        var app = new TowerCharge(null, _file, () => null, appSession, new NoRaceNet(), SystemClock.Instance, _ports.Listen,
+            Log, startTimer: _timers.Start);
+        _charges.Add(app);
+        var changes = new List<(bool InCharge, bool Taken)>();
+        app.ChargeChanged += () => changes.Add((app.InCharge, app.WebPortTaken));
+
+        // The app reads settings.json and finds the plugin on the port, which then changes settings it has not saved.
+        _app.Running = true;
+        var start = app.StartAsync();
+        await Eventually(() => _timers.Running.Contains(TowerCharge.PortWaitInterval));
+        plugin.ChangeSettings(s =>
+        {
+            s.TowerOn = false;
+            s.LastClubId = "1002";
+            s.LastRallyId = "2017";
+        });
+        await _timers.Tick(TowerCharge.PortWaitInterval);
+
+        Assert.True(app.Starting);
+        Assert.False(app.WebPortTaken);
+        Assert.False(app.InCharge);
+        Assert.False(app.CanSignIn);
+        Assert.Empty(changes);
+
+        // The plugin stands down: it saves the token and the settings, and closes the port last.
+        await Poll();
+        Assert.Empty(_ports.Open);
+        await _timers.Tick(TowerCharge.PortWaitInterval);
+        await start;
+        await Eventually(() => appSession.Phase == SignInPhase.SignedIn);
+
+        Assert.Equal(new[] { (true, false) }, changes);
+        Assert.False(app.Starting);
+        Assert.False(app.Settings.TowerOn);
+        Assert.Equal("2017", app.Settings.LastRallyId);
+        Assert.Equal("2017", app.CurrentHost!.Overlay.Identifier.PreviousRally!.RallyId);
+        Assert.Equal(PluginSettings.DefaultPort, Assert.Single(_ports.Open).Port);
+        Assert.DoesNotContain(TowerCharge.PortWaitInterval, _timers.Running);
+        Assert.Equal("RACENET-REFRESH-TOKEN=fake-refresh-2",
+            string.Join(";", appHttp.Sent[0].Request.Headers.GetValues("Cookie")));
+    }
+
+    [Fact]
+    public async Task The_app_says_the_port_is_taken_only_once_the_wait_runs_out()
+    {
+        _ports.Taken.Add(PluginSettings.DefaultPort);
+        var charge = Charge(plugin: false);
+        var start = charge.StartAsync();
+        await Eventually(() => _timers.Running.Contains(TowerCharge.PortWaitInterval));
+
+        for (var i = 1; i < TowerCharge.PortWaitTries; i++)
+        {
+            await _timers.Tick(TowerCharge.PortWaitInterval);
+            Assert.False(charge.WebPortTaken);
+            Assert.True(charge.Starting);
+        }
+        Assert.False(start.IsCompleted);
+
+        await _timers.Tick(TowerCharge.PortWaitInterval);
+        await start;
+
+        Assert.True(charge.WebPortTaken);
+        Assert.False(charge.Starting);
+        Assert.DoesNotContain(TowerCharge.PortWaitInterval, _timers.Running);
+        Assert.Contains(TowerCharge.PortRetryInterval, _timers.Running);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task An_exit_during_the_wait_ends_it_at_once_and_leaves_nothing_open(bool dispose)
+    {
+        _store.Save("fake-refresh-1", DateTimeOffset.UtcNow);
+        _ports.Taken.Add(PluginSettings.DefaultPort);
+        var charge = Charge(plugin: false);
+        var start = charge.StartAsync();
+        await Eventually(() => _timers.Running.Contains(TowerCharge.PortWaitInterval));
+        await _timers.Tick(TowerCharge.PortWaitInterval);
+
+        if (dispose)
+            charge.Dispose();
+        else
+            await charge.StopAsync();
+        await start;
+
+        Assert.False(charge.InCharge);
+        Assert.Null(charge.CurrentHost);
+        Assert.Empty(_ports.Open);
+        Assert.Empty(_timers.Running);
+        Assert.Empty(_signInHttp.Sent);
+        Assert.False(_session.IsSuspended);
+        Assert.False(charge.Starting);
+    }
+
+    [Fact]
+    public async Task While_another_program_holds_the_port_only_a_new_port_is_taken_and_only_the_port_is_written()
+    {
+        _ports.Taken.Add(PluginSettings.DefaultPort);
+        _ports.Taken.Add(9100);
+        var charge = Charge(plugin: false);
+        await StartPastTheWait(charge);
+        // Meanwhile the program on the port, a plugin, saves a setting of its own.
+        _file.Save(new PluginSettings { HighlightColor = "#123456" });
+
+        charge.ToggleTower();
+        charge.ChangeSettings(s => s.SizePercent = 150);
+        charge.ResetAppearance();
+        Assert.True(charge.Settings.TowerOn);
+        Assert.Equal(100, charge.Settings.SizePercent);
+
+        charge.ChangeSettings(s =>
+        {
+            s.Port = 9100;
+            s.SizePercent = 150;
+        });
+        await Eventually(() => charge.WebPort == 9100);
+        await Eventually(() => (int)SavedSettings()["Port"]! == 9100);
+
+        Assert.True(charge.WebPortTaken);
+        Assert.Equal(9100, charge.Settings.Port);
+        Assert.Equal(100, charge.Settings.SizePercent);
+        Assert.Equal("#123456", (string)SavedSettings()["HighlightColor"]!);
+        Assert.Equal(100, (int)SavedSettings()["SizePercent"]!);
+        Assert.True((bool)SavedSettings()["TowerOn"]!);
+    }
+
+    [Fact]
+    public async Task Once_the_port_frees_the_app_reads_the_settings_again_and_keeps_a_port_chosen_meanwhile()
+    {
+        _ports.Taken.Add(PluginSettings.DefaultPort);
+        _ports.Taken.Add(9100);
+        var charge = Charge(plugin: false);
+        await StartPastTheWait(charge);
+        charge.ChangeSettings(s => s.Port = 9100);
+        await Eventually(() => charge.WebPort == 9100);
+        // The program on the port, a slow plugin, saves its settings with its own port before it lets go.
+        _file.Save(new PluginSettings { TowerOn = false, LastClubId = "1002", LastRallyId = "2017" });
+        var oldHost = charge.CurrentHost;
+
+        _ports.Taken.Clear();
+        await _timers.Tick(TowerCharge.PortRetryInterval);
+
+        Assert.False(charge.WebPortTaken);
+        Assert.NotSame(oldHost, charge.CurrentHost);
+        Assert.Equal(9100, Assert.Single(_ports.Open).Port);
+        Assert.Equal(9100, charge.Settings.Port);
+        Assert.False(charge.Settings.TowerOn);
+        Assert.Equal("2017", charge.CurrentHost!.Overlay.Identifier.PreviousRally!.RallyId);
+        Assert.Equal(9100, (int)SavedSettings()["Port"]!);
+        Assert.False((bool)SavedSettings()["TowerOn"]!);
+    }
+
+    [Fact]
+    public async Task Once_the_port_frees_the_app_takes_the_settings_the_other_program_saved_with_their_port()
+    {
+        _ports.Taken.Add(PluginSettings.DefaultPort);
+        var charge = Charge(plugin: false);
+        await StartPastTheWait(charge);
+        _file.Save(new PluginSettings { TowerOn = false });
+
+        _ports.Taken.Clear();
+        await _timers.Tick(TowerCharge.PortRetryInterval);
+
+        Assert.False(charge.WebPortTaken);
+        Assert.False(charge.Settings.TowerOn);
+        Assert.Equal(PluginSettings.DefaultPort, Assert.Single(_ports.Open).Port);
     }
 
     [Fact]
@@ -391,7 +580,7 @@ public sealed class TowerChargeTests : IDisposable
     {
         _ports.Taken.Add(PluginSettings.DefaultPort);
         var charge = Charge(plugin: false);
-        await charge.StartAsync();
+        await StartPastTheWait(charge);
 
         charge.ChangeSettings(s => s.Port = 9100);
         await Eventually(() => !charge.WebPortTaken);

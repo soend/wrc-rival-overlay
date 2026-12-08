@@ -159,14 +159,6 @@ namespace WrcRivalOverlay.Host
             _signIn.Start();
         }
 
-        /// <summary>Tries the configured port again when the page is not being served. Returns whether it is served now.</summary>
-        public bool ServeAgain()
-        {
-            if (!IsServing)
-                _overlay.Serve(Settings.Port);
-            return IsServing;
-        }
-
         /// <summary>Saves changed settings now rather than within a second. Returns once a save under way has finished too.</summary>
         public void SaveChanges() => SaveIfChanged();
 
