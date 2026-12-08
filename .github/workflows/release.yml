@@ -149,9 +149,9 @@ jobs:
           $plugin = "WrcRivalOverlay-Plugin-$version.zip"
           Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $plugin
 
-          # The app's whole build output, .pdb files included, in one folder named WrcRivalOverlay. The build puts the
-          # native WebView2Loader.dll in runtimes\win-x64\native, and WebView2 loads it from there, so the layout stays
-          # as the build made it.
+          # The app's whole build output, .pdb files included, in one folder named WrcRivalOverlay. A Windows build puts
+          # the native WebView2Loader.dll both beside the exe and in runtimes\win-x64\native, and WebView2 finds it in
+          # either place, so the layout stays as the build made it.
           $appOut = 'src/WrcRivalOverlay.App/bin/Release/net48'
           $appStage = Join-Path $env:RUNNER_TEMP 'standalone'
           $appFolder = Join-Path $appStage 'WrcRivalOverlay'
@@ -163,9 +163,13 @@ jobs:
           foreach ($file in $required) {
             if (-not (Test-Path (Join-Path $appFolder $file) -PathType Leaf)) { throw "The app's build has no $file" }
           }
-          $loaders = @(Get-ChildItem $appFolder -Recurse -Filter 'WebView2Loader.dll')
-          if ($loaders.Count -ne 1) { throw "The app's build has $($loaders.Count) copies of WebView2Loader.dll, expected one" }
           Get-ChildItem $appFolder -Recurse -File | ForEach-Object { '{0,10}  {1}' -f $_.Length, $_.FullName.Substring($appStage.Length + 1) }
+          $loaders = @(Get-ChildItem $appFolder -Recurse -Filter 'WebView2Loader.dll' | ForEach-Object { $_.FullName.Substring($appFolder.Length + 1) })
+          $known = 'WebView2Loader.dll', 'runtimes\win-x64\native\WebView2Loader.dll'
+          if ($loaders.Count -eq 0) { throw "The app's build has no WebView2Loader.dll" }
+          foreach ($loader in $loaders) {
+            if ($known -notcontains $loader) { throw "The app's build has a WebView2Loader.dll the x64 app does not use: $loader" }
+          }
           $standalone = "WrcRivalOverlay-Standalone-$version.zip"
           # Forward slashes in the entry names, which every unzip tool reads.
           Add-Type -AssemblyName System.IO.Compression.FileSystem
