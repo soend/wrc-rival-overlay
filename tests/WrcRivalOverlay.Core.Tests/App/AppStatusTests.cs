@@ -485,4 +485,38 @@ public sealed class AppStatusTests
         Assert.False(status.CanSignIn);
         Assert.True(status.CanSignOut);
     }
+
+    [Theory]
+    [InlineData(GameTelemetryState.InPlace, true)]
+    [InlineData(GameTelemetryState.PortTaken, true)]
+    [InlineData(GameTelemetryState.NotSwitchedOn, false)]
+    [InlineData(GameTelemetryState.FolderMissing, false)]
+    [InlineData(GameTelemetryState.ConfigDamaged, false)]
+    public void Remove_from_the_games_config_is_offered_while_the_entries_are_in_place(GameTelemetryState telemetry, bool offered)
+    {
+        var state = Good();
+        state.Telemetry = telemetry;
+
+        Assert.Equal(offered, AppStatus.Of(state).CanRemoveTelemetry);
+    }
+
+    [Fact]
+    public void Remove_from_the_games_config_is_not_offered_before_the_first_check()
+    {
+        var state = Good();
+        state.Telemetry = null;
+
+        Assert.False(AppStatus.Of(state).CanRemoveTelemetry);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_snapshot_says_whether_the_test_tower_plays(bool showing)
+    {
+        var state = Good();
+        state.TestTowerShowing = showing;
+
+        Assert.Equal(showing, AppStatus.Of(state).TestTowerShowing);
+    }
 }

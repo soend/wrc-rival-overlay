@@ -38,7 +38,10 @@ namespace WrcRivalOverlay.App.Logic
         public string Folder => _folder;
 
         /// <summary>Adds one line. Never throws: a log that cannot be written loses the line.</summary>
-        public void Write(string line)
+        public void Write(string line) => TryWrite(line);
+
+        /// <summary>Adds one line, as <see cref="Write"/> does, and says whether it reached the file.</summary>
+        public bool TryWrite(string line)
         {
             lock (_lock)
             {
@@ -53,10 +56,12 @@ namespace WrcRivalOverlay.App.Logic
                     }
                     var path = Path.Combine(_folder, now.ToString(DayFormat, CultureInfo.InvariantCulture) + Extension);
                     File.AppendAllText(path, now.ToString("HH:mm:ss.fff", CultureInfo.InvariantCulture) + " " + line + Environment.NewLine, Utf8);
+                    return true;
                 }
                 catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
                 {
-                    // Nowhere to say so.
+                    // Nowhere to say so. The caller may try somewhere else.
+                    return false;
                 }
             }
         }

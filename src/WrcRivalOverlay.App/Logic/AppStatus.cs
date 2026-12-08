@@ -139,6 +139,8 @@ namespace WrcRivalOverlay.App.Logic
             BrowserSourceAddress = state.BrowserSourceAddress;
             TestPreviewAddress = state.TestPreviewAddress;
             TelemetryPort = state.TelemetryPort;
+            CanRemoveTelemetry = state.Telemetry == GameTelemetryState.InPlace || state.Telemetry == GameTelemetryState.PortTaken;
+            TestTowerShowing = state.TestTowerShowing;
             CanSignIn = state.CanSignIn;
             CanSignOut = state.CanSignOut;
             Settings = state.Settings;
@@ -168,6 +170,12 @@ namespace WrcRivalOverlay.App.Logic
 
         /// <summary>The port the app's telemetry entries name, or null when there are none.</summary>
         public int? TelemetryPort { get; }
+
+        /// <summary>The app's entries are in the game's config, so "Remove from the game's config" has something to remove.</summary>
+        public bool CanRemoveTelemetry { get; }
+
+        /// <summary>The test tower plays on the browser source.</summary>
+        public bool TestTowerShowing { get; }
 
         public bool CanSignIn { get; }
 

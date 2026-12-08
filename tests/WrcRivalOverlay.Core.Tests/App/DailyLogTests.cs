@@ -88,4 +88,27 @@ public sealed class DailyLogTests : IDisposable
             File.Delete(_folder);
         }
     }
+
+    [Fact]
+    public void Trying_a_line_says_whether_it_was_written()
+    {
+        Assert.True(Log().TryWrite("kept"));
+
+        Assert.Equal(new[] { "18:05:09.250 kept" }, File.ReadAllLines(Path.Combine(_folder, "2026-12-08.log")));
+    }
+
+    [Fact]
+    public void Trying_a_line_the_log_cannot_take_says_so()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(_folder)!);
+        File.WriteAllText(_folder, "a file where the folder should be");
+        try
+        {
+            Assert.False(Log().TryWrite("lost"));
+        }
+        finally
+        {
+            File.Delete(_folder);
+        }
+    }
 }
