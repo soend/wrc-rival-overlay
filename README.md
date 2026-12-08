@@ -177,7 +177,7 @@ If the test tower does not show up, check that Tower on is ticked. When it is of
 
 ## Settings
 
-All settings are on the plugin's screen in SimHub, and SimHub saves them. Most apply at once. Rivals per side and the three Time Trial settings take effect from the next stage or run. Hover over the question mark next to a setting to see what it does.
+All settings are on the plugin's screen in SimHub, and the plugin saves them. Most apply at once. Rivals per side and the three Time Trial settings take effect from the next stage or run. Hover over the question mark next to a setting to see what it does.
 
 | Setting | Default | Notes |
 | --- | --- | --- |
@@ -260,7 +260,7 @@ To uninstall, press Sign out first if you want the RaceNet token removed too. Th
 - If the browser source stays empty, turn on Show test tower first, because the tower hides outside a stage. If it still shows nothing, check that Tower on is ticked and that the browser source has the same address as the plugin's screen.
 - If the tower stays hidden during a club stage or a Time Trial run, first check that SimHub is receiving data from the game. If it is not, see [Set up EA Sports WRC in SimHub](#set-up-ea-sports-wrc-in-simhub). Otherwise check the status line on the plugin's screen, which says why. If it reads "No open club rally has a stage you have not driven on this route with this car class.", check Pinned club. A club you pinned for an earlier rally may still be set. See [Pinning a club](#pinning-a-club).
 - If the stream shows "More than one club fits this stage. Pin your club in WRC rival tower." in place of the tower, see [Pinning a club](#pinning-a-club).
-- If the sign-in is stuck, close SimHub, paste `%LOCALAPPDATA%` into File Explorer's address bar and delete the `WrcRivalOverlay` folder there. Then start SimHub and sign in again.
+- If the sign-in is stuck, close SimHub, paste `%LOCALAPPDATA%` into File Explorer's address bar and open the `WrcRivalOverlay` folder there. Delete `signin.dat` and the `browser` folder in it. Leave the other files, because your settings are in them. Then start SimHub and sign in again.
 
 When you report a problem, it helps to include what the plugin wrote to SimHub's log. That is `SimHub.txt` in the `Logs` folder inside the SimHub folder, and the plugin's lines start with `WRC rival tower:`. They never contain your token.
 
@@ -270,7 +270,7 @@ The rest of this page is for people who want to change the plugin. To use it, yo
 
 ### Building from source
 
-The repo has four projects:
+The repo has five projects:
 
 | Project | Target | What it is |
 | --- | --- | --- |

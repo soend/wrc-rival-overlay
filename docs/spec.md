@@ -4,6 +4,8 @@ This is the build spec for the rival overlay. Terms such as rival, stage gap and
 
 A standalone app that serves the tower without SimHub is specified in [app-spec.md](app-spec.md). It is not built yet.
 
+The plugin already makes way for it, as [Sharing one PC with the plugin](app-spec.md#sharing-one-pc-with-the-plugin) describes. It looks for the app every two seconds. While the app runs, the plugin stands down: it serves no page, follows no stage, makes no RaceNet calls and does not renew the token. Its screen shows "The WRC rival tower app is running and serves the tower. Change settings and sign in there. Close the app to hand the tower back to SimHub." above everything else, its status line reads "The WRC rival tower app serves the tower.", its settings, sign-in and test tower are greyed out, and the SimHub action that toggles the tower does nothing. Standing down closes the preview window and any sign-in window. Within a few seconds of the app closing, the plugin takes the tower back, reading the settings and the sign-in again because the app may have changed them.
+
 ## What it does
 
 While the Driver drives a club rally stage in EA Sports WRC, a timing tower on the stream compares the Driver against rivals who have already finished that stage. For each rival it shows the stage gap at the last split and the overall gap in the rally. The data comes from RaceNet and from the game's telemetry through SimHub. The tower is shown by Streamlabs Desktop as a browser source.
@@ -100,7 +102,7 @@ RaceNet signs in through EA's OAuth code flow with client id `RACENET_1_JS_WEB_A
 - The plugin renews in the background every 3 hours while SimHub runs, an hour before the refresh token's `exp` if that comes sooner. That keeps both tokens alive and keeps the on-demand renewal out of a stage. When RaceNet cannot be reached, the token is kept and renewal is retried after 1, 2, 5 and 10 minutes, then every 15.
 - When RaceNet refuses the refresh token, usually because it has lapsed, the plugin first loads the same EA page in the same profile in a WebView2 that is never shown. EA's own session lasts longer and may sign RaceNet in again with no typing. It gives up after 45 seconds, or after 12 seconds on an EA page, which means EA wants the password. Only then does the Driver need to act. This path is unproven and is the first thing to test on the PC.
 - The window is the only way to sign in. A cookie RaceNet refuses leaves the current sign-in as it was. Without SimHub running to renew it, the refresh token lapses after a day.
-- Only the refresh token is stored between runs. It is encrypted with Windows data protection for the current Windows user and kept in `%LOCALAPPDATA%\WrcRivalOverlay\signin.dat`, apart from the settings. Each rotated token replaces it. Access tokens stay in memory. No token is written to logs, to SimHub's settings file, or to the overlay state.
+- Only the refresh token is stored between runs. It is encrypted with Windows data protection for the current Windows user and kept in `%LOCALAPPDATA%\WrcRivalOverlay\signin.dat`, apart from the settings. Each rotated token replaces it. Access tokens stay in memory. No token is written to logs, to the settings file, or to the overlay state.
 - The plugin tests the sign-in when SimHub starts, with one real renewal, and whenever renewal fails. When only the Driver can fix it, it raises one Windows notification and the settings screen shows "Sign in again". A network failure only changes the screen's line. Nothing appears on stream.
 - The settings screen shows the signed-in account's name and a sign-out button that deletes the stored token and clears the profile's cookies and site data. While signed in, the name sits in a green banner and the sign-in button is hidden. While signed out, the sign-out button is hidden.
 - SimHub's log has a line for every sign-in step, starting `WRC rival tower: Sign-in:`, `WRC rival tower: WebView2:` or `WRC rival tower: Notification:`.
@@ -280,7 +282,7 @@ With Rally standings on, a board in the tower's panel shows the rally between cl
 
 ## Settings
 
-Settings are edited on the plugin's screen in SimHub, apply at once, and are saved with SimHub's plugin settings.
+Settings are edited on the plugin's screen in SimHub, apply at once, and are saved in `%LOCALAPPDATA%\WrcRivalOverlay\settings.json`, which the app shares. The first start that finds no such file fills it from the settings SimHub saved for the plugin. After that SimHub's copy is not written again. Settings the plugin does not know, saved by a newer app, are kept.
 
 | Setting | Default | Range or values |
 | --- | --- | --- |
