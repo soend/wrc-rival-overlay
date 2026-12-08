@@ -41,6 +41,16 @@ namespace WrcRivalOverlay.Host
         /// <summary>Followed by the reason.</summary>
         public const string ClubsFailedPrefix = "Could not load the clubs: ";
 
+        /// <summary>
+        /// The clubs line after a failed "Load my clubs": the prefix, the reason, and one full stop, whether or not the
+        /// reason already ends with one.
+        /// </summary>
+        public static string ClubsFailed(string? reason)
+        {
+            var text = (reason ?? "").Trim().TrimEnd('.').TrimEnd();
+            return ClubsFailedPrefix + (text.Length == 0 ? "no details" : text) + ".";
+        }
+
         /// <summary>After the name of a club with no championship running.</summary>
         public const string NoChampionshipSuffix = ", no championship running";
 
