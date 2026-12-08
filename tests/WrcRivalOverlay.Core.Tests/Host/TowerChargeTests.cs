@@ -402,6 +402,51 @@ public sealed class TowerChargeTests : IDisposable
     }
 
     [Fact]
+    public async Task It_says_it_stood_down_only_after_standing_down_and_not_before_the_first_decision()
+    {
+        _app.Running = true;
+        var charge = Charge();
+        var seen = new List<bool>();
+        charge.ChargeChanged += () => seen.Add(charge.StoodDown);
+
+        Assert.False(charge.StoodDown);
+        await charge.StartAsync();
+        Assert.True(charge.StoodDown);
+
+        _app.Running = false;
+        await Poll();
+        Assert.False(charge.StoodDown);
+
+        _app.Running = true;
+        await Poll();
+        Assert.True(charge.StoodDown);
+        Assert.Equal(new[] { true, false, true }, seen);
+    }
+
+    [Fact]
+    public async Task The_browser_source_address_follows_the_saved_port_while_stood_down()
+    {
+        _file.Save(new PluginSettings { Port = 9124 });
+        _app.Running = true;
+        var charge = Charge();
+
+        await charge.StartAsync();
+        Assert.Equal("http://127.0.0.1:9124/", charge.BrowserSourceAddress);
+
+        _app.Running = false;
+        await Poll();
+        Assert.Equal(charge.CurrentHost!.BrowserSourceAddress, charge.BrowserSourceAddress);
+        Assert.Equal("http://127.0.0.1:9124/", charge.BrowserSourceAddress);
+    }
+
+    [Fact]
+    public void The_signal_names_never_change_so_a_plugin_and_an_app_of_other_versions_find_each_other()
+    {
+        Assert.Equal(@"Local\WrcRivalOverlay.AppRunning", AppSignals.RunningName);
+        Assert.Equal(@"Local\WrcRivalOverlay.AppWake", AppSignals.WakeName);
+    }
+
+    [Fact]
     public void The_stand_down_texts_are_the_specs()
     {
         Assert.Equal("The WRC rival tower app is running and serves the tower. Change settings and sign in there. "

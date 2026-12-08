@@ -131,7 +131,10 @@ namespace WrcRivalOverlay.Host
         public bool IsServing => _overlay.Port != null;
 
         /// <summary>The address for the Streamlabs browser source.</summary>
-        public string BrowserSourceAddress => $"http://127.0.0.1:{Port}/";
+        public string BrowserSourceAddress => AddressFor(Port);
+
+        /// <summary>The browser source address for <paramref name="port"/>.</summary>
+        public static string AddressFor(int port) => $"http://127.0.0.1:{port}/";
 
         public bool ShowTestTower
         {

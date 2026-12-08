@@ -73,6 +73,7 @@ namespace WrcRivalOverlay.Host
         private OverlayHost? _writer;
         private PluginSettings _lastSettings = new PluginSettings();
         private volatile bool _inCharge;
+        private volatile bool _stoodDown;
         private volatile bool _webPortTaken;
         private volatile int _webPort;
 
@@ -139,6 +140,15 @@ namespace WrcRivalOverlay.Host
                     return _host?.Settings ?? _lastSettings.Clone();
             }
         }
+
+        /// <summary>
+        /// Whether this host stood down for the other one and stays down until it takes the tower back. False before
+        /// the first decision, so a screen opened that early does not say the other host has the tower.
+        /// </summary>
+        public bool StoodDown => _stoodDown;
+
+        /// <summary>The browser source address: the host's in charge, or the saved port's while not in charge.</summary>
+        public string BrowserSourceAddress => CurrentHost?.BrowserSourceAddress ?? OverlayHost.AddressFor(Settings.Port);
 
         /// <summary>Whether the app waits because another program serves on <see cref="WebPort"/>.</summary>
         public bool WebPortTaken => _webPortTaken;
@@ -309,6 +319,7 @@ namespace WrcRivalOverlay.Host
                 _webPort = settings.Port;
                 _webPortTaken = !portFree;
                 _inCharge = true;
+                _stoodDown = false;
             }
             host.Start();
             if (!portFree)
@@ -341,6 +352,7 @@ namespace WrcRivalOverlay.Host
             {
                 _host = null;
                 _webPortTaken = false;
+                _stoodDown = true;
             }
             ChargeChanged?.Invoke();
         }
@@ -352,7 +364,10 @@ namespace WrcRivalOverlay.Host
             await _signIn.SuspendAsync().ConfigureAwait(false);
             var settings = _settingsFile.Load();
             lock (_chargeLock)
+            {
                 _lastSettings = settings;
+                _stoodDown = true;
+            }
             ChargeChanged?.Invoke();
         }
 
