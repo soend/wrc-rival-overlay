@@ -1,4 +1,5 @@
 using System;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -18,6 +19,11 @@ namespace WrcRivalOverlay.App
     /// registered and removed by hand. Each registration makes a small hidden window of WPF UI's own that stays until
     /// the app exits.
     /// </para>
+    /// <para>
+    /// A left click only calls <c>open</c>. WPF UI would also bring up and focus the application's main window after
+    /// every left click, even while the exit question is open from the tray and should take the click. So that is
+    /// switched off (see <see cref="StopFocusOnLeftClick"/>), and <c>open</c> does all of it.
+    /// </para>
     /// </summary>
     internal sealed class TrayIcon : IDisposable
     {
@@ -33,7 +39,8 @@ namespace WrcRivalOverlay.App
         /// <param name="open">Open, and a click on the icon.</param>
         /// <param name="setTowerOn">Tower on, with its new tick.</param>
         /// <param name="exit">Exit, which asks first.</param>
-        public TrayIcon(Action open, Action<bool> setTowerOn, Action exit)
+        /// <param name="log">One line for the app's log.</param>
+        public TrayIcon(Action open, Action<bool> setTowerOn, Action exit, Action<string> log)
         {
             _mark = new Ellipse { Width = 10, Height = 10 };
             _mark.SetResourceReference(Shape.FillProperty, "SystemFillColorAttentionBrush");
@@ -54,8 +61,35 @@ namespace WrcRivalOverlay.App
             menu.Items.Add(new Separator());
             menu.Items.Add(exitItem);
             // Until SetIcon, WPF UI shows the exe's own icon.
-            _icon = new NotifyIcon { TooltipText = AppStatus.Name, Menu = menu, MenuOnRightClick = true };
+            _icon = new NotifyIcon { TooltipText = AppStatus.Name, Menu = menu, MenuOnRightClick = true, FocusOnLeftClick = false };
             _icon.LeftClick += (s, e) => open();
+            StopFocusOnLeftClick(_icon, log);
+        }
+
+        /// <summary>
+        /// Turns off WPF UI's own focusing on a left click. In WPF UI 4.3.0 the icon's <c>FocusOnLeftClick</c> reaches
+        /// the part that handles clicks only when the icon is drawn, and this icon never is. So the flag is set on that
+        /// part directly, a private field of the icon. If a later WPF UI moves it, the log says so, and a left click
+        /// still opens the window, with WPF UI focusing it too.
+        /// </summary>
+        private static void StopFocusOnLeftClick(NotifyIcon icon, Action<string> log)
+        {
+            try
+            {
+                var manager = typeof(NotifyIcon).GetField("internalNotifyIconManager", BindingFlags.Instance | BindingFlags.NonPublic)
+                    ?.GetValue(icon);
+                var flag = manager?.GetType().GetProperty("FocusOnLeftClick", BindingFlags.Instance | BindingFlags.Public);
+                if (flag == null || flag.PropertyType != typeof(bool) || !flag.CanWrite)
+                {
+                    log("Tray: could not stop WPF UI focusing the window on a click. The exit question may open behind it.");
+                    return;
+                }
+                flag.SetValue(manager, false);
+            }
+            catch (Exception e) when (e is TargetException || e is MemberAccessException || e is ArgumentException || e is TargetInvocationException)
+            {
+                log("Tray: could not stop WPF UI focusing the window on a click: " + e.GetType().Name + ": " + e.Message);
+            }
         }
 
         /// <summary>The picture in the tray, sized for the screen's scaling.</summary>

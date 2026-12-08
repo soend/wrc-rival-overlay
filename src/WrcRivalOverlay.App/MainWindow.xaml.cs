@@ -57,7 +57,7 @@ namespace WrcRivalOverlay.App
                 // While the app does not serve the tower nothing changes and no status follows, so show it again now.
                 _context.Runner.SetTowerOn(on);
                 Refresh();
-            }, requestExit);
+            }, requestExit, context.Log);
             SourceInitialized += (s, e) =>
             {
                 var trayIcon = AppIcon.Load(SystemParameters.SmallIconWidth * AppIcon.Scale(this), context.Log);
