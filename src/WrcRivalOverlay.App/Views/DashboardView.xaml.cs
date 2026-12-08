@@ -45,6 +45,7 @@ namespace WrcRivalOverlay.App.Views
             SecondLine.Visibility = row.SecondLine.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
             RowBorder.SetResourceReference(Border.BackgroundProperty, StatusColors.Background(row.Tone));
             RowMark.SetResourceReference(Shape.FillProperty, StatusColors.Mark(row.Tone));
+            RowGlyph.Text = StatusColors.Glyph(row.Tone);
             var buttonText = ButtonText(row.Button);
             RowButton.Content = buttonText;
             RowButton.Visibility = buttonText == null ? Visibility.Collapsed : Visibility.Visible;
@@ -95,6 +96,7 @@ namespace WrcRivalOverlay.App.Views
         {
             text.Text = line.Text;
             mark.SetResourceReference(Shape.FillProperty, StatusColors.Ready(line.Mark));
+            glyph.SetResourceReference(TextBlock.ForegroundProperty, StatusColors.ReadyGlyph(line.Mark));
             glyph.Text = line.Mark == ReadyMark.Fine ? "✓" : line.Mark == ReadyMark.NeedsAttention ? "!" : "…";
         }
 

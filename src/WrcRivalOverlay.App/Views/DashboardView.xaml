@@ -6,66 +6,58 @@
              xmlns:host="clr-namespace:WrcRivalOverlay.Host;assembly=WrcRivalOverlay.Host"
              xmlns:views="clr-namespace:WrcRivalOverlay.App.Views">
     <UserControl.Resources>
-        <Style x:Key="Card" TargetType="Border">
-            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="6" />
-        </Style>
-        <Style x:Key="Small" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
-        </Style>
-        <Style x:Key="Divider" TargetType="Border">
-            <Setter Property="Height" Value="1" />
-            <Setter Property="Background" Value="{DynamicResource DividerStrokeColorDefaultBrush}" />
-        </Style>
-        <Style x:Key="Line" TargetType="Grid">
+        <Style x:Key="Check" TargetType="DockPanel">
             <Setter Property="Margin" Value="14,10" />
-            <Setter Property="MinHeight" Value="32" />
+            <Setter Property="MinHeight" Value="30" />
         </Style>
-        <Style x:Key="Mark" TargetType="Ellipse">
+        <Style x:Key="Mark" TargetType="Grid">
+            <Setter Property="DockPanel.Dock" Value="Left" />
             <Setter Property="Width" Value="20" />
             <Setter Property="Height" Value="20" />
+            <Setter Property="Margin" Value="0,0,10,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style x:Key="MarkGlyph" TargetType="TextBlock">
             <Setter Property="FontSize" Value="11" />
             <Setter Property="FontWeight" Value="Bold" />
-            <!-- The marks are dark in the light theme and bright in the dark one, so the glyph takes the inverse text colour. -->
+            <!-- Black on the bright dark-mode marks, white on the deep light-mode ones. The code sets white on grey. -->
             <Setter Property="Foreground" Value="{DynamicResource TextFillColorInverseBrush}" />
             <Setter Property="HorizontalAlignment" Value="Center" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
     </UserControl.Resources>
 
-    <Grid Margin="16,12,16,16">
+    <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <!-- The status row: what is going on, and the one button that fixes it when there is one. -->
-        <Border x:Name="RowBorder" Grid.Row="0" CornerRadius="6" Padding="14,10" BorderThickness="1"
+        <Border x:Name="RowBorder" Grid.Row="0" Margin="16,12,16,0" CornerRadius="6" Padding="14,10" BorderThickness="1"
                 BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
-                Background="{DynamicResource SystemFillColorAttentionBackgroundBrush}">
+                Background="{DynamicResource StatusInfoBackgroundBrush}">
             <DockPanel>
-                <Ellipse x:Name="RowMark" DockPanel.Dock="Left" Width="16" Height="16" Margin="0,3,12,0"
-                         VerticalAlignment="Top" Fill="{DynamicResource SystemFillColorAttentionBrush}" />
-                <ui:Button x:Name="RowButton" DockPanel.Dock="Right" Appearance="Primary" Margin="12,0,0,0"
+                <Grid DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,10,0" VerticalAlignment="Center">
+                    <Ellipse x:Name="RowMark" Fill="{DynamicResource SystemFillColorAttentionBrush}" />
+                    <TextBlock x:Name="RowGlyph" Style="{StaticResource MarkGlyph}" FontSize="10" />
+                </Grid>
+                <ui:Button x:Name="RowButton" DockPanel.Dock="Right" Appearance="Primary" Margin="10,0,0,0"
                            VerticalAlignment="Center" Visibility="Collapsed" Click="RowButton_Click" />
                 <StackPanel VerticalAlignment="Center">
-                    <TextBlock x:Name="Headline" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"
+                    <TextBlock x:Name="Headline" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"
                                AutomationProperties.AutomationId="StatusHeadline" />
-                    <TextBlock x:Name="SecondLine" Style="{StaticResource Small}" Margin="0,2,0,0"
+                    <TextBlock x:Name="SecondLine" FontSize="12" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                AutomationProperties.AutomationId="StatusSecondLine" />
                 </StackPanel>
             </DockPanel>
         </Border>
 
         <!-- A newer release. -->
-        <Border x:Name="UpdateBanner" Grid.Row="1" Margin="0,8,0,0" Padding="14,8" Style="{StaticResource Card}"
+        <Border x:Name="UpdateBanner" Grid.Row="1" Margin="16,8,16,0" Padding="14,8" Style="{StaticResource Card}"
                 Visibility="Collapsed">
             <TextBlock TextWrapping="Wrap">
                 <Run x:Name="UpdateText" />
@@ -74,101 +66,81 @@
             </TextBlock>
         </Border>
 
-        <Grid Grid.Row="2" Margin="0,12,0,0">
+        <Grid Grid.Row="2" Margin="16,14,16,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="1.15*" />
-                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="14" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
+            <!-- Scrolls only in a window smaller than it opens at, or with the update banner and a long line showing. -->
             <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto">
                 <StackPanel>
                     <Border Style="{StaticResource Card}">
-                        <Grid Style="{StaticResource Line}">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Tower on" />
+                        <DockPanel Style="{StaticResource Row}">
+                            <ui:ToggleSwitch x:Name="TowerOn" DockPanel.Dock="Right" Margin="10,0,0,0" VerticalAlignment="Center"
+                                             AutomationProperties.Name="Tower on" Click="TowerOn_Click" />
+                            <StackPanel Style="{StaticResource RowName}">
+                                <TextBlock Text="Tower on" TextWrapping="Wrap" />
                                 <TextBlock Style="{StaticResource Small}"
                                            Text="Shows the rival tower on the browser source. Turn it off to hide the tower without touching Streamlabs." />
                             </StackPanel>
-                            <ui:ToggleSwitch x:Name="TowerOn" Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center"
-                                             AutomationProperties.Name="Tower on" Click="TowerOn_Click" />
-                        </Grid>
+                        </DockPanel>
                     </Border>
 
                     <!-- The ready check. Every line shows whatever the status row shows. -->
                     <Border Style="{StaticResource Card}" Margin="0,10,0,0">
                         <StackPanel>
-                            <Grid Style="{StaticResource Line}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <Grid VerticalAlignment="Center" Margin="0,0,12,0">
-                                    <Ellipse x:Name="RaceNetMark" Style="{StaticResource Mark}" />
+                            <DockPanel Style="{StaticResource Check}">
+                                <Grid Style="{StaticResource Mark}">
+                                    <Ellipse x:Name="RaceNetMark" />
                                     <TextBlock x:Name="RaceNetGlyph" Style="{StaticResource MarkGlyph}" />
                                 </Grid>
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <ui:HyperlinkButton x:Name="SignOut" DockPanel.Dock="Right" Margin="10,0,0,0"
+                                                    Style="{StaticResource Quiet}" Content="Sign out"
+                                                    Visibility="Collapsed" Click="SignOut_Click" />
+                                <StackPanel Style="{StaticResource RowName}">
                                     <TextBlock Text="RaceNet" />
                                     <TextBlock x:Name="RaceNetText" Style="{StaticResource Small}" />
                                 </StackPanel>
-                                <ui:Button x:Name="SignOut" Grid.Column="2" Appearance="Transparent" Content="Sign out"
-                                           VerticalAlignment="Center" Visibility="Collapsed" Click="SignOut_Click" />
-                            </Grid>
+                            </DockPanel>
                             <Border Style="{StaticResource Divider}" />
-                            <Grid Style="{StaticResource Line}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <Grid VerticalAlignment="Center" Margin="0,0,12,0">
-                                    <Ellipse x:Name="TelemetryMark" Style="{StaticResource Mark}" />
+                            <DockPanel Style="{StaticResource Check}">
+                                <Grid Style="{StaticResource Mark}">
+                                    <Ellipse x:Name="TelemetryMark" />
                                     <TextBlock x:Name="TelemetryGlyph" Style="{StaticResource MarkGlyph}" />
                                 </Grid>
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <ui:HyperlinkButton x:Name="RemoveTelemetry" DockPanel.Dock="Right" Margin="10,0,0,0"
+                                                    Style="{StaticResource Quiet}" Content="Remove from the game's config"
+                                                    Visibility="Collapsed" Click="RemoveTelemetry_Click" />
+                                <StackPanel Style="{StaticResource RowName}">
                                     <TextBlock Text="Game telemetry" />
                                     <TextBlock x:Name="TelemetryText" Style="{StaticResource Small}" />
                                     <TextBlock x:Name="TelemetryProblem" Style="{StaticResource Small}" Visibility="Collapsed" />
                                 </StackPanel>
-                                <ui:Button x:Name="RemoveTelemetry" Grid.Column="2" Appearance="Transparent"
-                                           Content="Remove from the game's config" VerticalAlignment="Center"
-                                           Visibility="Collapsed" Click="RemoveTelemetry_Click" />
-                            </Grid>
+                            </DockPanel>
                             <Border Style="{StaticResource Divider}" />
-                            <Grid Style="{StaticResource Line}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <Grid VerticalAlignment="Center" Margin="0,0,12,0">
-                                    <Ellipse x:Name="GameMark" Style="{StaticResource Mark}" />
+                            <DockPanel Style="{StaticResource Check}">
+                                <Grid Style="{StaticResource Mark}">
+                                    <Ellipse x:Name="GameMark" />
                                     <TextBlock x:Name="GameGlyph" Style="{StaticResource MarkGlyph}" />
                                 </Grid>
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <StackPanel Style="{StaticResource RowName}">
                                     <TextBlock Text="Game" />
                                     <TextBlock x:Name="GameText" Style="{StaticResource Small}" />
                                 </StackPanel>
-                            </Grid>
+                            </DockPanel>
                             <Border Style="{StaticResource Divider}" />
-                            <Grid Style="{StaticResource Line}">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <Grid VerticalAlignment="Center" Margin="0,0,12,0">
-                                    <Ellipse x:Name="StageMark" Style="{StaticResource Mark}" />
+                            <DockPanel Style="{StaticResource Check}">
+                                <Grid Style="{StaticResource Mark}">
+                                    <Ellipse x:Name="StageMark" />
                                     <TextBlock x:Name="StageGlyph" Style="{StaticResource MarkGlyph}" />
                                 </Grid>
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <StackPanel Style="{StaticResource RowName}">
                                     <TextBlock Text="Stage" />
                                     <TextBlock x:Name="StageText" Style="{StaticResource Small}" />
                                 </StackPanel>
-                            </Grid>
+                            </DockPanel>
                         </StackPanel>
                     </Border>
 
@@ -178,11 +150,9 @@
                             <DockPanel Margin="0,6,0,0">
                                 <ui:Button x:Name="CopyAddress" DockPanel.Dock="Right" Content="Copy" Margin="8,0,0,0"
                                            Click="CopyAddress_Click" />
-                                <TextBox x:Name="Address" IsReadOnly="True" VerticalContentAlignment="Center"
+                                <TextBox x:Name="Address" Style="{StaticResource Mono}" IsReadOnly="True"
                                          AutomationProperties.Name="Browser source address" />
                             </DockPanel>
-                            <TextBlock Style="{StaticResource Small}" Margin="0,8,0,0"
-                                       Text="{x:Static host:BrowserSourceText.SetupHint}" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -192,21 +162,21 @@
             <StackPanel Grid.Column="2">
                 <views:TowerPicture x:Name="Picture" />
                 <Border Style="{StaticResource Card}" Margin="0,10,0,0">
-                    <Grid Style="{StaticResource Line}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="{x:Static host:SettingsTexts.ShowTestTower}" />
-                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.ShowTestTowerHelp}" />
-                        </StackPanel>
-                        <ui:ToggleSwitch x:Name="TestTower" Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center"
+                    <DockPanel Style="{StaticResource Row}">
+                        <ui:ToggleSwitch x:Name="TestTower" DockPanel.Dock="Right" Margin="10,0,0,0" VerticalAlignment="Center"
                                          AutomationProperties.Name="{x:Static host:SettingsTexts.ShowTestTower}"
                                          Click="TestTower_Click" />
-                    </Grid>
+                        <StackPanel Style="{StaticResource RowName}">
+                            <TextBlock Text="{x:Static host:SettingsTexts.ShowTestTower}" TextWrapping="Wrap" />
+                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.ShowTestTowerHelp}" />
+                        </StackPanel>
+                    </DockPanel>
                 </Border>
             </StackPanel>
         </Grid>
+
+        <!-- The setup hint for the address, small and dim across the whole width, so neither column grows to scroll. -->
+        <TextBlock Grid.Row="3" Margin="18,10,18,14" Style="{StaticResource Small}"
+                   Text="{x:Static host:BrowserSourceText.SetupHint}" />
     </Grid>
 </UserControl>

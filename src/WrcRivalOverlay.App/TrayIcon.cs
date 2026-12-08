@@ -149,7 +149,21 @@ namespace WrcRivalOverlay.App
             }
         }
 
-        /// <summary>The pale colour behind the status row.</summary>
+        /// <summary>The glyph on a status mark, as the mock-up draws it.</summary>
+        public static string Glyph(StatusTone tone)
+        {
+            switch (tone)
+            {
+                case StatusTone.Live:
+                    return "✓";
+                case StatusTone.Problem:
+                    return "!";
+                default:
+                    return "i";
+            }
+        }
+
+        /// <summary>The colour behind the status row. WPF UI's own one for this tone is almost the card's grey.</summary>
         public static string Background(StatusTone tone)
         {
             switch (tone)
@@ -159,7 +173,7 @@ namespace WrcRivalOverlay.App
                 case StatusTone.Problem:
                     return "SystemFillColorCautionBackgroundBrush";
                 default:
-                    return "SystemFillColorAttentionBackgroundBrush";
+                    return "StatusInfoBackgroundBrush";
             }
         }
 
@@ -173,8 +187,12 @@ namespace WrcRivalOverlay.App
                 case ReadyMark.NeedsAttention:
                     return "SystemFillColorCautionBrush";
                 default:
-                    return "SystemFillColorNeutralBrush";
+                    return "WaitingMarkBrush";
             }
         }
+
+        /// <summary>The colour of the glyph on a ready check mark: white on the grey one, the inverse text on the others.</summary>
+        public static string ReadyGlyph(ReadyMark mark) =>
+            mark == ReadyMark.Waiting ? "WaitingMarkGlyphBrush" : "TextFillColorInverseBrush";
     }
 }
