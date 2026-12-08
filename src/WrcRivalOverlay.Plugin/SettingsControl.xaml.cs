@@ -36,6 +36,10 @@ namespace WrcRivalOverlay.Plugin
         // The host this screen listens to: the one in charge, or null while the plugin does not run the tower.
         // Only touched on the UI thread.
         private OverlayHost? _host;
+
+        // Between Loaded and Unloaded. Work posted to the dispatcher before Unloaded does nothing once it runs after,
+        // so a closed screen never subscribes to a host again. Only touched on the UI thread.
+        private bool _attached;
         private List<ClubChoice> _clubs = new List<ClubChoice>();
         private bool _showing;
 
@@ -87,6 +91,10 @@ namespace WrcRivalOverlay.Plugin
 
         private void Attach()
         {
+            // WPF can raise Loaded again without Unloaded in between.
+            if (_attached)
+                return;
+            _attached = true;
             _charge.ChargeChanged += OnChargeChanged;
             _signIn.LineChanged += OnSignInLine;
             _updates.Found += OnUpdate;
@@ -96,6 +104,9 @@ namespace WrcRivalOverlay.Plugin
 
         private void Detach()
         {
+            if (!_attached)
+                return;
+            _attached = false;
             _charge.ChargeChanged -= OnChargeChanged;
             _signIn.LineChanged -= OnSignInLine;
             _updates.Found -= OnUpdate;
@@ -103,7 +114,14 @@ namespace WrcRivalOverlay.Plugin
         }
 
         // Comes from a timer thread or a thread pool thread.
-        private void OnChargeChanged() => Dispatcher.BeginInvoke(new Action(FollowCharge));
+        private void OnChargeChanged() => OnUiThread(FollowCharge);
+
+        /// <summary>Runs <paramref name="show"/> on the UI thread, unless the screen has been unloaded by then.</summary>
+        private void OnUiThread(Action show) => Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (_attached)
+                show();
+        }));
 
         /// <summary>
         /// Listens to the host in charge, or to none while standing down, and shows everything again from it: the
@@ -140,7 +158,7 @@ namespace WrcRivalOverlay.Plugin
             }
         }
 
-        private void OnUpdate(PluginRelease release) => Dispatcher.BeginInvoke(new Action(() => ShowUpdate(release)));
+        private void OnUpdate(PluginRelease release) => OnUiThread(() => ShowUpdate(release));
 
         /// <summary>The banner at the top, shown only while a newer release is out.</summary>
         private void ShowUpdate(PluginRelease? release)
@@ -158,7 +176,7 @@ namespace WrcRivalOverlay.Plugin
 
         // Host events come from any thread. Each handler shows what is current once it runs on the UI thread, so a late
         // event from a host that has since stood down shows nothing stale.
-        private void OnStatusLine(string line) => Dispatcher.BeginInvoke(new Action(ShowStatus));
+        private void OnStatusLine(string line) => OnUiThread(ShowStatus);
 
         private static readonly Color Good = Color.FromRgb(0x3d, 0xdc, 0x84);
         private static readonly Color Warning = Color.FromRgb(0xff, 0xb3, 0x00);
@@ -189,7 +207,7 @@ namespace WrcRivalOverlay.Plugin
             banner.Background = new SolidColorBrush(Color.FromArgb(0x26, color.R, color.G, color.B));
         }
 
-        private void OnSignInLine(string line) => Dispatcher.BeginInvoke(new Action(() => ShowSignIn(_signIn.Line)));
+        private void OnSignInLine(string line) => OnUiThread(() => ShowSignIn(_signIn.Line));
 
         /// <summary>The sign-in line, and the buttons that make sense for where the sign-in stands.</summary>
         private void ShowSignIn(string line)
@@ -212,9 +230,9 @@ namespace WrcRivalOverlay.Plugin
             SignOutButton.IsEnabled = _charge.CanSignOut;
         }
 
-        private void OnSettings(PluginSettings settings) => Dispatcher.BeginInvoke(new Action(() => Show(_charge.Settings)));
+        private void OnSettings(PluginSettings settings) => OnUiThread(() => Show(_charge.Settings));
 
-        private void OnTestTower(bool on) => Dispatcher.BeginInvoke(new Action(() => ShowTestTower.IsChecked = _host?.ShowTestTower == true));
+        private void OnTestTower(bool on) => OnUiThread(() => ShowTestTower.IsChecked = _host?.ShowTestTower == true);
 
         /// <summary>Puts the settings on screen without treating that as the Driver changing them.</summary>
         private void Show(PluginSettings s)
