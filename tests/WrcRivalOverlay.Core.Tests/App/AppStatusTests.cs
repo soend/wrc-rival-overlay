@@ -222,6 +222,37 @@ public sealed class AppStatusTests
     }
 
     [Fact]
+    public void A_failed_remove_shows_on_the_telemetry_line_where_its_control_is()
+    {
+        var state = Good();
+        state.ConfigWriteFailed = true;
+
+        var status = AppStatus.Of(state);
+
+        Assert.Equal("The app could not change the game's config. See the log.", status.ConfigWriteProblem);
+        Assert.Equal(("Switched on, port 20888", ReadyMark.NeedsAttention), (status.Telemetry.Text, status.Telemetry.Mark));
+    }
+
+    [Fact]
+    public void A_failed_write_the_row_already_shows_is_not_said_twice()
+    {
+        var state = Good();
+        state.Telemetry = GameTelemetryState.NotSwitchedOn;
+        state.ConfigWriteFailed = true;
+
+        Assert.Null(AppStatus.Of(state).ConfigWriteProblem);
+
+        state.SignInPhase = SignInPhase.SignedOut;
+        Assert.Equal("The app could not change the game's config. See the log.", AppStatus.Of(state).ConfigWriteProblem);
+    }
+
+    [Fact]
+    public void Without_a_failed_write_the_telemetry_line_has_nothing_under_it()
+    {
+        Assert.Null(AppStatus.Of(Good()).ConfigWriteProblem);
+    }
+
+    [Fact]
     public void Never_signed_in()
     {
         var state = Good();

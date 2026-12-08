@@ -133,6 +133,9 @@ namespace WrcRivalOverlay.App.Logic
     {
         public const string Name = "WRC rival tower";
 
+        /// <summary>The second line a failed change to the game's config gives.</summary>
+        public const string ConfigWriteFailedLine = "The app could not change the game's config. See the log.";
+
         private AppStatus(AppState state, StatusRow row, ReadyLine raceNet, ReadyLine telemetry, ReadyLine game, ReadyLine stage)
         {
             Row = row;
@@ -141,6 +144,7 @@ namespace WrcRivalOverlay.App.Logic
             Game = game;
             Stage = stage;
             TrayTooltip = Name + ": " + row.Headline;
+            ConfigWriteProblem = state.ConfigWriteFailed && row.SecondLine != ConfigWriteFailedLine ? ConfigWriteFailedLine : null;
             Update = state.Update;
             BrowserSourceAddress = state.BrowserSourceAddress;
             TestPreviewAddress = state.TestPreviewAddress;
@@ -178,6 +182,12 @@ namespace WrcRivalOverlay.App.Logic
 
         /// <summary>The port the app's telemetry entries name, or null when there are none.</summary>
         public int? TelemetryPort { get; }
+
+        /// <summary>
+        /// Under the telemetry line, where "Remove from the game's config" sits: that the app's last change to the
+        /// game's config failed, when the status row does not say so already. Null otherwise.
+        /// </summary>
+        public string? ConfigWriteProblem { get; }
 
         /// <summary>The app's entries are in the game's config, so "Remove from the game's config" has something to remove.</summary>
         public bool CanRemoveTelemetry { get; }
@@ -286,7 +296,7 @@ namespace WrcRivalOverlay.App.Logic
                     break;
             }
             return row != null && state.ConfigWriteFailed
-                ? new StatusRow(row.Headline, "The app could not change the game's config. See the log.", row.Tone, row.Button)
+                ? new StatusRow(row.Headline, ConfigWriteFailedLine, row.Tone, row.Button)
                 : row;
         }
 
@@ -385,7 +395,8 @@ namespace WrcRivalOverlay.App.Logic
                 case GameTelemetryState.InPlace when state.RestartNeeded:
                     return new ReadyLine("Restart the game to switch it on", ReadyMark.NeedsAttention);
                 case GameTelemetryState.InPlace:
-                    return new ReadyLine($"Switched on, port {state.TelemetryPort}", ReadyMark.Fine);
+                    return new ReadyLine($"Switched on, port {state.TelemetryPort}",
+                        state.ConfigWriteFailed ? ReadyMark.NeedsAttention : ReadyMark.Fine);
                 default:
                     return new ReadyLine("Not switched on", ReadyMark.Waiting);
             }

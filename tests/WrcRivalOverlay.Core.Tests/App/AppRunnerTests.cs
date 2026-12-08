@@ -395,6 +395,27 @@ public sealed class AppRunnerTests : IAsyncLifetime, IDisposable
     }
 
     [Fact]
+    public async Task A_failed_remove_says_so_on_the_telemetry_line()
+    {
+        UseConfig("app-in-place.json");
+        var runner = await Started();
+        File.SetAttributes(ConfigPath, FileAttributes.ReadOnly);
+        try
+        {
+            await runner.RemoveTelemetry();
+        }
+        finally
+        {
+            File.SetAttributes(ConfigPath, FileAttributes.Normal);
+        }
+
+        var status = AppStatus.Of(SignedIn(runner.State()));
+        Assert.Equal("The app could not change the game's config. See the log.", status.ConfigWriteProblem);
+        Assert.True(status.CanRemoveTelemetry);
+        Assert.Contains(LogLines(), l => l.StartsWith("Telemetry: removing telemetry from the game's config failed: ", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task A_failed_write_says_so_on_the_row_and_in_the_log()
     {
         UseConfig("simhub.json", withStructure: false);

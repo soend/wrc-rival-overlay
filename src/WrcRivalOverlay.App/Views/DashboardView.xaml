@@ -133,6 +133,7 @@
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                     <TextBlock Text="Game telemetry" />
                                     <TextBlock x:Name="TelemetryText" Style="{StaticResource Small}" />
+                                    <TextBlock x:Name="TelemetryProblem" Style="{StaticResource Small}" Visibility="Collapsed" />
                                 </StackPanel>
                                 <ui:Button x:Name="RemoveTelemetry" Grid.Column="2" Appearance="Transparent"
                                            Content="Remove from the game's config" VerticalAlignment="Center"

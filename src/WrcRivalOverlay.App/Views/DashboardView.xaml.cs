@@ -61,6 +61,8 @@ namespace WrcRivalOverlay.App.Views
             SignOut.Visibility = status.IsSignedIn || status.CanSignOut || _signOutBusy ? Visibility.Visible : Visibility.Collapsed;
             SignOut.IsEnabled = status.CanSignOut && !_signOutBusy;
             ShowLine(status.Telemetry, TelemetryMark, TelemetryGlyph, TelemetryText);
+            TelemetryProblem.Text = status.ConfigWriteProblem ?? "";
+            TelemetryProblem.Visibility = status.ConfigWriteProblem == null ? Visibility.Collapsed : Visibility.Visible;
             RemoveTelemetry.Visibility = status.CanRemoveTelemetry || _removeBusy ? Visibility.Visible : Visibility.Collapsed;
             RemoveTelemetry.IsEnabled = !_removeBusy;
             ShowLine(status.Game, GameMark, GameGlyph, GameText);
