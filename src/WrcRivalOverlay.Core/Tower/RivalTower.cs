@@ -200,7 +200,7 @@ namespace WrcRivalOverlay.Core.Tower
             _splitsLogged = 0;
             _pinnedAtStart = _settings().PinnedClubId;
             var timeTrial = started.IsTimeTrial && _settings().TimeTrialOn;
-            if (!started.IsClubStage && !timeTrial)
+            if (started.JoinedPartWay || !started.IsClubStage && !timeTrial)
             {
                 SetStatus(new TowerStatus(TowerStatusKind.NotInClubStage));
                 return;

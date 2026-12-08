@@ -14,13 +14,20 @@ namespace WrcRivalOverlay.Core.Telemetry
     /// </summary>
     public sealed class StageStarted : StageEvent
     {
-        public StageStarted(int gameMode, bool shakedown, int routeId, int vehicleClassId)
+        public StageStarted(int gameMode, bool shakedown, int routeId, int vehicleClassId, bool joinedPartWay = false)
         {
             GameMode = gameMode;
             Shakedown = shakedown;
             RouteId = routeId;
             VehicleClassId = vehicleClassId;
+            JoinedPartWay = joinedPartWay;
         }
+
+        /// <summary>
+        /// The first sample ever seen had the stage clock already running, so the splits passed before it are
+        /// unknown and later ones cannot be numbered. The tower does not follow such a run.
+        /// </summary>
+        public bool JoinedPartWay { get; }
 
         public int GameMode { get; }
 

@@ -7,7 +7,7 @@ namespace WrcRivalOverlay.Core.Tower
     /// <summary>What the status line on the settings screen states. It also says why the tower is hidden.</summary>
     public enum TowerStatusKind
     {
-        /// <summary>No run yet, a game mode the tower does not follow, or a shakedown.</summary>
+        /// <summary>No run yet, a game mode the tower does not follow, a shakedown, or a run joined part way.</summary>
         NotInClubStage,
 
         /// <summary>The stage is known. <see cref="TowerStatus.Rivals"/> holds the rivals once they are picked.</summary>
