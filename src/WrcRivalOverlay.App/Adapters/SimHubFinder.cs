@@ -51,12 +51,19 @@ namespace WrcRivalOverlay.App
                         return;
                     foreach (var name in key.GetSubKeyNames())
                     {
-                        using (var entry = key.OpenSubKey(name))
+                        try
                         {
-                            if (entry == null)
-                                continue;
-                            entries.Add(new UninstallEntry(entry.GetValue("DisplayName") as string,
-                                entry.GetValue("InstallLocation") as string, entry.GetValue("DisplayIcon") as string));
+                            using (var entry = key.OpenSubKey(name))
+                            {
+                                if (entry == null)
+                                    continue;
+                                entries.Add(new UninstallEntry(entry.GetValue("DisplayName") as string,
+                                    entry.GetValue("InstallLocation") as string, entry.GetValue("DisplayIcon") as string));
+                            }
+                        }
+                        catch (Exception e) when (e is SecurityException || e is UnauthorizedAccessException || e is IOException)
+                        {
+                            // Some programs lock their own entry. The entries after it still count.
                         }
                     }
                 }

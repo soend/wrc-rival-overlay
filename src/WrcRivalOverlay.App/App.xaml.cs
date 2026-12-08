@@ -78,7 +78,7 @@ namespace WrcRivalOverlay.App
                 SystemClock.Instance);
             var notifier = new AppNotifier(_log.Write);
             var runner = new AppRunner(new AppRunnerParts(_paths, raceNet, tokens, new DpapiProtector(), new WindowsGameFolders(_log.Write),
-                new ProcessCheck(), new SimHubFinder(), notifier, _log.Write)
+                new ProcessCheck(_log.Write), new SimHubFinder(), notifier, _log.Write)
             {
                 SignInBrowser = new AppWebViewSignInBrowser(_paths.BrowserProfileFolder, _log.Write),
                 VersionLine = release == null ? BuildVersion.Of(assembly) : release + " (" + BuildVersion.Of(assembly) + ")",
@@ -90,6 +90,7 @@ namespace WrcRivalOverlay.App
                 RequestExit);
             _window = window;
             MainWindow = window;
+            window.BringOpenQuestionForward = BringOpenQuestionForward;
             notifier.BringBack = window.ShowFromTray;
             window.Open();
 
@@ -126,20 +127,31 @@ namespace WrcRivalOverlay.App
             _window?.ShowFromTray();
         }
 
+        /// <summary>Brings the open exit question to the front. False when no question is open.</summary>
+        private bool BringOpenQuestionForward()
+        {
+            var question = _exitQuestion;
+            if (question == null)
+                return false;
+            if (question.WindowState == WindowState.Minimized)
+                question.WindowState = WindowState.Normal;
+            question.Activate();
+            return true;
+        }
+
         /// <summary>X, Alt+F4 and Exit in the tray menu: asks, then exits.</summary>
         private void RequestExit()
         {
             if (_exit != null)
                 return;
-            if (_exitQuestion != null)
-            {
-                _exitQuestion.Activate();
+            if (BringOpenQuestionForward())
                 return;
-            }
             var question = new ExitWindow();
             if (_window != null && _window.IsVisible)
             {
+                // The window's taskbar button covers its question. From the tray, the question has a button of its own.
                 question.Owner = _window;
+                question.ShowInTaskbar = false;
                 question.WindowStartupLocation = WindowStartupLocation.CenterOwner;
             }
             _exitQuestion = question;
