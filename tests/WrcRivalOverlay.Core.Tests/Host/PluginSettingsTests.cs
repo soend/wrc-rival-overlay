@@ -1,4 +1,5 @@
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using WrcRivalOverlay.Core.Gaps;
 using WrcRivalOverlay.Core.Overlay;
 using WrcRivalOverlay.Host;
@@ -181,6 +182,56 @@ public class PluginSettingsTests
         Assert.Equal(8889, s.Port);
         Assert.Equal("#f84800", s.HighlightColor);
         Assert.Equal(new[] { 100, 100, 100, 100, 100, 100 }, TextSizes(s));
+    }
+
+    [Fact]
+    public void Keys_from_a_newer_build_survive_a_load_a_change_and_a_save()
+    {
+        var s = JsonConvert.DeserializeObject<PluginSettings>("""{"TowerOn":false,"FutureKnob":{"Level":3},"FutureFlag":true}""")!;
+
+        var changed = s.Normalized();
+        changed.Port = 9100;
+        var json = JObject.Parse(JsonConvert.SerializeObject(changed));
+
+        Assert.Equal(3, (int)json["FutureKnob"]!["Level"]!);
+        Assert.True((bool)json["FutureFlag"]!);
+        Assert.Equal(9100, (int)json["Port"]!);
+        Assert.False((bool)json["TowerOn"]!);
+    }
+
+    [Fact]
+    public void A_clone_has_its_own_copy_of_the_unknown_keys()
+    {
+        var s = JsonConvert.DeserializeObject<PluginSettings>("""{"FutureKnob":{"Level":3}}""")!;
+
+        var copy = s.Clone();
+        copy.UnknownKeys["FutureKnob"]!["Level"] = 4;
+        copy.UnknownKeys["Other"] = true;
+
+        Assert.Equal(3, (int)s.UnknownKeys["FutureKnob"]!["Level"]!);
+        Assert.False(s.UnknownKeys.ContainsKey("Other"));
+    }
+
+    [Fact]
+    public void The_computed_last_rally_is_not_kept_as_an_unknown_key()
+    {
+        var s = new PluginSettings { LastClubId = "10002", LastRallyId = "20001" };
+
+        var back = JsonConvert.DeserializeObject<PluginSettings>(JsonConvert.SerializeObject(s))!;
+
+        Assert.Empty(back.UnknownKeys);
+        Assert.Equal(JsonConvert.SerializeObject(s), JsonConvert.SerializeObject(back));
+    }
+
+    [Fact]
+    public void The_last_rally_object_older_builds_saved_is_dropped_on_load()
+    {
+        var s = JsonConvert.DeserializeObject<PluginSettings>(
+            """{"LastClubId":"10002","LastRallyId":"20001","LastRally":{"ClubId":"10002","RallyId":"20001"}}""")!;
+
+        Assert.Empty(s.UnknownKeys);
+        Assert.Equal(("10002", "20001"), (s.LastRally!.ClubId, s.LastRally.RallyId));
+        Assert.DoesNotContain("\"LastRally\"", JsonConvert.SerializeObject(s));
     }
 
     private static int[] TextSizes(PluginSettings s) =>

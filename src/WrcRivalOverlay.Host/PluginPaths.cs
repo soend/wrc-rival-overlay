@@ -3,12 +3,12 @@ using System.IO;
 namespace WrcRivalOverlay.Host
 {
     /// <summary>
-    /// Where the plugin keeps its state: one folder under the Windows user's local application data, never the SimHub
+    /// Where both hosts keep their state: one folder under the Windows user's local application data, never the SimHub
     /// folder and never the repo.
     /// </summary>
     public sealed class PluginPaths
     {
-        /// <param name="localAppData">%LOCALAPPDATA% in the plugin, a temporary folder in tests.</param>
+        /// <param name="localAppData">%LOCALAPPDATA% in the hosts, a temporary folder in tests.</param>
         public PluginPaths(string localAppData)
         {
             DataFolder = Path.Combine(localAppData, "WrcRivalOverlay");
@@ -34,5 +34,20 @@ namespace WrcRivalOverlay.Host
 
         /// <summary>The release tag the update check notified last.</summary>
         public string UpdateNotifiedFile => Path.Combine(DataFolder, "update-notified.txt");
+
+        /// <summary>The settings both hosts share.</summary>
+        public string SettingsFile => Path.Combine(DataFolder, "settings.json");
+
+        /// <summary>The settings only the app has, such as its window's size and place.</summary>
+        public string AppSettingsFile => Path.Combine(DataFolder, "app.json");
+
+        /// <summary>The app's preview browser profile, apart from the plugin's so the two never share one.</summary>
+        public string AppPreviewProfileFolder => Path.Combine(DataFolder, "app-preview");
+
+        /// <summary>The app's log files.</summary>
+        public string LogsFolder => Path.Combine(DataFolder, "logs");
+
+        /// <summary>Telemetry the app saved while "Save telemetry" is on, one file per run of the app.</summary>
+        public string TelemetrySavesFolder => Path.Combine(DataFolder, "telemetry-saves");
     }
 }

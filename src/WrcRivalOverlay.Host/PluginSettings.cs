@@ -1,5 +1,10 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.Serialization;
 using System.Text.RegularExpressions;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using WrcRivalOverlay.Core.Gaps;
 using WrcRivalOverlay.Core.Overlay;
 using WrcRivalOverlay.Core.Stages;
@@ -8,12 +13,21 @@ using WrcRivalOverlay.Core.Tower;
 namespace WrcRivalOverlay.Host
 {
     /// <summary>
-    /// The settings from the spec's Settings table, as SimHub saves them with Json.NET. "Show test tower" is not here,
-    /// because it is never saved as on. The RaceNet token is not here either: it never goes into SimHub's settings.
+    /// The settings from the spec's Settings table, as both hosts save them with Json.NET. "Show test tower" is not
+    /// here, because it is never saved as on. The RaceNet token is not here either: it never goes into the settings.
     /// </summary>
     public sealed class PluginSettings
     {
         public const int DefaultPort = 8889;
+
+        private Dictionary<string, JToken?> _unknownKeys = new Dictionary<string, JToken?>();
+
+        /// <summary>
+        /// Keys in the settings file that this build does not know, written by a newer host. They are kept as they
+        /// were and saved again, so an older host does not throw away a newer one's settings.
+        /// </summary>
+        [JsonExtensionData]
+        public IDictionary<string, JToken?> UnknownKeys => _unknownKeys;
 
         public bool TowerOn { get; set; } = true;
 
@@ -46,7 +60,8 @@ namespace WrcRivalOverlay.Host
         /// <summary>The rally matched last, in <see cref="LastClubId"/>.</summary>
         public string? LastRallyId { get; set; }
 
-        /// <summary>The rally matched last, or null when either half is missing.</summary>
+        /// <summary>The rally matched last, or null when either half is missing. Not saved: the two ids are.</summary>
+        [JsonIgnore]
         public PreviousRally? LastRally => LastClubId != null && LastRallyId != null ? new PreviousRally(LastClubId, LastRallyId) : null;
 
         public OverlayCorner Corner { get; set; } = OverlayCorner.TopRight;
@@ -103,7 +118,17 @@ namespace WrcRivalOverlay.Host
         /// <summary>Whether RaceNet answers are saved for making test fixtures. Under Advanced.</summary>
         public bool SaveRaceNetData { get; set; }
 
-        public PluginSettings Clone() => (PluginSettings)MemberwiseClone();
+        /// <summary>Drops the copy of <see cref="LastRally"/> that older builds saved. The two ids it was made from are loaded anyway.</summary>
+        [OnDeserialized]
+        internal void OnDeserialized(StreamingContext context) => _unknownKeys.Remove(nameof(LastRally));
+
+        /// <summary>A copy that shares nothing with this one, unknown keys included.</summary>
+        public PluginSettings Clone()
+        {
+            var copy = (PluginSettings)MemberwiseClone();
+            copy._unknownKeys = _unknownKeys.ToDictionary(pair => pair.Key, pair => pair.Value?.DeepClone());
+            return copy;
+        }
 
         /// <summary>
         /// Brings every value into its range, so a hand-edited or old settings file can't break the tower. A colour
