@@ -1,7 +1,10 @@
-# Runs the tests. A pushed v* tag and a manual run also build the plugin and the standalone app on Windows, zip both,
-# smoke-test the app on the Windows runner, and keep the zips and the smoke test's screenshots and logs as workflow
-# artifacts. Only a pushed v* tag publishes the two zips as a GitHub release, from a job of its own that alone holds
-# a token that can write.
+# Runs the tests. A pushed v* tag and a manual run also build the plugin and the standalone app on Windows and zip
+# both. Only a pushed v* tag publishes the two zips as a GitHub release, from a job of its own that alone holds a
+# token that can write.
+#
+# The workflow is kept small on purpose, to spare the account's Actions minutes and storage. The zips stay as a
+# workflow artifact for a few days only. The smoke test, which starts the built app on the Windows runner and keeps
+# screenshots and logs, runs only when a manual run ticks its box.
 #
 # SimHub's DLLs are not ours to publish, so the job extracts them from SimHub's own installer, downloaded from its
 # GitHub release. It checks the six reference files against the hashes in lib/simhub/README.md and copies them into
@@ -16,9 +19,19 @@ on:
     tags: ['v*']
   pull_request:
   workflow_dispatch:
+    inputs:
+      smoke_test:
+        description: Also start the built app on the runner and keep its screenshots and logs
+        type: boolean
+        default: false
 
 permissions:
   contents: read
+
+# A new push to a pull request stops the run for the push before it.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   SIMHUB_VERSION: 9.13.8
@@ -187,15 +200,17 @@ jobs:
           "plugin=$plugin" >> $env:GITHUB_OUTPUT
           "standalone=$standalone" >> $env:GITHUB_OUTPUT
 
-      # The first run of the app's window anywhere. It writes what it saw to the smoke-test artifact below.
+      # Only when a manual run asks for it. It writes what it saw to the smoke-test artifact below.
       - name: Smoke-test the app
+        if: github.event_name == 'workflow_dispatch' && inputs.smoke_test
         timeout-minutes: 10
         shell: pwsh
         env:
           STANDALONE: ${{ steps.zip.outputs.standalone }}
         run: ./tools/ci/smoke-test.ps1 -Zip $env:STANDALONE -OutDir (Join-Path $env:RUNNER_TEMP 'smoke-test')
 
-      # Both artifacts upload even when the smoke test fails. gh run download fetches them.
+      # Both artifacts upload even when the smoke test fails. gh run download fetches them. A tag's zips live on in
+      # its release, and a manual run's zips are for trying a build now, so neither needs to stay long.
       - name: Keep the zips
         if: always() && steps.zip.outcome == 'success'
         uses: actions/upload-artifact@v7
@@ -205,14 +220,16 @@ jobs:
             ${{ steps.zip.outputs.plugin }}
             ${{ steps.zip.outputs.standalone }}
           if-no-files-found: error
+          retention-days: 7
 
       - name: Keep the smoke test's screenshots and logs
-        if: always() && steps.version.outcome == 'success'
+        if: always() && steps.version.outcome == 'success' && github.event_name == 'workflow_dispatch' && inputs.smoke_test
         uses: actions/upload-artifact@v7
         with:
           name: smoke-test-${{ steps.version.outputs.version }}
           path: ${{ runner.temp }}/smoke-test
           if-no-files-found: warn
+          retention-days: 3
 
   # The only job with a token that can write. It runs nothing from the repository: it fetches the build job's zips
   # and attaches them to a new release.
