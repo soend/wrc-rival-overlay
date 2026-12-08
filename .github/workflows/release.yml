@@ -115,10 +115,10 @@ jobs:
           $stage = Join-Path $env:RUNNER_TEMP 'package'
           New-Item -ItemType Directory -Force $stage | Out-Null
           # The same files tools/install-from-source.ps1 copies. Newtonsoft.Json and SimHub's DLLs stay SimHub's.
-          foreach ($name in 'WrcRivalOverlay.Plugin', 'WrcRivalOverlay.Core', 'WrcRivalOverlay.Web') {
+          foreach ($name in 'WrcRivalOverlay.Plugin', 'WrcRivalOverlay.Host', 'WrcRivalOverlay.Core', 'WrcRivalOverlay.Web') {
             foreach ($ext in '.dll', '.pdb') { Copy-Item (Join-Path $out "$name$ext") $stage }
           }
-          $zip = "WrcRivalTower-$version.zip"
+          $zip = "WrcRivalOverlay-Plugin-$version.zip"
           Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip
           "file=$zip" >> $env:GITHUB_OUTPUT
 

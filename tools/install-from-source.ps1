@@ -33,6 +33,7 @@ $repo = Split-Path -Parent $PSScriptRoot
 # Copied into the SimHub folder. Newtonsoft.Json and SimHub's own assemblies are SimHub's and stay as they are.
 $pluginFiles = @(
     'WrcRivalOverlay.Plugin.dll', 'WrcRivalOverlay.Plugin.pdb',
+    'WrcRivalOverlay.Host.dll', 'WrcRivalOverlay.Host.pdb',
     'WrcRivalOverlay.Core.dll', 'WrcRivalOverlay.Core.pdb',
     'WrcRivalOverlay.Web.dll', 'WrcRivalOverlay.Web.pdb'
 )

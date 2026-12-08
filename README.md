@@ -46,7 +46,7 @@ You need SimHub installed and run at least once before you start.
 
 1. Open the [Releases page](https://github.com/soend/wrc-rival-overlay/releases/latest). It opens on the newest version.
 2. Scroll down to Assets at the bottom of the release.
-3. Click `WrcRivalTower-v<version>.zip`, for example `WrcRivalTower-v0.1.0.zip`. Ignore the two "Source code" links. They hold the code, not the plugin.
+3. Click `WrcRivalOverlay-Plugin-v<version>.zip`, for example `WrcRivalOverlay-Plugin-v0.1.0.zip`. Ignore the two "Source code" links. They hold the code, not the plugin.
 
 The zip lands in your Downloads folder.
 
@@ -64,11 +64,13 @@ If it is not there, right-click the SimHub shortcut on your desktop or Start men
 
 1. Close SimHub completely. It keeps running as an icon next to the clock, so close it there too.
 2. Open the zip: double-click it, or right-click and choose Extract All.
-3. Select all six files in it:
+3. Select all eight files in it:
 
    ```
    WrcRivalOverlay.Core.dll
    WrcRivalOverlay.Core.pdb
+   WrcRivalOverlay.Host.dll
+   WrcRivalOverlay.Host.pdb
    WrcRivalOverlay.Plugin.dll
    WrcRivalOverlay.Plugin.pdb
    WrcRivalOverlay.Web.dll
@@ -249,11 +251,11 @@ When a new version comes out, the plugin tells you with a Windows notification a
 
 To update, download the newer zip and repeat [Copy the files into SimHub](#3-copy-the-files-into-simhub). When Windows asks, choose Replace the files in the destination. Your settings and RaceNet sign-in are kept.
 
-To uninstall, press Sign out first if you want the RaceNet token removed too. Then close SimHub and delete the six `WrcRivalOverlay.*` files from the SimHub folder.
+To uninstall, press Sign out first if you want the RaceNet token removed too. Then close SimHub and delete the eight `WrcRivalOverlay.*` files from the SimHub folder.
 
 ## Troubleshooting
 
-- If SimHub does not list the plugin, Windows may be blocking the files you downloaded. Close SimHub, right-click the zip, choose Properties, tick Unblock at the bottom of the General tab and press OK. Then open or extract the zip again and copy the six files from it into the SimHub folder, replacing the old ones.
+- If SimHub does not list the plugin, Windows may be blocking the files you downloaded. Close SimHub, right-click the zip, choose Properties, tick Unblock at the bottom of the General tab and press OK. Then open or extract the zip again and copy the eight files from it into the SimHub folder, replacing the old ones.
 - If the sign-in window fails to open, and you are on Windows 10, install WebView2 from [Microsoft](https://go.microsoft.com/fwlink/p/?LinkId=2124703) and try again. If it still fails, or you are on Windows 11, your SimHub may be newer than the plugin expects. Report your SimHub version on the [Issues page](https://github.com/soend/wrc-rival-overlay/issues).
 - If the browser source stays empty, turn on Show test tower first, because the tower hides outside a stage. If it still shows nothing, check that Tower on is ticked and that the browser source has the same address as the plugin's screen.
 - If the tower stays hidden during a club stage or a Time Trial run, first check that SimHub is receiving data from the game. If it is not, see [Set up EA Sports WRC in SimHub](#set-up-ea-sports-wrc-in-simhub). Otherwise check the status line on the plugin's screen, which says why. If it reads "No open club rally has a stage you have not driven on this route with this car class.", check Pinned club. A club you pinned for an earlier rally may still be set. See [Pinning a club](#pinning-a-club).
@@ -274,6 +276,7 @@ The repo has four projects:
 | --- | --- | --- |
 | `WrcRivalOverlay.Core` | .NET Standard 2.0 | RaceNet client, stage identification, rival selection, gaps and the overlay page. No SimHub or Windows code. |
 | `WrcRivalOverlay.Web` | .NET Standard 2.0 | The local web server that serves the page and pushes the tower state to it |
+| `WrcRivalOverlay.Host` | .NET Standard 2.0 | The plugin's code that needs neither SimHub nor WPF: running the tower, settings, RaceNet sign-in, the status line and the update check |
 | `WrcRivalOverlay.Plugin` | .NET Framework 4.8 | The SimHub plugin, its settings screen and the sign-in window |
 | `WrcRivalOverlay.Replay` | .NET 10 | Development tool. Plays a saved SimHub recording and saved RaceNet responses through the core and serves the tower in a browser, without the game. The tests use it. |
 
@@ -290,7 +293,7 @@ The tests need none of SimHub's DLLs, so on a fresh clone without them you can r
 dotnet test tests/WrcRivalOverlay.Core.Tests
 ```
 
-The plugin builds on Linux too, settings screen included. Its code that needs neither SimHub nor WPF lives in `src/WrcRivalOverlay.Plugin/Logic` and is tested on Linux. On a Windows PC with SimHub, `tools/install-from-source.ps1` pulls, builds and copies the plugin into SimHub in one go. It is for working on the plugin. To just use it, install a release as above.
+The plugin builds on Linux too, settings screen included. Its code that needs neither SimHub nor WPF lives in `src/WrcRivalOverlay.Host` and is tested on Linux. On a Windows PC with SimHub, `tools/install-from-source.ps1` pulls, builds and copies the plugin into SimHub in one go. It is for working on the plugin. To just use it, install a release as above.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools\install-from-source.ps1
