@@ -89,14 +89,15 @@ namespace WrcRivalOverlay.App.Logic
         /// <summary>Shows the current appearance on the step showing now. Call it after a settings change.</summary>
         public void Refresh()
         {
+            // Read before taking the lock: the settings come from TowerCharge, which has a lock of its own.
+            var appearance = Settings().ToAppearance();
             lock (_lock)
             {
                 var state = _state;
                 if (state?.Appearance == null || _server == null)
                     return;
                 _state = new OverlayState(state.Phase, state.Source, state.Stage, state.Rows, state.PositionLine, state.SplitSeq,
-                    Settings().ToAppearance(), state.Mode ?? OverlayMode.Club, state.Notice, state.Order ?? OverlayOrder.Rally,
-                    state.Standings);
+                    appearance, state.Mode ?? OverlayMode.Club, state.Notice, state.Order ?? OverlayOrder.Rally, state.Standings);
                 _server.Publish(_state);
             }
         }
