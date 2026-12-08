@@ -60,16 +60,18 @@ html, body {
 
 .tower {
   position: absolute;
-  /* The two time columns, wide enough for the times and for their headings. */
-  --col-stage: max(calc(124px * var(--t-times)), calc(90px * var(--t-heads)));
-  --col-rally: max(calc(116px * var(--t-times)), calc(90px * var(--t-heads)));
+  /* The two time columns, wide enough for the times and for their headings: "Stage" with its arrow is 74px at 100%. */
+  --col-stage: max(calc(124px * var(--t-times)), calc(76px * var(--t-heads)));
+  --col-rally: max(calc(116px * var(--t-times)), calc(76px * var(--t-heads)));
   /* A row is as tall as its biggest text needs. */
   --row-k: max(var(--t-names), var(--t-pos), var(--t-times));
-  /* 580px at the default sizes. Wide enough for the rows' padding, gaps and columns, and for the headings line,
-     whose progress text such as "Standings after SS11 of 12" needs about 296px. */
+  /* Room the headings line's progress text needs at 100%: "Split 1 not reached" on the tower. The board's
+     standings line needs more, so only the board sets more. */
+  --progress-room: 200px;
+  /* 580px at the default sizes. Wide enough for the rows' padding, gaps and columns, and for the headings line. */
   width: max(
     calc(52px + 66px * var(--t-pos) + 222px * var(--t-names) + var(--col-stage) + var(--col-rally)),
-    calc(44px + 296px * var(--t-heads) + var(--col-stage) + var(--col-rally)));
+    calc(44px + var(--progress-room) * var(--t-heads) + var(--col-stage) + var(--col-rally)));
   padding: 8px 8px 0;
   font-family: "Tower Sans", "Titillium Web", "Segoe UI", "Arial", sans-serif;
   font-weight: 700;
@@ -218,8 +220,10 @@ html, body {
 /* The standings board between stages: each driver's time, then the gap to the leader. */
 .board .row .gap { font-size: calc(24px * var(--t-times)); }
 .board .row.apart { margin-top: 10px; }
-/* Bigger than the tower's progress line, so viewers can tell the board is the standings. */
-.board .progress { font-size: calc(24px * var(--t-heads)); color: var(--ink); }
+/* "Standings after SS11 of 12", longer than the tower's progress text. */
+.board { --progress-room: 270px; }
+/* Brighter than the tower's progress line, so viewers can tell the board is the standings. */
+.board .progress { color: var(--ink); }
 
 /* A Time Trial has no rally total, so one gap column. */
 .tt .cols { grid-template-columns: minmax(0, 1fr) var(--col-stage); }
