@@ -1,12 +1,29 @@
 <ui:FluentWindow x:Class="WrcRivalOverlay.App.MainWindow"
+                 x:ClassModifier="internal"
                  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-                 xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
-                 Title="WRC rival tower" Height="600" Width="800"
+                 xmlns:views="clr-namespace:WrcRivalOverlay.App.Views"
+                 Title="WRC rival tower" Width="980" Height="700" MinWidth="760" MinHeight="560"
                  ExtendsContentIntoTitleBar="True" WindowBackdropType="Mica">
     <DockPanel>
-        <ui:TitleBar DockPanel.Dock="Top" Title="WRC rival tower" />
-        <wv2:WebView2 x:Name="Preview" />
+        <ui:TitleBar x:Name="AppTitleBar" DockPanel.Dock="Top" Title="WRC rival tower" />
+
+        <!-- The tabs are headers only. The views below stay loaded and only change visibility, so the live pictures
+             keep their browsers when another tab is chosen. -->
+        <TabControl x:Name="Tabs" DockPanel.Dock="Top" Margin="16,0,16,0" VerticalAlignment="Top"
+                    SelectionChanged="Tabs_SelectionChanged">
+            <TabItem Header="Dashboard" AutomationProperties.Name="Dashboard" />
+            <TabItem Header="Tower" AutomationProperties.Name="Tower" />
+            <TabItem Header="Appearance" AutomationProperties.Name="Appearance" />
+            <TabItem Header="More" AutomationProperties.Name="More" />
+        </TabControl>
+
+        <Grid>
+            <views:DashboardView x:Name="DashboardView" />
+            <views:TowerView x:Name="TowerView" Visibility="Collapsed" />
+            <views:AppearanceView x:Name="AppearanceView" Visibility="Collapsed" />
+            <views:MoreView x:Name="MoreView" Visibility="Collapsed" />
+        </Grid>
     </DockPanel>
 </ui:FluentWindow>

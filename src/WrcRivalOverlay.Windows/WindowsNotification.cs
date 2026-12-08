@@ -9,6 +9,7 @@ namespace WrcRivalOverlay.Windows
     /// <summary>
     /// Raises a Windows notification through a tray icon's balloon, which Windows 10 and 11 show as a toast. The icon
     /// goes away after a minute. Clicking the notification brings SimHub to the front, or does what the caller asked.
+    /// The app always says what a click does.
     /// <para>Log lines start with <c>Notification: </c>.</para>
     /// </summary>
     internal static class WindowsNotification
@@ -22,7 +23,7 @@ namespace WrcRivalOverlay.Windows
             var dispatcher = WpfApplication.Current?.Dispatcher;
             if (dispatcher == null)
             {
-                log("Notification: not shown, SimHub has no WPF dispatcher.");
+                log("Notification: not shown, there is no WPF dispatcher.");
                 return;
             }
             dispatcher.BeginInvoke(new Action(() =>

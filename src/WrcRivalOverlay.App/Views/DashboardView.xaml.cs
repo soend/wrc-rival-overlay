@@ -1,0 +1,197 @@
+using System;
+using System.Runtime.InteropServices;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Shapes;
+using WrcRivalOverlay.App.Logic;
+using WrcRivalOverlay.Host;
+using WrcRivalOverlay.Windows;
+
+namespace WrcRivalOverlay.App.Views
+{
+    /// <summary>
+    /// The Dashboard tab: the status row with its button, the update banner, Tower on, the ready check, the browser
+    /// source address, and the live picture of the tower with Show test tower. It shows what <see cref="AppStatus"/>
+    /// says and hands each click to the runner. Log lines start with <c>Dashboard: </c>.
+    /// </summary>
+    internal sealed partial class DashboardView : UserControl, IAppView
+    {
+        private AppViewContext? _context;
+        private AppStatus? _status;
+
+        // While an action the Dashboard started runs, its button stays disabled.
+        private bool _rowButtonBusy;
+        private bool _signOutBusy;
+        private bool _removeBusy;
+
+        public DashboardView()
+        {
+            InitializeComponent();
+        }
+
+        public void Attach(AppViewContext context)
+        {
+            _context = context;
+            Picture.Use(context.PreviewBrowser, context.Log);
+        }
+
+        public void Show(AppStatus status)
+        {
+            _status = status;
+            var row = status.Row;
+            Headline.Text = row.Headline;
+            SecondLine.Text = row.SecondLine;
+            SecondLine.Visibility = row.SecondLine.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+            RowBorder.SetResourceReference(Border.BackgroundProperty, StatusColors.Background(row.Tone));
+            RowMark.SetResourceReference(Shape.FillProperty, StatusColors.Mark(row.Tone));
+            var buttonText = ButtonText(row.Button);
+            RowButton.Content = buttonText;
+            RowButton.Visibility = buttonText == null ? Visibility.Collapsed : Visibility.Visible;
+            RowButton.IsEnabled = !_rowButtonBusy && (row.Button != StatusButton.SignIn || status.CanSignIn);
+
+            var update = status.Update;
+            UpdateBanner.Visibility = update == null ? Visibility.Collapsed : Visibility.Visible;
+            UpdateText.Text = update == null ? "" : UpdateChecker.NoticeTitle(update) + ".";
+
+            TowerOn.IsChecked = status.Settings.TowerOn;
+
+            ShowLine(status.RaceNet, RaceNetMark, RaceNetGlyph, RaceNetText);
+            SignOut.Visibility = status.CanSignOut || _signOutBusy ? Visibility.Visible : Visibility.Collapsed;
+            SignOut.IsEnabled = !_signOutBusy;
+            ShowLine(status.Telemetry, TelemetryMark, TelemetryGlyph, TelemetryText);
+            RemoveTelemetry.Visibility = status.CanRemoveTelemetry || _removeBusy ? Visibility.Visible : Visibility.Collapsed;
+            RemoveTelemetry.IsEnabled = !_removeBusy;
+            ShowLine(status.Game, GameMark, GameGlyph, GameText);
+            ShowLine(status.Stage, StageMark, StageGlyph, StageText);
+
+            if (Address.Text != status.BrowserSourceAddress)
+                Address.Text = status.BrowserSourceAddress;
+            Picture.ShowAddress(status.BrowserSourceAddress);
+            TestTower.IsChecked = status.TestTowerShowing;
+        }
+
+        private static string? ButtonText(StatusButton button)
+        {
+            switch (button)
+            {
+                case StatusButton.SwitchTelemetryOn:
+                    return "Switch telemetry on";
+                case StatusButton.MoveTelemetryToFreePort:
+                    return "Move to a free port";
+                case StatusButton.SignIn:
+                    return "Sign in to RaceNet";
+                default:
+                    return null;
+            }
+        }
+
+        private static void ShowLine(ReadyLine line, Ellipse mark, TextBlock glyph, TextBlock text)
+        {
+            text.Text = line.Text;
+            mark.SetResourceReference(Shape.FillProperty, StatusColors.Ready(line.Mark));
+            glyph.Text = line.Mark == ReadyMark.Fine ? "✓" : line.Mark == ReadyMark.NeedsAttention ? "!" : "…";
+        }
+
+        private async void RowButton_Click(object sender, RoutedEventArgs e)
+        {
+            var context = _context;
+            var button = _status?.Row.Button ?? StatusButton.None;
+            if (context == null || _rowButtonBusy || button == StatusButton.None)
+                return;
+            _rowButtonBusy = true;
+            RowButton.IsEnabled = false;
+            try
+            {
+                switch (button)
+                {
+                    case StatusButton.SwitchTelemetryOn:
+                        await context.Runner.SwitchTelemetryOn();
+                        break;
+                    case StatusButton.MoveTelemetryToFreePort:
+                        await context.Runner.MoveTelemetryToFreePort();
+                        break;
+                    case StatusButton.SignIn:
+                        await context.Runner.SignInAsync();
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                context.Log("Dashboard: " + button + " failed: " + ex);
+            }
+            finally
+            {
+                _rowButtonBusy = false;
+                Refresh();
+            }
+        }
+
+        private async void SignOut_Click(object sender, RoutedEventArgs e)
+        {
+            var context = _context;
+            if (context == null || _signOutBusy)
+                return;
+            _signOutBusy = true;
+            SignOut.IsEnabled = false;
+            await Run(context, "signing out", () => context.Runner.SignOutAsync());
+            _signOutBusy = false;
+            Refresh();
+        }
+
+        private async void RemoveTelemetry_Click(object sender, RoutedEventArgs e)
+        {
+            var context = _context;
+            if (context == null || _removeBusy)
+                return;
+            _removeBusy = true;
+            RemoveTelemetry.IsEnabled = false;
+            await Run(context, "removing telemetry", () => context.Runner.RemoveTelemetry());
+            _removeBusy = false;
+            Refresh();
+        }
+
+        private void TowerOn_Click(object sender, RoutedEventArgs e) => _context?.Runner.SetTowerOn(TowerOn.IsChecked == true);
+
+        private void TestTower_Click(object sender, RoutedEventArgs e) => _context?.Runner.ShowTestTower(TestTower.IsChecked == true);
+
+        private void CopyAddress_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                Clipboard.SetText(Address.Text);
+            }
+            catch (ExternalException ex)
+            {
+                // Another program holds the clipboard.
+                _context?.Log("Dashboard: could not copy the address: " + ex.Message);
+            }
+        }
+
+        private void UpdateLink_Click(object sender, RoutedEventArgs e)
+        {
+            var update = _status?.Update;
+            if (update != null && _context != null)
+                WindowsNotification.OpenPage(update.Page, _context.Log);
+        }
+
+        private static async Task Run(AppViewContext context, string what, Func<Task> action)
+        {
+            try
+            {
+                await action();
+            }
+            catch (Exception e)
+            {
+                context.Log("Dashboard: " + what + " failed: " + e);
+            }
+        }
+
+        /// <summary>Shows the latest status again, so a finished action's button comes back at once.</summary>
+        private void Refresh()
+        {
+            if (_context != null)
+                Show(_context.Runner.Status);
+        }
+    }
+}

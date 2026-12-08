@@ -14,7 +14,16 @@
     <AssemblyName>WrcRivalOverlay</AssemblyName>
     <!-- The version the app shows is the git commit, stamped by StampGitCommit below. -->
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <!-- Drawn from the plugin's icon art by hand. The PNGs beside it are the same picture for the tray and title bar. -->
+    <ApplicationIcon>Assets\WrcRivalOverlay.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Program.Main starts the app, so App.xaml is built as a page and the build writes no Main of its own. -->
+    <ApplicationDefinition Remove="App.xaml" />
+    <Page Include="App.xaml" />
+    <Resource Include="Assets\icon-*.png" />
+  </ItemGroup>
 
   <ItemGroup>
     <!-- net48 reference assemblies, so the app builds without the .NET Framework targeting pack installed. -->
@@ -29,6 +38,18 @@
   <ItemGroup>
     <!-- The update check's HTTP client. -->
     <Reference Include="System.Net.Http" />
+    <!-- DPAPI for signin.dat. -->
+    <Reference Include="System.Security" />
+    <!-- The notification balloon, the list of screens and WebView2's background colour. -->
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Windows-only code the plugin uses too. -->
+    <Compile Include="..\WrcRivalOverlay.Windows\DpapiProtector.cs" LinkBase="Windows" />
+    <Compile Include="..\WrcRivalOverlay.Windows\WindowsNotification.cs" LinkBase="Windows" />
+    <Compile Include="..\WrcRivalOverlay.Windows\NamedSignal.cs" LinkBase="Windows" />
   </ItemGroup>
 
   <ItemGroup>
