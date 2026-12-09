@@ -217,7 +217,7 @@
 
         <!-- The live picture sits outside any scrolling: the browser draws over whatever would scroll over it. -->
         <StackPanel Grid.Column="2">
-            <views:TowerPicture x:Name="Picture" Zoomed="True" />
+            <views:TowerPicture x:Name="Picture" ShowsSettings="True" />
             <TextBlock Style="{StaticResource Small}" Margin="2,8,0,0"
                        Text="A close-up test tower that only this window shows. It never goes out on stream." />
             <ui:Button x:Name="Reset" Margin="0,10,0,0" Content="{x:Static host:SettingsTexts.ResetAppearance}"

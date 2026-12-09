@@ -186,7 +186,7 @@ The window follows Windows' light or dark setting. It has four tabs: Dashboard, 
 - A banner when a newer release is out, with a link to its page.
 - On the left: Tower on, then the ready check with one line each for RaceNet, game telemetry, the game and the stage. Each line has a mark for fine, waiting or needs attention. The RaceNet line carries Sign out. The telemetry line shows the port and the control that removes the entries from the game's config.
 - Under the ready check: the browser source address with Copy, and a short browser-source setup hint (1920 by 1080, transparent, recovers by itself if Streamlabs or OBS starts before WRC rival tower).
-- On the right: a live picture of the tower as the browser source shows it, with a subtle "Nothing showing" placeholder while hidden, and Show test tower under it.
+- On the right: a live picture of the tower as the browser source shows it, with a subtle "Nothing showing" placeholder while hidden, and Show test tower under it. The picture is a close-up: the tower fills its 4 by 3 frame, in the frame's corner that matches the tower's corner of the page, wherever the tower sits and whatever its size. The whole 1920 by 1080 page in a frame that small draws the tower too small to read.
 
 ### Tower
 
@@ -196,7 +196,7 @@ Rivals per side, Tower order, Pinned club with Load my clubs and Show test tower
 
 The controls on the left in three groups: place and size, Colours, and Text sizes. The live picture of the tower sits on the right and changes as the controls move. Reset appearance is under the picture.
 
-The live picture replaces a preview window. The app has none. On Appearance, it shows a zoomed-in view of the tower driven by a local-only test preview that never goes out to Streamlabs, so text sizes, colours and opacity stay legible and editing them never puts a test tower on stream. Both live pictures use the app's own `app-preview` WebView2 profile folder.
+The live picture replaces a preview window. The app has none. On Appearance, it shows a close-up of the tower driven by a local-only test preview that never goes out to Streamlabs, so text sizes, colours and opacity stay legible and editing them never puts a test tower on stream. This close-up stays true to the settings: it keeps the tower's real distance from the page's edges, and a tower at 100% fills the frame while a smaller one shows smaller. A tower set larger than 100% is fitted into the frame, not cut off. Both live pictures use the app's own `app-preview` WebView2 profile folder.
 
 ### More
 

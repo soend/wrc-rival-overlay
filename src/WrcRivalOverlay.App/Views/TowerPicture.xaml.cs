@@ -8,8 +8,9 @@ using Microsoft.Web.WebView2.Core;
 namespace WrcRivalOverlay.App.Views
 {
     /// <summary>
-    /// A live picture of the tower: the served page in a WebView2, scaled to fit a 16 by 9 frame, with "Nothing
-    /// showing" in its place while the page shows nothing. The page itself says when it shows something, through a
+    /// A live picture of the tower: the served page in a WebView2, in a 4 by 3 frame that shows a close-up of the
+    /// tower, with "Nothing showing" in its place while the page shows nothing. The whole 1920
+    /// by 1080 page in a frame this size would draw the tower too small to read. The page itself says when it shows something, through a
     /// small script that watches its tower and notice for the <c>hidden</c> attribute.
     /// <para>
     /// When WebView2 cannot start, because its runtime is missing or its profile folder cannot be made, the frame says
@@ -43,23 +44,69 @@ namespace WrcRivalOverlay.App.Views
   });
 })();";
 
-        // Runs in the page before its own script, for a zoomed picture. Shows the quarter of the 1920 by 1080 page at
-        // the tower's corner, twice as big. The page sizes its canvas with an inline transform on every resize, so this
-        // overrides it from a style sheet with !important. The corner comes from the tower's own inline position: the
-        // page sets "left" only for a left corner and "bottom" only for a bottom one.
-        private const string ZoomScript = @"(function () {
-  var style = null;
+        // Runs in the page before its own script. Shows a close-up of the tower, enlarged until the tower and a small
+        // gap around it fill the frame, and at most six times the size the whole 1920 by 1080 page would have. The
+        // tower sits in the frame's corner that matches its corner of the page, which comes from the tower's own
+        // inline position: the page sets "left" only for a left corner and "bottom" only for a bottom one. The page
+        // sizes its canvas with an inline transform on every resize, so this overrides it from a style sheet with
+        // !important.
+        // Between changes to the tower's place and size the close-up only ever pulls back, so a line that comes and
+        // goes in the tower does not make the picture pump.
+        // With SHOWS_SETTINGS true the picture is true to the tower's settings: it keeps the tower's real distance
+        // from the page's edges, and frames a tower set smaller than 100% as if it were at 100%, so Distance from
+        // edges and Size both show. With false the tower fills the frame wherever it sits and whatever its size.
+        private const string CloseUpScript = @"(function () {
+  var showsSettings = SHOWS_SETTINGS;
+  var MOST = 6, GAP = 20;
+  var style = null, held = null, heldFor = '';
+  function shown() {
+    var tower = document.getElementById('tower');
+    var notice = document.getElementById('notice');
+    if (tower && !tower.hidden) return tower;
+    if (notice && !notice.hidden) return notice;
+    return null;
+  }
   function apply() {
     if (!style) return;
-    var el = document.getElementById('tower');
-    var notice = document.getElementById('notice');
-    if ((!el || el.hidden) && notice && !notice.hidden) el = notice;
-    var right = !el || el.style.left === '';
-    var bottom = !!el && el.style.bottom !== '';
+    var canvas = document.getElementById('canvas');
+    var el = shown();
+    if (!canvas || !el) {
+      held = null;
+      heldFor = '';
+      return;
+    }
     var w = window.innerWidth, h = window.innerHeight;
-    var z = Math.min(w / 1920, h / 1080) * 2;
-    var x = right ? w - 1920 * z : 0;
-    var y = bottom ? h - 1080 * z : 0;
+    var fit = Math.min(w / 1920, h / 1080);
+    var c = canvas.getBoundingClientRect(), r = el.getBoundingClientRect();
+    var k = c.width / 1920;
+    if (!(fit > 0) || !(k > 0) || !(r.width > 0) || !(r.height > 0)) return;
+    var right = el.style.left === '';
+    var bottom = el.style.bottom !== '';
+    // The tower's box on the page, in the page's own pixels.
+    var L = (r.left - c.left) / k, T = (r.top - c.top) / k, R = (r.right - c.left) / k, B = (r.bottom - c.top) / k;
+    // How far the tower's near edges sit from the frame's edges, and the size to make room for.
+    var mx = GAP, my = GAP, tw = R - L, th = B - T;
+    if (showsSettings) {
+      mx = right ? 1920 - R : L;
+      my = bottom ? 1080 - B : T;
+      var m = /scale\(([0-9.]+)\)/.exec(el.style.transform);
+      var s = m ? parseFloat(m[1]) : 1;
+      if (s > 0 && s < 1) {
+        tw /= s;
+        th /= s;
+      }
+    }
+    var want = Math.min(w / (fit * (mx + tw + GAP)), h / (fit * (my + th + GAP)));
+    want = Math.max(1, Math.min(MOST, want));
+    var key = el.id + '|' + el.style.cssText + '|' + w + 'x' + h;
+    if (key !== heldFor) {
+      heldFor = key;
+      held = null;
+    }
+    held = held === null ? want : Math.min(held, want);
+    var z = fit * held;
+    var x = right ? w - (mx + R) * z : (mx - L) * z;
+    var y = bottom ? h - (my + B) * z : (my - T) * z;
     var css = '#canvas{transform-origin:0 0 !important;transform:translate(' + x + 'px,' + y + 'px) scale(' + z + ') !important}';
     if (style.textContent !== css) style.textContent = css;
   }
@@ -69,6 +116,13 @@ namespace WrcRivalOverlay.App.Views
     apply();
     new MutationObserver(apply).observe(document.documentElement, { attributes: true, subtree: true, attributeFilter: ['style', 'hidden'] });
     window.addEventListener('resize', apply);
+    if (window.ResizeObserver) {
+      var sizes = new ResizeObserver(apply);
+      ['tower', 'notice'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) sizes.observe(el);
+      });
+    }
   });
 })();";
 
@@ -112,7 +166,7 @@ namespace WrcRivalOverlay.App.Views
             SizeChanged += (s, e) =>
             {
                 if (e.WidthChanged)
-                    Frame.Height = Math.Round(e.NewSize.Width * 9 / 16);
+                    Frame.Height = Math.Round(e.NewSize.Width * 3 / 4);
             };
             IsVisibleChanged += (s, e) =>
             {
@@ -122,10 +176,10 @@ namespace WrcRivalOverlay.App.Views
         }
 
         /// <summary>
-        /// Shows the tower's corner of the page at twice the size, for the Appearance tab. Set in XAML, before the
-        /// browser starts.
+        /// Keeps the picture true to the tower's settings, so its distance from the edges and its size show. For the
+        /// Appearance tab. Without it the tower always fills the frame. Set in XAML, before the browser starts.
         /// </summary>
-        public bool Zoomed { get; set; }
+        public bool ShowsSettings { get; set; }
 
         /// <summary>Gives the picture its browser. It starts once the picture is visible.</summary>
         public void Use(PreviewBrowser browser, Action<string> log)
@@ -207,8 +261,8 @@ namespace WrcRivalOverlay.App.Views
                 core.ProcessFailed += OnProcessFailed;
                 await core.AddScriptToExecuteOnDocumentCreatedAsync(WatchScript);
                 await core.AddScriptToExecuteOnDocumentCreatedAsync(CheckerScript);
-                if (Zoomed)
-                    await core.AddScriptToExecuteOnDocumentCreatedAsync(ZoomScript);
+                await core.AddScriptToExecuteOnDocumentCreatedAsync(
+                    CloseUpScript.Replace("SHOWS_SETTINGS", ShowsSettings ? "true" : "false"));
                 if (_closed)
                     return;
                 _core = core;
