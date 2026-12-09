@@ -40,6 +40,12 @@ namespace WrcRivalOverlay.App.Logic
         /// <summary>"Save telemetry": every packet the game sends goes into a file, for making test data.</summary>
         public bool SaveTelemetry { get; set; }
 
+        /// <summary>
+        /// What the switch in the title bar chose: <see cref="ThemeChoice.Light"/> or <see cref="ThemeChoice.Dark"/>.
+        /// Null, or anything else, follows Windows.
+        /// </summary>
+        public string? Theme { get; set; }
+
         /// <summary>A copy that shares nothing with this one, unknown keys included.</summary>
         public AppSettings Clone()
         {

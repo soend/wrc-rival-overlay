@@ -178,7 +178,7 @@ Settled in [What the app does from start to exit](https://github.com/soend/wrc-r
 
 The mock-up the Driver chose from is `dev/prototype-app-window/index.html` on the `prototype/app-window` branch, variant D. It is drawn in HTML and wired to nothing. Its wording is replaced by [Texts](#texts).
 
-The window follows Windows' light or dark setting. It has four tabs: Dashboard, Tower, Appearance and More.
+The window follows Windows' light or dark setting until the switch in the title bar says otherwise. The switch is a button left of the window's own buttons, with a moon while the window is light and a sun while it is dark. A click changes the window to the other mode, and `app.json` keeps the choice as `Theme`, `light` or `dark`. A click back to the mode Windows itself is in saves nothing, and the window follows Windows again. The window has four tabs: Dashboard, Tower, Appearance and More.
 
 ### Dashboard
 
@@ -357,7 +357,7 @@ Each is captured with Save telemetry and Save RaceNet data on, and becomes a fix
 
 The app's first-run checklist. It is run once before first use on stream and again after changes to these parts:
 
-- the window and its four tabs, in Windows' light and dark setting
+- the window and its four tabs, in Windows' light and dark setting, and the title bar's switch between the two
 - the live picture of the tower on Dashboard and the zoomed-in local preview on Appearance
 - minimise to the tray, the one-time notification, notification click handling and the tray menu
 - the exit question (from X and from the tray, without WebView2 overlapping it)

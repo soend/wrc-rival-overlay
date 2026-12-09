@@ -5,6 +5,7 @@ using System.ComponentModel;
 using System.Linq;
 using System.Threading;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using WrcRivalOverlay.App.Logic;
@@ -12,6 +13,7 @@ using WrcRivalOverlay.App.Views;
 using FluentWindow = Wpf.Ui.Controls.FluentWindow;
 using Forms = System.Windows.Forms;
 using ImageIcon = Wpf.Ui.Controls.ImageIcon;
+using SymbolRegular = Wpf.Ui.Controls.SymbolRegular;
 
 namespace WrcRivalOverlay.App
 {
@@ -43,7 +45,8 @@ namespace WrcRivalOverlay.App
             _context = context;
             _requestExit = requestExit;
             InitializeComponent();
-            WindowTheme.Follow(this);
+            WindowTheme.Settled += ShowThemeSwitch;
+            WindowTheme.Follow(this, context.Runner.Status.AppSettings.Theme);
             _viewElements = new FrameworkElement[] { DashboardView, TowerView, AppearanceView, MoreView };
             _views = new IAppView[] { DashboardView, TowerView, AppearanceView, MoreView };
             foreach (var view in _views)
@@ -69,6 +72,25 @@ namespace WrcRivalOverlay.App
 
         /// <summary>Set when the app exits, so closing no longer asks.</summary>
         public bool AllowClose { get; set; }
+
+        // The switch changes the window to the other mode and app.json remembers it. A click back to Windows' own mode
+        // is remembered as nothing, and the window follows Windows again.
+        private void ThemeSwitch_Click(object sender, RoutedEventArgs e)
+        {
+            var saved = WindowTheme.Switch();
+            _context.Runner.ChangeAppSettings(s => s.Theme = saved);
+            _context.Log("Window: " + (saved == null ? "follows Windows' light or dark mode again." : "set to " + saved + " mode."));
+        }
+
+        // The switch shows where a click leads: a moon while the window is light, a sun while it is dark.
+        private void ShowThemeSwitch()
+        {
+            var dark = WindowTheme.IsDark;
+            ThemeSwitchIcon.Symbol = dark ? SymbolRegular.WeatherSunny24 : SymbolRegular.WeatherMoon24;
+            var name = dark ? "Switch to light mode" : "Switch to dark mode";
+            ThemeSwitch.ToolTip = name;
+            AutomationProperties.SetName(ThemeSwitch, name);
+        }
 
         /// <summary>
         /// Brings the exit question forward when it is open, and says whether it was. Set by the app. While the question

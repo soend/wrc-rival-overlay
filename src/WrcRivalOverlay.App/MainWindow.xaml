@@ -12,7 +12,18 @@
     <DockPanel>
         <!-- The mock-up's title bar: low, with the name small and dim. -->
         <ui:TitleBar x:Name="AppTitleBar" DockPanel.Dock="Top" Title="WRC rival tower" Height="34" Padding="12,0,8,0"
-                     Foreground="{DynamicResource SecondaryTextBrush}" />
+                     Foreground="{DynamicResource SecondaryTextBrush}">
+            <!-- The light and dark switch, left of the window's own buttons and the same size as one of them. The
+                 code sets its picture and its name: a moon while the window is light, a sun while it is dark. -->
+            <ui:TitleBar.TrailingContent>
+                <ui:Button x:Name="ThemeSwitch" Appearance="Transparent" BorderThickness="0" Width="44" Height="34"
+                           Padding="0" VerticalAlignment="Top" Click="ThemeSwitch_Click">
+                    <ui:Button.Icon>
+                        <ui:SymbolIcon x:Name="ThemeSwitchIcon" Symbol="WeatherMoon24" />
+                    </ui:Button.Icon>
+                </ui:Button>
+            </ui:TitleBar.TrailingContent>
+        </ui:TitleBar>
 
         <!-- The tabs are headers only. The views below stay loaded and only change visibility, so the live pictures
              keep their browsers when another tab is chosen. -->
