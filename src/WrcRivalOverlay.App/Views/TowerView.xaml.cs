@@ -11,15 +11,14 @@ namespace WrcRivalOverlay.App.Views
 {
     /// <summary>
     /// The Tower tab: which rivals the tower shows and how, the Time Trial settings, and what shows after the finish.
-    /// The pinned club and the Time Trial surface are on the Dashboard, in <see cref="BoardChoices"/>.
+    /// The pinned club, the Time Trial surface and the Time Trial rivals are on the Dashboard, in
+    /// <see cref="BoardChoices"/>.
     /// It shows the settings from each <see cref="AppStatus"/> and hands every change to the runner, as the plugin's
     /// screen hands it to its host. Log lines start with <c>Tower tab: </c>.
     /// </summary>
     internal sealed partial class TowerView : UserControl, IAppView
     {
         private static readonly string[] Orders = { SettingsTexts.RallyTime, SettingsTexts.StageTime };
-
-        private static readonly string[] Boards = { SettingsTexts.Friends, SettingsTexts.AllPlayers };
 
         private AppViewContext? _context;
 
@@ -35,7 +34,6 @@ namespace WrcRivalOverlay.App.Views
             InitializeComponent();
             RivalsPerSide.ItemsSource = new[] { 1, 2, 3 };
             TowerOrder.ItemsSource = Orders;
-            TimeTrialBoard.ItemsSource = Boards;
             StandingsRows.ItemsSource = Enumerable.Range(TowerSettings.MinStandingsRows,
                 TowerSettings.MaxStandingsRows - TowerSettings.MinStandingsRows + 1).ToList();
             _ready = true;
@@ -61,7 +59,6 @@ namespace WrcRivalOverlay.App.Views
                 TowerOrder.SelectedIndex = s.TowerOrder == Core.Gaps.TowerOrder.StageTime ? 1 : 0;
                 TestTower.IsChecked = status.TestTowerShowing;
                 TimeTrialOn.IsChecked = s.TimeTrialOn;
-                TimeTrialBoard.SelectedIndex = s.TimeTrialBoard == Core.Tower.TimeTrialBoard.Everyone ? 1 : 0;
                 ResultHold.Value = s.ResultHoldSeconds;
                 ResultHoldText.Text = s.ResultHoldSeconds + " s";
                 AlwaysShow.IsChecked = s.AlwaysShow;
@@ -111,14 +108,6 @@ namespace WrcRivalOverlay.App.Views
         private void TimeTrialOn_Click(object sender, RoutedEventArgs e)
         {
             Change(s => s.TimeTrialOn = TimeTrialOn.IsChecked == true);
-        }
-
-        private void TimeTrialBoard_SelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
-            if (TimeTrialBoard.SelectedIndex < 0)
-                return;
-            var board = TimeTrialBoard.SelectedIndex == 1 ? Core.Tower.TimeTrialBoard.Everyone : Core.Tower.TimeTrialBoard.Friends;
-            Change(s => s.TimeTrialBoard = board);
         }
 
         private void ResultHold_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)

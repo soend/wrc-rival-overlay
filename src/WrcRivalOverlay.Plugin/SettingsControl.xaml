@@ -152,7 +152,7 @@
                                 <TextBlock Text="Pinned club" VerticalAlignment="Center" />
                                 <ContentControl Style="{StaticResource Help}">
                                     <ContentControl.ToolTip>
-                                        <TextBlock Style="{StaticResource Tip}" Text="Only needed when two or more of your clubs run a rally on the same stage at the same time. Press Load my clubs, then pick the club you are racing in. Leave it on None the rest of the time." />
+                                        <TextBlock Style="{StaticResource Tip}" Text="Only needed when two or more of your clubs run a rally on the same stage at the same time. Press Load my clubs, then pick the club you are racing in. Leave it on Any of my clubs the rest of the time." />
                                     </ContentControl.ToolTip>
                                 </ContentControl>
                             </StackPanel>

@@ -5,14 +5,16 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using WrcRivalOverlay.App.Logic;
+using WrcRivalOverlay.Core.Tower;
 using WrcRivalOverlay.Host;
 
 namespace WrcRivalOverlay.App.Views
 {
     /// <summary>
-    /// The Dashboard's card for the two choices that decide which board the tower reads: the pinned club with Load my
-    /// clubs, and the Time Trial surface. The game tells the app neither, so they sit on the first tab, straight under
-    /// the status row. It shows the settings from each <see cref="AppStatus"/> and hands every change to the runner.
+    /// The Dashboard's two cards for the choices that decide which board the tower reads. "Driving a club rally?" holds
+    /// the pinned club with Load my clubs, and "Driving a Time Trial?" holds the surface and the rivals. The game tells
+    /// the app none of them, so they sit on the first tab, straight under the status row, each under the question that
+    /// says when it matters. It shows the settings from each <see cref="AppStatus"/> and hands every change to the runner.
     /// Log lines start with <c>Dashboard: </c>.
     /// </summary>
     internal sealed partial class BoardChoices : UserControl
@@ -39,6 +41,8 @@ namespace WrcRivalOverlay.App.Views
             // A screen reader hears the setting's name with each button, not a bare "Dry" or "Wet".
             AutomationProperties.SetName(Dry, SettingsTexts.TimeTrialSurface + ", " + SettingsTexts.Dry);
             AutomationProperties.SetName(Wet, SettingsTexts.TimeTrialSurface + ", " + SettingsTexts.Wet);
+            AutomationProperties.SetName(Friends, SettingsTexts.TimeTrialRivals + ", " + SettingsTexts.Friends);
+            AutomationProperties.SetName(AllPlayers, SettingsTexts.TimeTrialRivals + ", " + SettingsTexts.AllPlayers);
             _ready = true;
         }
 
@@ -56,6 +60,9 @@ namespace WrcRivalOverlay.App.Views
                 ShowClubs(s);
                 Dry.IsChecked = !s.TimeTrialWet;
                 Wet.IsChecked = s.TimeTrialWet;
+                var everyone = s.TimeTrialBoard == TimeTrialBoard.Everyone;
+                Friends.IsChecked = !everyone;
+                AllPlayers.IsChecked = everyone;
             }
             finally
             {
@@ -152,6 +159,12 @@ namespace WrcRivalOverlay.App.Views
         {
             var wet = Wet.IsChecked == true;
             Change(s => s.TimeTrialWet = wet);
+        }
+
+        private void Rivals_Click(object sender, RoutedEventArgs e)
+        {
+            var board = AllPlayers.IsChecked == true ? TimeTrialBoard.Everyone : TimeTrialBoard.Friends;
+            Change(s => s.TimeTrialBoard = board);
         }
 
         /// <summary>Shows the latest status again, so a control the runner did not act on goes back at once.</summary>

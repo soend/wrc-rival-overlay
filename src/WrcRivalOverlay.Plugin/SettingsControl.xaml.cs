@@ -286,7 +286,7 @@ namespace WrcRivalOverlay.Plugin
 
         private void ShowClubs(PluginSettings s)
         {
-            var choices = new List<ClubChoice> { new ClubChoice(null, "None, search all my clubs") };
+            var choices = new List<ClubChoice> { new ClubChoice(null, "Any of my clubs") };
             choices.AddRange(_clubs);
             if (s.PinnedClubId != null && choices.All(c => c.Id != s.PinnedClubId))
                 choices.Add(new ClubChoice(s.PinnedClubId, s.PinnedClubName ?? "Club " + s.PinnedClubId));

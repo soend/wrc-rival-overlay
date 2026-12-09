@@ -28,9 +28,9 @@ namespace WrcRivalOverlay.Host
 
         public const string PinnedClubHelp =
             "Only needed when two or more of your clubs run a rally on the same stage at the same time. Press Load my clubs, then pick the club you are racing in. "
-            + "Leave it on None the rest of the time.";
+            + "Leave it on Any of my clubs the rest of the time.";
 
-        public const string NoPinnedClub = "None, search all my clubs";
+        public const string NoPinnedClub = "Any of my clubs";
 
         public const string LoadMyClubs = "Load my clubs";
 
