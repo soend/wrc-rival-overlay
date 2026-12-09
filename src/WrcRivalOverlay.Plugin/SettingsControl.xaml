@@ -193,7 +193,9 @@
                             </StackPanel>
                             <ComboBox x:Name="TimeTrialBoard" Width="120" SelectionChanged="TimeTrialBoard_SelectionChanged" />
                         </DockPanel>
-                        <TextBlock Style="{StaticResource Note}" Text="In a Time Trial the rivals are the drivers nearest your own best time, among your RaceNet friends or among all players. Against all players RaceNet sends the 20 around your best, so a run far faster or slower than that shows as a place or better, or a place or worse. The game does not say whether the stage is dry or wet, so choose the board here." />
+                        <!-- Two runs, one sentence group each: the app shows the first under its own Time Trial settings and keeps the
+                             surface on its Dashboard, so SettingsTexts holds only the first. -->
+                        <TextBlock Style="{StaticResource Note}"><Run Text="In a Time Trial the rivals are the drivers nearest your own best time, among your RaceNet friends or among all players. Against all players RaceNet sends the 20 around your best, so a run far faster or slower than that shows as a place or better, or a place or worse." /><Run Text=" The game does not say whether the stage is dry or wet, so choose the board here." /></TextBlock>
                         <DockPanel Style="{StaticResource Row}">
                             <StackPanel Style="{StaticResource LabelCell}">
                                 <TextBlock Text="Result hold" VerticalAlignment="Center" />

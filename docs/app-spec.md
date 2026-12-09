@@ -184,13 +184,14 @@ The window follows Windows' light or dark setting until the switch in the title 
 
 - A coloured status row on top, with a headline, a second line, and the one button that fixes the problem when there is one. The row shows on this tab only.
 - A banner when a newer release is out, with a link to its page.
+- Under those, one card across the whole width with the two choices that decide which board the tower reads: Pinned club with Load my clubs, and Time Trial surface as two buttons, Dry and Wet, with the one in use in the accent colour. The game says neither, and a wrong one puts the wrong rivals on stream, so they sit on the first tab and not among the Tower tab's settings. Each one's help shows on hover. The line Load my clubs answers with shows under the card's row.
 - On the left: Tower on, then the ready check with one line each for RaceNet, game telemetry, the game and the stage. Each line has a mark for fine, waiting or needs attention. The RaceNet line carries Sign out. The telemetry line shows the port and the control that removes the entries from the game's config.
 - Under the ready check: the browser source address with Copy, and a short browser-source setup hint (1920 by 1080, transparent, recovers by itself if Streamlabs or OBS starts before WRC rival tower).
 - On the right: a live picture of the tower as the browser source shows it, with a subtle "Nothing showing" placeholder while hidden, and Show test tower under it. The picture is a close-up: the tower fills its 4 by 3 frame, in the frame's corner that matches the tower's corner of the page, wherever the tower sits and whatever its size. The whole 1920 by 1080 page in a frame that small draws the tower too small to read.
 
 ### Tower
 
-Rivals per side, Tower order, Pinned club with Load my clubs and Show test tower. Then a Time Trial group with Time Trial tower, Time Trial surface and Time Trial rivals. Then an "After the finish" group with Result hold, Always show, Rally standings and Standings rows.
+Rivals per side, Tower order and Show test tower. Then a Time Trial group with Time Trial tower and Time Trial rivals, and a note that ends by pointing to the Dashboard for dry or wet. Pinned club and Time Trial surface are on the Dashboard. Then an "After the finish" group with Result hold, Always show, Rally standings and Standings rows.
 
 ### Appearance
 

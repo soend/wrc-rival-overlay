@@ -30,21 +30,6 @@
                     </DockPanel>
                     <Border Style="{StaticResource Divider}" />
                     <DockPanel Style="{StaticResource Row}">
-                        <StackPanel DockPanel.Dock="Right" Margin="10,0,0,0" Orientation="Horizontal" VerticalAlignment="Center">
-                            <ComboBox x:Name="PinnedClub" Width="220" VerticalAlignment="Center"
-                                      AutomationProperties.Name="{x:Static host:SettingsTexts.PinnedClub}"
-                                      SelectionChanged="PinnedClub_SelectionChanged" />
-                            <ui:Button x:Name="LoadClubs" Margin="8,0,0,0" VerticalAlignment="Center"
-                                       Content="{x:Static host:SettingsTexts.LoadMyClubs}" Click="LoadClubs_Click" />
-                        </StackPanel>
-                        <StackPanel Style="{StaticResource RowName}">
-                            <TextBlock Text="{x:Static host:SettingsTexts.PinnedClub}" TextWrapping="Wrap" />
-                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.PinnedClubHelp}" />
-                            <TextBlock x:Name="ClubsLine" Margin="0,4,0,0" Style="{StaticResource Small}" Visibility="Collapsed" />
-                        </StackPanel>
-                    </DockPanel>
-                    <Border Style="{StaticResource Divider}" />
-                    <DockPanel Style="{StaticResource Row}">
                         <ui:ToggleSwitch x:Name="TestTower" DockPanel.Dock="Right" Margin="10,0,0,0" VerticalAlignment="Center"
                                          AutomationProperties.Name="{x:Static host:SettingsTexts.ShowTestTower}"
                                          Click="TestTower_Click" />
@@ -70,16 +55,6 @@
                     </DockPanel>
                     <Border Style="{StaticResource Divider}" />
                     <DockPanel Style="{StaticResource Row}">
-                        <ComboBox x:Name="TimeTrialSurface" DockPanel.Dock="Right" Width="96" Margin="10,0,0,0" VerticalAlignment="Center"
-                                  AutomationProperties.Name="{x:Static host:SettingsTexts.TimeTrialSurface}"
-                                  SelectionChanged="TimeTrialSurface_SelectionChanged" />
-                        <StackPanel Style="{StaticResource RowName}">
-                            <TextBlock Text="{x:Static host:SettingsTexts.TimeTrialSurface}" TextWrapping="Wrap" />
-                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.TimeTrialSurfaceHelp}" />
-                        </StackPanel>
-                    </DockPanel>
-                    <Border Style="{StaticResource Divider}" />
-                    <DockPanel Style="{StaticResource Row}">
                         <ComboBox x:Name="TimeTrialBoard" DockPanel.Dock="Right" Width="140" Margin="10,0,0,0" VerticalAlignment="Center"
                                   AutomationProperties.Name="{x:Static host:SettingsTexts.TimeTrialRivals}"
                                   SelectionChanged="TimeTrialBoard_SelectionChanged" />
@@ -89,7 +64,10 @@
                         </StackPanel>
                     </DockPanel>
                     <Border Style="{StaticResource Divider}" />
-                    <TextBlock Margin="14,10" Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.TimeTrialNote}" />
+                    <!-- The pinned club and the Time Trial surface are on the Dashboard, in BoardChoices. -->
+                    <TextBlock Margin="14,10" Style="{StaticResource Small}">
+                        <Run Text="{x:Static host:SettingsTexts.TimeTrialNote}" /><Run Text=" Choose dry or wet on the Dashboard." />
+                    </TextBlock>
                 </StackPanel>
             </Border>
 

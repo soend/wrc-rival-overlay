@@ -11,7 +11,8 @@ using WrcRivalOverlay.Windows;
 namespace WrcRivalOverlay.App.Views
 {
     /// <summary>
-    /// The Dashboard tab: the status row with its button, the update banner, Tower on, the ready check, the browser
+    /// The Dashboard tab: the status row with its button, the update banner, the pinned club and the Time Trial
+    /// surface in <see cref="BoardChoices"/>, Tower on, the ready check, the browser
     /// source address, and the live picture of the tower with Show test tower. It shows what <see cref="AppStatus"/>
     /// says and hands each click to the runner. Log lines start with <c>Dashboard: </c>.
     /// </summary>
@@ -33,6 +34,7 @@ namespace WrcRivalOverlay.App.Views
         public void Attach(AppViewContext context)
         {
             _context = context;
+            Choices.Attach(context);
             Picture.Use(context.PreviewBrowser, context.Log);
         }
 
@@ -55,6 +57,7 @@ namespace WrcRivalOverlay.App.Views
             UpdateBanner.Visibility = update == null ? Visibility.Collapsed : Visibility.Visible;
             UpdateText.Text = update == null ? "" : UpdateChecker.NoticeTitle(update) + ".";
 
+            Choices.Show(status);
             TowerOn.IsChecked = status.Settings.TowerOn;
 
             ShowLine(status.RaceNet, RaceNetMark, RaceNetGlyph, RaceNetText);

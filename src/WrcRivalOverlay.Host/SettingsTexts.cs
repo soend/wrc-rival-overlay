@@ -83,8 +83,7 @@ namespace WrcRivalOverlay.Host
 
         public const string TimeTrialNote =
             "In a Time Trial the rivals are the drivers nearest your own best time, among your RaceNet friends or among all players. "
-            + "Against all players RaceNet sends the 20 around your best, so a run far faster or slower than that shows as a place or better, or a place or worse. "
-            + "The game does not say whether the stage is dry or wet, so choose the board here.";
+            + "Against all players RaceNet sends the 20 around your best, so a run far faster or slower than that shows as a place or better, or a place or worse.";
 
         public const string ResultHold = "Result hold";
 
