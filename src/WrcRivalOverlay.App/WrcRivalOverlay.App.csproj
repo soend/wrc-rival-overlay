@@ -16,6 +16,8 @@
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <!-- Drawn from the plugin's icon art by hand. The PNGs beside it are the same picture for the tray and title bar. -->
     <ApplicationIcon>Assets\WrcRivalOverlay.ico</ApplicationIcon>
+    <!-- The exe is the whole download, so its line numbers for crash reports go inside it instead of into a .pdb file. -->
+    <DebugType>embedded</DebugType>
   </PropertyGroup>
 
   <ItemGroup>
@@ -32,7 +34,8 @@
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageReference Include="WPF-UI" Version="4.3.0" />
     <PackageReference Include="WPF-UI.Tray" Version="4.3.0" />
-    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
+    <!-- GeneratePathProperty gives EmbedLibraries below the package's folder, for the native loader. -->
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" GeneratePathProperty="true" />
   </ItemGroup>
 
   <ItemGroup>
@@ -57,6 +60,28 @@
     <ProjectReference Include="..\WrcRivalOverlay.Web\WrcRivalOverlay.Web.csproj" />
     <ProjectReference Include="..\WrcRivalOverlay.Host\WrcRivalOverlay.Host.csproj" />
   </ItemGroup>
+
+  <!--
+    The app ships as one exe. Every DLL the build would copy beside the exe also goes into it as a resource named
+    lib/<file>, with the .pdb files of the repo's own DLLs. Logic\EmbeddedLibraries.cs unpacks them when the exe runs
+    with no DLLs beside it. The output folder still gets its loose copies, so a build started from there never unpacks.
+    WebView2's native loader comes in one copy per processor type and the build picks them differently on Windows and
+    Linux, so the x64 one is named here by its path, under the folder name WebView2 looks for it in.
+  -->
+  <Target Name="EmbedLibraries" AfterTargets="ResolveReferences" BeforeTargets="PrepareResources">
+    <ItemGroup>
+      <_EmbeddedLibrary Include="@(ReferenceCopyLocalPaths)"
+                        Condition="('%(ReferenceCopyLocalPaths.Extension)' == '.dll' Or '%(ReferenceCopyLocalPaths.Extension)' == '.pdb') And '%(ReferenceCopyLocalPaths.DestinationSubDirectory)' == '' And '%(ReferenceCopyLocalPaths.Filename)' != 'WebView2Loader'" />
+      <_WebView2Loader Include="$(PkgMicrosoft_Web_WebView2)\runtimes\win-x64\native\WebView2Loader.dll" />
+    </ItemGroup>
+    <Error Condition="'$(PkgMicrosoft_Web_WebView2)' == '' Or !Exists('@(_WebView2Loader)')"
+           Text="The Microsoft.Web.WebView2 package has no x64 WebView2Loader.dll at @(_WebView2Loader)" />
+    <ItemGroup>
+      <EmbeddedResource Include="@(_EmbeddedLibrary)" LogicalName="lib/%(Filename)%(Extension)" Type="Non-Resx" WithCulture="false" />
+      <EmbeddedResource Include="@(_WebView2Loader)" LogicalName="lib/runtimes/win-x64/native/WebView2Loader.dll" Type="Non-Resx" WithCulture="false" />
+    </ItemGroup>
+    <Message Importance="high" Text="Embedded in the exe: @(_EmbeddedLibrary->'%(Filename)%(Extension)', ', '), runtimes/win-x64/native/WebView2Loader.dll" />
+  </Target>
 
   <Import Project="..\StampGitCommit.targets" />
 

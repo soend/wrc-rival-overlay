@@ -33,6 +33,7 @@ Recorded in [ADR 0002](adr/0002-the-app-is-csharp-on-net-framework-with-wpf-ui.m
 - The app targets `.NET Framework 4.8` and `x64`. Windows 10 (from 1903) and Windows 11 include .NET Framework 4.8, and Windows 11 22H2+ runs 4.8 binaries on its built-in 4.8.1 runtime, so nothing is installed with it.
 - The app's windows are WPF with the [WPF UI](https://github.com/lepoco/wpfui) library, 4.3.0 or later, for the current Windows look, and its tray package for the tray icon.
 - The app brings its own copies of WebView2's files (including the native `win-x64` `WebView2Loader.dll`), Newtonsoft.Json and WPF UI. The plugin goes on using SimHub's copies of WebView2 (`1.0.3595.46`) and Newtonsoft.Json.
+- The app is one file, `WrcRivalOverlay.exe`. Every DLL it brings is inside the exe as a resource. .NET Framework cannot load a native DLL from memory, and WebView2 finds its loader by the folder its own DLL came from, so the exe unpacks all of them into `%LOCALAPPDATA%\WrcRivalOverlay\lib\<build>` the first time it starts and loads them from there. It rewrites a file that is missing or differs from its own copy, and removes the folders of earlier builds once it knows no other copy of the app runs. When unpacking fails the app says so in a message box, since its log needs one of those DLLs.
 - The logic behind the windows is one copy in Host. Each host has its own windows and compiles its own thin `WebViewSignInBrowser` adapter against its own WebView2 reference, while the sign-in session, page watch and cookie watch live once in Host.
 - Every project builds on the Linux development machine, and the logic tests run there.
 
@@ -317,10 +318,10 @@ Settled in [What the two hosts say in their texts](https://github.com/soend/wrc-
 - One tag builds both hosts from the same commit, such as `v1.3.0`. The tag goes into the app as its release version, as it does into the plugin.
 - The release workflow builds the app next to the plugin and attaches two zips to the GitHub release:
   - `WrcRivalOverlay-Plugin-v1.3.0.zip`, which replaces `WrcRivalTower-v1.3.0.zip` and holds eight files
-  - `WrcRivalOverlay-Standalone-v1.3.0.zip`, which holds one folder, `WrcRivalOverlay`, with `WrcRivalOverlay.exe`, the managed DLLs (Host, Core, Web, WPF UI, WebView2, Newtonsoft.Json) and the native `win-x64` `WebView2Loader.dll`
+  - `WrcRivalOverlay-Standalone-v1.3.0.zip`, which holds one file, `WrcRivalOverlay.exe`
 - The test job on Linux also builds the app's project, so a pull request that breaks the app's build fails.
 - `tools/install-from-source.ps1` stays a plugin tool and copies the two new Host files too. There is no build script for the app.
-- The app lives in a folder the Driver chooses, with a shortcut made by hand. To update: exit the app and unzip the new version over the old folder. Settings, sign-in and logs are in `%LOCALAPPDATA%\WrcRivalOverlay`, so replacing the folder loses nothing.
+- The exe lives wherever the Driver puts it, with a shortcut made by hand. To update: exit the app and replace the exe with the new one. Settings, sign-in and logs are in `%LOCALAPPDATA%\WrcRivalOverlay`, so replacing the exe loses nothing.
 - The app runs the update check spec.md describes, from the shared code: when it starts and every 12 hours after that. A newer release shows the banner on the Dashboard and raises one Windows notification. Both hosts share `update-notified.txt`, so one release notifies once. Nothing downloads or installs by itself. A build without a release version never asks.
 - The README does not mention the app yet.
 

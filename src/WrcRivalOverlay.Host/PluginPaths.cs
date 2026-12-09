@@ -44,6 +44,12 @@ namespace WrcRivalOverlay.Host
         /// <summary>The app's preview browser profile, apart from the plugin's so the two never share one.</summary>
         public string AppPreviewProfileFolder => Path.Combine(DataFolder, "app-preview");
 
+        /// <summary>
+        /// The DLLs the app's exe carries, unpacked into one folder per build. The app's <c>Program.Main</c> spells
+        /// this path out itself, because it needs the folder before this class can load.
+        /// </summary>
+        public string LibrariesFolder => Path.Combine(DataFolder, "lib");
+
         /// <summary>The app's log files.</summary>
         public string LogsFolder => Path.Combine(DataFolder, "logs");
 

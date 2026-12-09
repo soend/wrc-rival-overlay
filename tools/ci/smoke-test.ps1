@@ -4,13 +4,15 @@ Starts the standalone app from its zip on a GitHub-hosted Windows runner and che
 workflow only.
 
 .DESCRIPTION
-Unzips the app, starts WrcRivalOverlay.exe, waits for the tower page on http://127.0.0.1:8889/ and checks that the
-app is still running 10 seconds later. Then it visits the four tabs through UI Automation, takes a screenshot of the
-desktop and dumps the window's UI Automation tree as text for each, and tries the exit question. Everything it sees
-goes into -OutDir, which the workflow uploads even when this script fails.
+Unzips the app, which is WrcRivalOverlay.exe and nothing else, starts it with no DLL beside it, waits for the tower
+page on http://127.0.0.1:8889/ and checks that the app is still running 10 seconds later. Then it visits the four tabs
+through UI Automation, takes a screenshot of the desktop and dumps the window's UI Automation tree as text for each,
+and tries the exit question. Everything it sees goes into -OutDir, which the workflow uploads even when this script
+fails.
 
-The job fails when the exe exits early, the page never answers, UI Automation does not load, the main window never
-appears, or the app's log or crash.txt holds an unhandled exception, or cannot be read. Anything that goes wrong with
+The job fails when the zip holds anything but the exe, the exe exits early, the page never answers, UI Automation does
+not load, the main window never appears, the app's log does not say it unpacked its DLLs from the exe, or the log or
+crash.txt holds an unhandled exception, or cannot be read. Anything that goes wrong with
 the tabs, the screenshots, the tree dumps or the exit question is a warning.
 
 The app finds its data folder through Environment.GetFolderPath(LocalApplicationData), which an environment variable
@@ -298,13 +300,14 @@ try {
     $unzipped = Join-Path $env:RUNNER_TEMP 'smoke-app'
     if (Test-Path -LiteralPath $unzipped) { Remove-Item -LiteralPath $unzipped -Recurse -Force }
     Expand-Archive -LiteralPath $Zip -DestinationPath $unzipped
-    $appFolder = Join-Path $unzipped 'WrcRivalOverlay'
     $listing = Get-ChildItem -LiteralPath $unzipped -Recurse -File | Sort-Object FullName | ForEach-Object {
         '{0,10}  {1}' -f $_.Length, $_.FullName.Substring($unzipped.Length + 1)
     }
     Save-Text 'app-files.txt' $listing
-    $exe = Join-Path $appFolder 'WrcRivalOverlay.exe'
-    if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "The zip has no WrcRivalOverlay\WrcRivalOverlay.exe" }
+    $exe = Join-Path $unzipped 'WrcRivalOverlay.exe'
+    if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "The zip has no WrcRivalOverlay.exe" }
+    # The app is one file. A DLL beside the exe would also hide a fault in how the exe unpacks its own.
+    if (@($listing).Count -ne 1) { Add-Failure "The zip holds $(@($listing).Count) files, expected only WrcRivalOverlay.exe" }
 
     if ($Dark) {
         try { Set-DarkMode } catch { Add-Warning "Switching to dark mode failed, so the app may open light: $($_.Exception.Message)" }
@@ -314,7 +317,7 @@ try {
     if (Test-PortListening) { Add-Warning "Something already listens on port $Port before the app starts" }
 
     $started = Get-Date
-    $process = Start-Process -FilePath $exe -WorkingDirectory $appFolder -PassThru
+    $process = Start-Process -FilePath $exe -WorkingDirectory $unzipped -PassThru
     # Holding the handle keeps ExitCode readable after the process ends.
     $null = $process.Handle
     Write-Note "Started WrcRivalOverlay.exe, process $($process.Id)"
@@ -334,6 +337,8 @@ try {
     elseif ($null -eq $page -or $page.Status -ne 200) {
         $what = if ($null -eq $page) { 'no answer' } elseif ($page.Status -eq 0) { $page.Error } else { "status $($page.Status)" }
         Add-Failure "$PageUrl did not answer 200 within 30 seconds: $what"
+        # The app says why in a message box when it cannot load its DLLs, and writes no log then.
+        Save-Screenshot '00-no-page.png'
     }
     else {
         Write-Note "$PageUrl answered 200 after $([math]::Round(((Get-Date) - $started).TotalSeconds, 1)) seconds"
@@ -517,6 +522,10 @@ finally {
             }
         }
         Write-Note "Looked for unhandled exceptions in $($crashSources.Count) files"
+        $unpacked = @($crashSources | Where-Object { $_ -ne $crashFile } |
+            ForEach-Object { Select-String -LiteralPath $_ -SimpleMatch 'DLLs: unpacked from the exe into' })
+        if ($unpacked.Count -eq 0) { Add-Failure "The app's log has no 'DLLs: unpacked from the exe into' line" }
+        else { Write-Note $unpacked[0].Line }
     }
     catch {
         Add-Failure "Could not look for unhandled exceptions in $dataFolder`: $($_.Exception.Message)"
