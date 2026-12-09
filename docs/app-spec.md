@@ -197,7 +197,11 @@ Rivals per side, Tower order and Show test tower. Then a Time Trial group with T
 
 The controls on the left in three groups: place and size, Colours, and Text sizes. The live picture of the tower sits on the right and changes as the controls move. Reset appearance is under the picture.
 
-The live picture replaces a preview window. The app has none. On Appearance, it shows a close-up of the tower driven by a local-only test preview that never goes out to Streamlabs, so text sizes, colours and opacity stay legible and editing them never puts a test tower on stream. This close-up stays true to the settings: it keeps the tower's real distance from the page's edges, and a tower at 100% fills the frame while a smaller one shows smaller. A tower set larger than 100% is fitted into the frame, not cut off. Both live pictures use the app's own `app-preview` WebView2 profile folder.
+The live picture replaces a preview window. The app has none. On Appearance, it shows a local-only test preview that never goes out to Streamlabs, so editing the look never puts a test tower on stream. The controls keep a fixed width of 360 and the picture takes the rest of the tab, so a bigger window is all picture.
+
+This picture shows the tower at the size it has on stream. It draws one pixel of the 1920 by 1080 page on one pixel of the screen, whatever Windows' display scale is, and never larger. It keeps the tower's real distance from the page's edges, so Corner, Distance from edges and Size all show as they will on stream. The tower at 100% is 580 by about 400 of those pixels, and the window opens at 1080 by 720 so that fits. In a frame too small for actual size, such as a small window, a tower set well above 100%, or the rally standings, which are 690 tall, the picture draws as large as fits and is never cut off. A tower set smaller than 100% is then framed as if it were at 100%, so Size still shows. The line under the picture says which it is: "Actual size. One pixel here is one pixel of a 1920 by 1080 stream." or "Shown at 58% of its size on stream. Make the window bigger to see it at actual size." with the percent it drew at.
+
+On the Dashboard the picture gets no wider than the height above Show test tower allows, so a wide, low window never pushes that card out of sight. Both live pictures use the app's own `app-preview` WebView2 profile folder.
 
 ### More
 
@@ -359,7 +363,7 @@ Each is captured with Save telemetry and Save RaceNet data on, and becomes a fix
 The app's first-run checklist. It is run once before first use on stream and again after changes to these parts:
 
 - the window and its four tabs, in Windows' light and dark setting, and the title bar's switch between the two
-- the live picture of the tower on Dashboard and the zoomed-in local preview on Appearance
+- the live picture of the tower on Dashboard and the actual-size local preview on Appearance
 - minimise to the tray, the one-time notification, notification click handling and the tray menu
 - the exit question (from X and from the tray, without WebView2 overlapping it)
 - sign-in and sign-out

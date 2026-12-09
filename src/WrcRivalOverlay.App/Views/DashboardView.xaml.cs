@@ -26,9 +26,25 @@ namespace WrcRivalOverlay.App.Views
         private bool _signOutBusy;
         private bool _removeBusy;
 
+        // The narrowest the picture gets in a window too low for it.
+        private const double NarrowestPicture = 200;
+
         public DashboardView()
         {
             InitializeComponent();
+            Columns.SizeChanged += (s, e) => FitPicture();
+            TestCard.SizeChanged += (s, e) => FitPicture();
+        }
+
+        /// <summary>
+        /// The picture is 4 by 3 and as wide as its column, and it sits outside any scrolling. In a window much wider
+        /// than it is tall it would push Show test tower out of the bottom, so it gets no wider than the height left
+        /// above that card allows.
+        /// </summary>
+        private void FitPicture()
+        {
+            var room = Columns.ActualHeight - TestCard.ActualHeight - TestCard.Margin.Top;
+            Picture.MaxWidth = room > 0 ? Math.Max(NarrowestPicture, Math.Floor(room * 4 / 3)) : double.PositiveInfinity;
         }
 
         public void Attach(AppViewContext context)

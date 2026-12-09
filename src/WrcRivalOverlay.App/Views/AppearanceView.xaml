@@ -17,9 +17,11 @@
         </Style>
     </UserControl.Resources>
 
+    <!-- The controls keep a fixed width and the picture takes the rest, so a bigger window is all picture. The tower is
+         580 by about 400 of the stream's pixels at 100%, and the window opens wide enough to draw that at actual size. -->
     <Grid Margin="16,14,16,16">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="1.5*" />
+            <ColumnDefinition Width="360" />
             <ColumnDefinition Width="14" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
@@ -216,12 +218,16 @@
         </ScrollViewer>
 
         <!-- The live picture sits outside any scrolling: the browser draws over whatever would scroll over it. -->
-        <StackPanel Grid.Column="2">
+        <!-- Docked from the bottom up, so the picture gets every pixel the lines and the button leave. -->
+        <DockPanel Grid.Column="2">
+            <ui:Button x:Name="Reset" DockPanel.Dock="Bottom" Margin="0,10,0,0"
+                       Content="{x:Static host:SettingsTexts.ResetAppearance}" Click="Reset_Click" />
+            <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Small}" Margin="2,2,0,0"
+                       Text="A test tower that only this window shows. It never goes out on stream." />
+            <!-- Whether the picture is at actual size, or at what percent of it. The picture's page says. -->
+            <TextBlock x:Name="ScaleLine" DockPanel.Dock="Bottom" Margin="2,8,0,0" MinHeight="16" TextWrapping="Wrap"
+                       AutomationProperties.AutomationId="PictureScale" />
             <views:TowerPicture x:Name="Picture" ShowsSettings="True" />
-            <TextBlock Style="{StaticResource Small}" Margin="2,8,0,0"
-                       Text="A close-up test tower that only this window shows. It never goes out on stream." />
-            <ui:Button x:Name="Reset" Margin="0,10,0,0" Content="{x:Static host:SettingsTexts.ResetAppearance}"
-                       Click="Reset_Click" />
-        </StackPanel>
+        </DockPanel>
     </Grid>
 </UserControl>

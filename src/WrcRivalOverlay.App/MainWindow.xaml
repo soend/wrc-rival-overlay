@@ -4,7 +4,7 @@
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:views="clr-namespace:WrcRivalOverlay.App.Views"
-                 Title="WRC rival tower" Width="760" Height="660" MinWidth="680" MinHeight="560"
+                 Title="WRC rival tower" Width="1080" Height="720" MinWidth="680" MinHeight="560"
                  ExtendsContentIntoTitleBar="True" WindowBackdropType="Mica"
                  TextOptions.TextFormattingMode="Display">
     <!-- Display mode puts each letter's strokes on whole pixels. WPF's default spreads the strokes of small text over

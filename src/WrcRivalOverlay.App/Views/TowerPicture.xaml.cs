@@ -4,14 +4,17 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using Microsoft.Web.WebView2.Core;
+using WrcRivalOverlay.App.Logic;
 
 namespace WrcRivalOverlay.App.Views
 {
     /// <summary>
-    /// A live picture of the tower: the served page in a WebView2, in a 4 by 3 frame that shows a close-up of the
-    /// tower, with "Nothing showing" in its place while the page shows nothing. The whole 1920
-    /// by 1080 page in a frame this size would draw the tower too small to read. The page itself says when it shows something, through a
-    /// small script that watches its tower and notice for the <c>hidden</c> attribute.
+    /// A live picture of the tower: the served page in a WebView2, with "Nothing showing" in its place while the page
+    /// shows nothing. The whole 1920 by 1080 page in a frame this size would draw the tower too small to read, so the
+    /// picture shows the tower's corner of it. On the Dashboard that is a close-up in a 4 by 3 frame, with the tower
+    /// as large as the frame allows. On Appearance, with <see cref="ShowsSettings"/>, the frame takes all the room it
+    /// is given and draws the tower at the size it has on stream. The page itself says when it shows something,
+    /// through a small script that watches its tower and notice for the <c>hidden</c> attribute.
     /// <para>
     /// When WebView2 cannot start, because its runtime is missing or its profile folder cannot be made, the frame says
     /// so in plain text and the rest of the window carries on. Log lines start with <c>Picture: </c>. UI thread only.
@@ -50,15 +53,25 @@ namespace WrcRivalOverlay.App.Views
         // inline position: the page sets "left" only for a left corner and "bottom" only for a bottom one. The page
         // sizes its canvas with an inline transform on every resize, so this overrides it from a style sheet with
         // !important.
-        // Between changes to the tower's place and size the close-up only ever pulls back, so a line that comes and
-        // goes in the tower does not make the picture pump.
-        // With SHOWS_SETTINGS true the picture is true to the tower's settings: it keeps the tower's real distance
-        // from the page's edges, and frames a tower set smaller than 100% as if it were at 100%, so Distance from
-        // edges and Size both show. With false the tower fills the frame wherever it sits and whatever its size.
+        // Between changes to the tower's place, size and kind the close-up only ever pulls back, so a line that comes
+        // and goes in the tower does not make the picture pump. The kind is the tower's class list: the rally
+        // standings are far taller than the tower, and must not leave the tower small once they are gone.
+        // With SHOWS_SETTINGS true the picture is true to the tower's settings. It keeps the tower's real distance
+        // from the page's edges, and it never draws larger than actual size: one pixel of the 1920 by 1080 page on
+        // one pixel of the screen, which is what a 1920 by 1080 stream shows. In a frame too small for that it draws
+        // as large as fits, and frames a tower set smaller than 100% as if it were at 100%, so Size still shows. It
+        // tells the app the scale it drew at as "scale:" and a number, 1 for actual size.
+        // With false the tower fills the frame wherever it sits and whatever its size.
         private const string CloseUpScript = @"(function () {
   var showsSettings = SHOWS_SETTINGS;
   var MOST = 6, GAP = 20;
-  var style = null, held = null, heldFor = '';
+  var style = null, held = null, heldFor = '', told = null;
+  function tell(scale) {
+    var text = 'scale:' + (Math.round(scale * 1000) / 1000);
+    if (text === told) return;
+    told = text;
+    if (window.chrome && window.chrome.webview) window.chrome.webview.postMessage(text);
+  }
   function shown() {
     var tower = document.getElementById('tower');
     var notice = document.getElementById('notice');
@@ -98,7 +111,10 @@ namespace WrcRivalOverlay.App.Views
     }
     var want = Math.min(w / (fit * (mx + tw + GAP)), h / (fit * (my + th + GAP)));
     want = Math.max(1, Math.min(MOST, want));
-    var key = el.id + '|' + el.style.cssText + '|' + w + 'x' + h;
+    // The screen's pixels, not the browser's: Windows set to 150% draws three screen pixels for two of the browser's.
+    var dpr = window.devicePixelRatio > 0 ? window.devicePixelRatio : 1;
+    if (showsSettings) want = Math.min(want, 1 / (dpr * fit));
+    var key = el.id + '|' + el.className + '|' + el.style.cssText + '|' + w + 'x' + h;
     if (key !== heldFor) {
       heldFor = key;
       held = null;
@@ -109,6 +125,7 @@ namespace WrcRivalOverlay.App.Views
     var y = bottom ? h - (my + B) * z : (my - T) * z;
     var css = '#canvas{transform-origin:0 0 !important;transform:translate(' + x + 'px,' + y + 'px) scale(' + z + ') !important}';
     if (style.textContent !== css) style.textContent = css;
+    if (showsSettings) tell(z * dpr);
   }
   document.addEventListener('DOMContentLoaded', function () {
     style = document.createElement('style');
@@ -163,9 +180,10 @@ namespace WrcRivalOverlay.App.Views
                 _retry.Stop();
                 Navigate();
             };
+            // With ShowsSettings the frame has no height of its own and takes all the room the picture is given.
             SizeChanged += (s, e) =>
             {
-                if (e.WidthChanged)
+                if (e.WidthChanged && !ShowsSettings)
                     Frame.Height = Math.Round(e.NewSize.Width * 3 / 4);
             };
             IsVisibleChanged += (s, e) =>
@@ -176,10 +194,19 @@ namespace WrcRivalOverlay.App.Views
         }
 
         /// <summary>
-        /// Keeps the picture true to the tower's settings, so its distance from the edges and its size show. For the
-        /// Appearance tab. Without it the tower always fills the frame. Set in XAML, before the browser starts.
+        /// Keeps the picture true to the tower's settings: its distance from the edges shows, and it is drawn at the
+        /// size it has on stream whenever the frame has the room. The frame then takes all the room the picture is
+        /// given, where it otherwise is 4 by 3. For the Appearance tab. Without it the tower always fills the frame.
+        /// Set in XAML, before the browser starts.
         /// </summary>
         public bool ShowsSettings { get; set; }
+
+        /// <summary>
+        /// The scale the picture drew the tower at, each time it changes: 1 for actual size, one pixel of the page on
+        /// one pixel of the screen, and less in a frame too small for that. Raised only with
+        /// <see cref="ShowsSettings"/>.
+        /// </summary>
+        public event Action<double>? ScaleChanged;
 
         /// <summary>Gives the picture its browser. It starts once the picture is visible.</summary>
         public void Use(PreviewBrowser browser, Action<string> log)
@@ -329,7 +356,14 @@ namespace WrcRivalOverlay.App.Views
             }
             if (_address == null || e.Source == null || !e.Source.StartsWith(_address, StringComparison.OrdinalIgnoreCase))
                 return;
-            ShowTower(message == "shown");
+            if (PictureScale.TryRead(message, out var scale))
+            {
+                ScaleChanged?.Invoke(scale);
+                return;
+            }
+            // Only these two change what shows. Anything else from the page is ignored.
+            if (message == "shown" || message == "hidden")
+                ShowTower(message == "shown");
         }
 
         private void OnProcessFailed(object? sender, CoreWebView2ProcessFailedEventArgs e)

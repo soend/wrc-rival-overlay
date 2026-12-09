@@ -12,7 +12,7 @@ using WrcRivalOverlay.Host;
 namespace WrcRivalOverlay.App.Views
 {
     /// <summary>
-    /// The Appearance tab: where the tower sits and how big, its colours, and its text sizes, with a close-up picture of
+    /// The Appearance tab: where the tower sits and how big, its colours, and its text sizes, with an actual-size picture of
     /// the local test preview that follows every change. Each change goes to the runner at once, as the plugin's
     /// sliders do, so the picture and the browser source follow a slider as it moves. Log lines start with
     /// <c>Appearance tab: </c>.
@@ -57,6 +57,7 @@ namespace WrcRivalOverlay.App.Views
         public void Attach(AppViewContext context)
         {
             _context = context;
+            Picture.ScaleChanged += scale => ScaleLine.Text = PictureScale.Line(scale);
             Picture.Use(context.PreviewBrowser, context.Log);
         }
 
