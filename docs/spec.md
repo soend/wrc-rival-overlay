@@ -125,6 +125,8 @@ With no match the tower stays hidden and the status line gives the reason. When 
 
 A change of pinned club during a club rally stage, before the finish or a retirement, applies at once. The stage is searched again with the new pin, and the comparison catches up with the splits already passed, as it does when rival splits arrive late. After the finish a change waits for the next stage.
 
+A pinned club lasts one run of the program. It is a choice for one session, and left over from the last one it would keep the tower on that club while the Driver races in another. So the first time a host takes charge of the tower in a run of SimHub, or of the app, it forgets the pinned club and saves that. A new plugin object after a game change is the same run of SimHub and forgets nothing. A plugin that started while the app had the tower keeps the club pinned in the app when it takes the tower back. The app forgets only once the web port is its own, since `settings.json` may be another program's until then.
+
 ## Picking rivals
 
 1. On the first stage of a rally, the candidates are the drivers on the stage board in order of stage time. On any later stage, they are the drivers in the overall standings after the previous stage, ordered by distance from the Driver's own place.
@@ -289,7 +291,7 @@ Settings are edited on the plugin's screen in SimHub, apply at once, and are sav
 | Tower on | On | On, off. Also flipped by the SimHub action `ToggleRivalTower`, which the screen offers to bind as "Button to show or hide the tower". Off hides the test tower too. |
 | Rivals per side | 2 | 1 to 3 |
 | Tower order | Rally time | Rally time, stage time. What a club rally tower's rows are sorted by. See [Tower design](#tower-design). |
-| Pinned club | None | None, or one of the Driver's clubs |
+| Pinned club | Any of my clubs | Any of my clubs, which pins none, or one of the Driver's clubs. Goes back to Any of my clubs each time SimHub or the app starts. |
 | Time Trial tower | On | On, off. Applies from the next run. |
 | Time Trial surface | Dry | Dry, wet. The board to compare against. |
 | Time Trial rivals | Friends | Friends, all players. Applies from the next run. |

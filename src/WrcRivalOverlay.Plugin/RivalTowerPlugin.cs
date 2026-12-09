@@ -49,6 +49,10 @@ namespace WrcRivalOverlay.Plugin
         // One file object for every plugin object, so its lock also covers a save from the last one in End.
         private static readonly SharedSettingsFile SettingsFile = new SharedSettingsFile(Paths.SettingsFile, Log);
         private static readonly WindowsAppSignal AppSignal = new WindowsAppSignal();
+
+        // Static, so it lasts the whole run of SimHub. A club pinned in an earlier run is forgotten once, when SimHub
+        // starts, and not again each time a game change makes a new plugin object.
+        private static readonly RunStart SimHubStart = new RunStart();
         private static readonly UpdateChecker Updates = new UpdateChecker(
             BuildVersion.ReleaseOf(typeof(RivalTowerPlugin).Assembly),
             new HttpClient { Timeout = TimeSpan.FromSeconds(30) },
@@ -77,7 +81,7 @@ namespace WrcRivalOverlay.Plugin
             var charge = new TowerCharge(AppSignal, SettingsFile,
                 () => this.ReadCommonSettings<PluginSettings>(SettingsName, () => new PluginSettings()),
                 SignIn, RaceNet, SystemClock.Instance, port => new HttpListenerOverlayListener(port), Log,
-                splits, Paths.RaceNetSavesFolder);
+                splits, Paths.RaceNetSavesFolder, runStart: SimHubStart);
             _charge = charge;
             _preview = new TowerPreview(charge, Paths.PreviewProfileFolder, Log);
             charge.StandingDown += OnStandingDown;

@@ -52,13 +52,14 @@ public sealed class TowerChargeTests : IDisposable
             _log.Add(line);
     }
 
-    private TowerCharge Charge(bool plugin = true, PluginSettings? simHubs = null)
+    private TowerCharge Charge(bool plugin = true, PluginSettings? simHubs = null, RunStart? runStart = null)
     {
         var charge = new TowerCharge(plugin ? _app : null, _file, () =>
             {
                 _firstFills++;
                 return simHubs;
-            }, _session, new NoRaceNet(), SystemClock.Instance, _ports.Listen, Log, startTimer: _timers.Start);
+            }, _session, new NoRaceNet(), SystemClock.Instance, _ports.Listen, Log, startTimer: _timers.Start,
+            runStart: runStart);
         _charges.Add(charge);
         return charge;
     }
@@ -314,6 +315,99 @@ public sealed class TowerChargeTests : IDisposable
 
         Assert.False(rebuilt.InCharge);
         Assert.Equal("fake-refresh-from-app", _store.Load().RefreshToken);
+    }
+
+    private void Pin(string clubId)
+    {
+        var saved = _file.Load();
+        saved.PinnedClubId = clubId;
+        saved.PinnedClubName = "Club " + clubId;
+        _file.Save(saved);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task The_start_of_a_run_forgets_a_club_pinned_last_time(bool plugin)
+    {
+        Pin("10002");
+        var charge = Charge(plugin, runStart: new RunStart());
+
+        await charge.StartAsync();
+
+        Assert.Null(charge.Settings.PinnedClubId);
+        Assert.Null(charge.Settings.PinnedClubName);
+        Assert.Null(_file.Load().PinnedClubId);
+        Assert.Null(_file.Load().PinnedClubName);
+    }
+
+    [Fact]
+    public async Task Without_a_run_start_the_pinned_club_stays()
+    {
+        Pin("10002");
+        var charge = Charge(plugin: false);
+
+        await charge.StartAsync();
+
+        Assert.Equal("10002", charge.Settings.PinnedClubId);
+        Assert.Equal("10002", _file.Load().PinnedClubId);
+    }
+
+    [Fact]
+    public async Task A_new_plugin_object_in_the_same_run_of_SimHub_keeps_the_club_pinned_in_it()
+    {
+        Pin("10002");
+        var simHub = new RunStart();
+        var first = Charge(runStart: simHub);
+        await first.StartAsync();
+        first.Dispose();
+        Assert.Null(_file.Load().PinnedClubId);
+
+        // The Driver pins a club, then a game change makes SimHub build a new plugin object.
+        Pin("10003");
+        var second = Charge(runStart: simHub);
+        await second.StartAsync();
+
+        Assert.Equal("10003", second.Settings.PinnedClubId);
+        Assert.Equal("10003", _file.Load().PinnedClubId);
+    }
+
+    [Fact]
+    public async Task A_plugin_started_while_the_app_runs_keeps_the_club_pinned_in_the_app_on_the_take_back()
+    {
+        Pin("10002");
+        _app.Running = true;
+        var charge = Charge(runStart: new RunStart());
+        await charge.StartAsync();
+        Assert.Equal("10002", _file.Load().PinnedClubId);
+
+        _app.Running = false;
+        await Poll();
+
+        Assert.True(charge.InCharge);
+        Assert.Equal("10002", charge.Settings.PinnedClubId);
+        Assert.Equal("10002", _file.Load().PinnedClubId);
+    }
+
+    [Fact]
+    public async Task The_app_forgets_the_pinned_club_only_once_the_port_is_its_own()
+    {
+        Pin("10002");
+        _ports.Taken.Add(PluginSettings.DefaultPort);
+        var charge = Charge(plugin: false, runStart: new RunStart());
+
+        await StartPastTheWait(charge);
+
+        // Another program holds the port, so settings.json may still be that program's.
+        Assert.True(charge.WebPortTaken);
+        Assert.Equal("10002", _file.Load().PinnedClubId);
+
+        _ports.Taken.Clear();
+        await _timers.Tick(TowerCharge.PortRetryInterval);
+        await Eventually(() => !charge.WebPortTaken);
+
+        Assert.Null(charge.Settings.PinnedClubId);
+        Assert.Null(_file.Load().PinnedClubId);
     }
 
     [Fact]

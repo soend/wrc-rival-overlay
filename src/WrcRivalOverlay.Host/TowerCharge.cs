@@ -74,6 +74,7 @@ namespace WrcRivalOverlay.Host
         private readonly SplitsCache? _splitsCache;
         private readonly string? _savesFolder;
         private readonly Func<TimeSpan, Func<Task>, IDisposable> _startTimer;
+        private readonly RunStart? _runStart;
 
         // One hand-over step at a time: taking charge, standing down, the port wait and stopping.
         private readonly SemaphoreSlim _gate = new SemaphoreSlim(1, 1);
@@ -111,11 +112,16 @@ namespace WrcRivalOverlay.Host
         /// <param name="log">One line for the host's log.</param>
         /// <param name="savesFolder">Where RaceNet answers go while "Save RaceNet data" is on, or null to never save them.</param>
         /// <param name="startTimer">Starts a repeating callback and returns what stops it. A thread pool timer if null.</param>
+        /// <param name="runStart">
+        /// The start of this run of the host's program. The first host built with the port free in a run forgets the
+        /// pinned club, so the tower searches all the clubs again. Null never forgets it.
+        /// </param>
         public TowerCharge(IAppSignal? appSignal, SharedSettingsFile settingsFile, Func<PluginSettings?> firstFill,
             SignInSession signIn, IRaceNetTransport transport, IClock clock, Func<int, IOverlayListener> listen,
             Action<string> log, SplitsCache? splitsCache = null, string? savesFolder = null,
-            Func<TimeSpan, Func<Task>, IDisposable>? startTimer = null)
+            Func<TimeSpan, Func<Task>, IDisposable>? startTimer = null, RunStart? runStart = null)
         {
+            _runStart = runStart;
             _appSignal = appSignal;
             _settingsFile = settingsFile;
             _firstFill = firstFill;
@@ -201,7 +207,12 @@ namespace WrcRivalOverlay.Host
             await Exclusive(async () =>
             {
                 if (_appSignal != null && AppIsRunning() == true)
+                {
+                    // The app has the tower and the settings. A club pinned in it is this run's choice, and the
+                    // plugin keeps it when it takes the tower back.
+                    _runStart?.Take();
                     await StayDownAsync().ConfigureAwait(false);
+                }
                 else
                     await TakeChargeAsync().ConfigureAwait(false);
             }).ConfigureAwait(false);
@@ -459,6 +470,9 @@ namespace WrcRivalOverlay.Host
             // Disposed meanwhile: the step that holds the gate closes the host and the port it opened when it ends.
             if (_disposed)
                 return false;
+            // Only with the port free: while another program holds it, settings.json may still be that program's.
+            if (portFree && _runStart != null && _runStart.Take())
+                ForgetPinnedClub(settings);
             OverlayHost? host = null;
             host = new OverlayHost(settings, _transport, _signIn, _clock, Listen, s => Save(host!, s), _log,
                 _splitsCache, _savesFolder);
@@ -483,6 +497,29 @@ namespace WrcRivalOverlay.Host
                 StartRetry();
             ChargeChanged?.Invoke();
             return portFree;
+        }
+
+        /// <summary>
+        /// A pinned club is a choice for one session. Left over from the last one, it would keep the tower on that club
+        /// while the Driver races in another, so each run of the program starts on "Any of my clubs".
+        /// </summary>
+        private void ForgetPinnedClub(PluginSettings settings)
+        {
+            if (settings.PinnedClubId == null)
+                return;
+            settings.PinnedClubId = null;
+            settings.PinnedClubName = null;
+            _log("A club was still pinned from last time. Forgot it, so the tower searches all the clubs again.");
+            try
+            {
+                // Under the lock the host's saves take, so the host this one replaces never writes at the same time.
+                lock (_chargeLock)
+                    _settingsFile.Save(settings);
+            }
+            catch (Exception e)
+            {
+                _log("Saving the settings failed: " + e.Message);
+            }
         }
 
         private async Task StandDownAsync()

@@ -104,7 +104,8 @@ namespace WrcRivalOverlay.App.Logic
                 parts.SignInBrowser, _notifications.SignInNeeded, SignInSession.AppNotificationLead);
             _signIn.LineChanged += OnSignInLine;
             _charge = new TowerCharge(null, new SharedSettingsFile(paths.SettingsFile, _log), FirstFill, _signIn, parts.RaceNet,
-                _clock, parts.Listen, _log, new SplitsCache(paths.SplitsFolder), paths.RaceNetSavesFolder, parts.StartTimer);
+                _clock, parts.Listen, _log, new SplitsCache(paths.SplitsFolder), paths.RaceNetSavesFolder, parts.StartTimer,
+                new RunStart());
             _charge.ChargeChanged += OnChargeChanged;
             _config = new GameTelemetryConfig(parts.GameFolders);
             _picker = new TelemetryPortPicker(CanOpen);

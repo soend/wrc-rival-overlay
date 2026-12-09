@@ -184,7 +184,7 @@ All settings are on the plugin's screen in SimHub, and the plugin saves them. Mo
 | Tower on | On | To turn it on and off from your wheel or keyboard, press Click to configure under it, then press the button you want to use |
 | Rivals per side | 2 | 1 to 3 drivers above and below you |
 | Tower order | Rally time | Rally time, or Stage time to sort the rows by the stage gap. Time Trial and a rally's first stage look the same either way. |
-| Pinned club | None | Only needed if two or more of your clubs run a rally on the same stage and car class at once. See [Pinning a club](#pinning-a-club) below. |
+| Pinned club | Any of my clubs | Only needed if two or more of your clubs run a rally on the same stage and car class at once. See [Pinning a club](#pinning-a-club) below. |
 | Time Trial tower | On | |
 | Time Trial surface | Dry | Set it to Wet before a wet stage. See [Time Trial surface](#time-trial-surface) below. |
 | Time Trial rivals | Friends | Friends, or all players |
@@ -218,12 +218,12 @@ To pin a club:
 
    <img src="docs/images/setup/plugin-pinned-club.png" alt="Pinned club and the Load my clubs button in the Tower section of the plugin's screen" width="400">
 
-2. Press Load my clubs to fetch your clubs from RaceNet. The list only shows "None, search all my clubs" until you load them.
+2. Press Load my clubs to fetch your clubs from RaceNet. The list only shows "Any of my clubs" until you load them.
 3. Choose the club you are racing in from the Pinned club list.
 
 You can pin a club in the middle of a stage. The plugin searches again straight away, and the tower appears filled in for the splits you have already passed.
 
-While a club is pinned, the plugin searches only that club. When you race in another club later, set Pinned club back to "None, search all my clubs" or choose the new club.
+While a club is pinned, the plugin searches only that club. When you race in another club later, set Pinned club back to "Any of my clubs" or choose the new club. Restarting SimHub also puts it back to "Any of my clubs".
 
 ### Time Trial surface
 
