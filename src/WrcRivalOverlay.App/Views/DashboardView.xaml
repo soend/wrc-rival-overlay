@@ -50,7 +50,7 @@
                     <TextBlock x:Name="Headline" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"
                                AutomationProperties.AutomationId="StatusHeadline" />
                     <TextBlock x:Name="SecondLine" FontSize="12" TextWrapping="Wrap"
-                               Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                               Foreground="{DynamicResource SecondaryTextBrush}"
                                AutomationProperties.AutomationId="StatusSecondLine" />
                 </StackPanel>
             </DockPanel>

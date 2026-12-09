@@ -26,6 +26,10 @@ on:
         description: Also start the built app on the runner and keep its screenshots and logs
         type: boolean
         default: false
+      smoke_test_light:
+        description: Run the smoke test's app in Windows' light mode, not dark
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -205,14 +209,15 @@ jobs:
           "standalone=$standalone" >> $env:GITHUB_OUTPUT
 
       # Only when a manual run asks for it. It writes what it saw to the smoke-test artifact below. The app opens in
-      # dark mode, as the mock-up it was drawn from.
+      # dark mode, as the mock-up it was drawn from, unless the run asks for light.
       - name: Smoke-test the app
         if: github.event_name == 'workflow_dispatch' && inputs.smoke_test
         timeout-minutes: 10
         shell: pwsh
         env:
           STANDALONE: ${{ steps.zip.outputs.standalone }}
-        run: ./tools/ci/smoke-test.ps1 -Zip $env:STANDALONE -OutDir (Join-Path $env:RUNNER_TEMP 'smoke-test') -Dark
+          LIGHT: ${{ inputs.smoke_test_light }}
+        run: ./tools/ci/smoke-test.ps1 -Zip $env:STANDALONE -OutDir (Join-Path $env:RUNNER_TEMP 'smoke-test') -Dark:($env:LIGHT -ne 'true')
 
       # Both artifacts upload even when the smoke test fails. gh run download fetches them. A tag's zips live on in
       # its release, and a manual run's zips are for trying a build now, so neither needs to stay long.

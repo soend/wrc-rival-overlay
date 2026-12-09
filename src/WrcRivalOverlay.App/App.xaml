@@ -33,7 +33,7 @@
                  semibold with an accent line under it, the others dimmer. The TabItems keep their own keyboard and UI
                  Automation behaviour; only the look is new. The tabs are headers only, so there is no content host. -->
             <Style x:Key="PlainTab" TargetType="TabItem">
-                <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
                 <Setter Property="Margin" Value="0,0,4,0" />
                 <Setter Property="FocusVisualStyle" Value="{DynamicResource DefaultControlFocusVisualStyle}" />
                 <Setter Property="Cursor" Value="Hand" />
@@ -111,7 +111,7 @@
             </Style>
             <Style x:Key="GroupTitle" TargetType="TextBlock">
                 <Setter Property="FontWeight" Value="SemiBold" />
-                <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
                 <Setter Property="Margin" Value="0,16,0,6" />
             </Style>
             <Style x:Key="FirstGroupTitle" TargetType="TextBlock" BasedOn="{StaticResource GroupTitle}">
@@ -123,7 +123,7 @@
                 <Setter Property="Margin" Value="8,0,0,0" />
                 <Setter Property="VerticalAlignment" Value="Center" />
                 <Setter Property="TextAlignment" Value="Right" />
-                <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
             </Style>
             <!-- A quiet text button in the accent colour, for Sign out and Remove. -->
             <Style x:Key="Quiet" TargetType="ui:HyperlinkButton" BasedOn="{StaticResource {x:Type ui:HyperlinkButton}}">

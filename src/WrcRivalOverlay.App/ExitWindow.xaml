@@ -5,7 +5,8 @@
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  Title="Exit WRC rival tower?" Width="340" Height="168" MinWidth="0" MinHeight="0"
                  ResizeMode="NoResize" ShowInTaskbar="True" WindowStartupLocation="CenterScreen"
-                 ExtendsContentIntoTitleBar="True" WindowBackdropType="Mica">
+                 ExtendsContentIntoTitleBar="True" WindowBackdropType="Mica"
+                 TextOptions.TextFormattingMode="Display">
     <Grid>
         <!-- As the mock-up draws it: the question on a lighter panel, the buttons side by side on the window's base. -->
         <DockPanel>

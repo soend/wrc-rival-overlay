@@ -29,8 +29,13 @@ namespace WrcRivalOverlay.App
         /// </summary>
         private static readonly IReadOnlyList<(string Key, Color Light, Color Dark)> Palette = new[]
         {
-            // The small line under a setting. The mock-up's dimmest text in dark, WPF UI's secondary text in light.
-            ("HelpTextBrush", Color.FromArgb(0x9E, 0, 0, 0), Color.FromRgb(0x9A, 0x9A, 0x9A)),
+            // The small line under a setting. The mock-up's dimmest text in dark. In light it is darker than WPF UI's
+            // secondary text, which came out washed out at this size: WPF draws small text thin on a Mica window.
+            ("HelpTextBrush", Color.FromArgb(0xB8, 0, 0, 0), Color.FromRgb(0x9A, 0x9A, 0x9A)),
+            // Names that are dimmer than the normal text: a tab that is not chosen, a group's title, the title bar,
+            // the number beside a slider. WPF UI's secondary text in dark, and darker than it in light for the same
+            // reason.
+            ("SecondaryTextBrush", Color.FromArgb(0xB8, 0, 0, 0), Color.FromArgb(0xC5, 0xFF, 0xFF, 0xFF)),
             // Behind the status row while nothing is wrong and nothing is live.
             ("StatusInfoBackgroundBrush", Color.FromRgb(0xE6, 0xEE, 0xF6), Color.FromRgb(0x2B, 0x2F, 0x36)),
             // A ready check line that waits, and the white glyph on it in both modes.
