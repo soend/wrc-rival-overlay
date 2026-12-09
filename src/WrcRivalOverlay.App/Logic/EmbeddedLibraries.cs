@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Security;
 
 namespace WrcRivalOverlay.App.Logic
 {
@@ -97,26 +98,39 @@ namespace WrcRivalOverlay.App.Logic
                 return null;
             }
 
+            // Only a DLL at the top of the folder is one .NET can ask for. The native loader below it is not. This
+            // is settled before the lock: .NET asks for many DLLs the exe does not carry, such as translations of
+            // each one, and those questions must never wait behind a load.
+            var file = name + ".dll";
+            if (name.IndexOfAny(Slash) >= 0 || !_names.Contains(file))
+                return null;
             lock (_gate)
             {
                 if (_resolved.TryGetValue(name, out var known))
                     return known;
-                Assembly? found = null;
-                var file = name + ".dll";
-                // Only a DLL at the top of the folder is one .NET can ask for. The native loader below it is not.
-                if (name.IndexOfAny(Slash) < 0 && _names.Contains(file))
-                {
-                    try
-                    {
-                        Unpack();
-                        found = _load(Path.Combine(Folder, file));
-                    }
-                    catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is BadImageFormatException)
-                    {
-                        Failure ??= e;
-                    }
-                }
-                // .NET asks again each time something names the DLL, and must get the same one back.
+            }
+
+            Assembly? found = null;
+            try
+            {
+                Unpack();
+                // Outside the lock. Loading a DLL raises .NET's own events, WPF takes its own locks in them, and a
+                // thread holding one of those may be waiting here.
+                found = _load(Path.Combine(Folder, file));
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is BadImageFormatException
+                                      || e is NotSupportedException || e is SecurityException)
+            {
+                lock (_gate)
+                    Failure ??= e;
+            }
+
+            lock (_gate)
+            {
+                // .NET asks again each time something names the DLL, and must get the same one back. Two threads can
+                // reach this for one DLL: the same path loads as the same DLL, and the first answer stays.
+                if (_resolved.TryGetValue(name, out var first))
+                    return first;
                 _resolved[name] = found;
                 return found;
             }
@@ -151,14 +165,24 @@ namespace WrcRivalOverlay.App.Logic
                     try
                     {
                         File.WriteAllBytes(draft, bytes);
-                        if (File.Exists(path))
-                            File.Delete(path);
-                        File.Move(draft, path);
+                        try
+                        {
+                            // Never deletes what is there first. A second copy of the app starting at the same moment
+                            // may have just put the right file in place, and may be about to load it.
+                            File.Move(draft, path);
+                        }
+                        catch (IOException) when (File.Exists(path))
+                        {
+                            if (Holds(path, bytes))
+                                TryDelete(draft);
+                            else
+                                // A file with other bytes. Swapped in one step, so the name never points at nothing.
+                                File.Replace(draft, path, null);
+                        }
                     }
                     catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
                     {
                         TryDelete(draft);
-                        // A second copy of the app starting at the same moment may have put the file there first.
                         if (!Holds(path, bytes))
                             throw;
                     }

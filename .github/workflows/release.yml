@@ -184,12 +184,16 @@ jobs:
           New-Item -ItemType Directory -Force $appStage | Out-Null
           $exe = Join-Path $appStage 'WrcRivalOverlay.exe'
           Copy-Item (Join-Path $appOut 'WrcRivalOverlay.exe') $exe
+          # PowerShell finds a type only in a library it has loaded already.
+          Add-Type -AssemblyName System.Reflection.Metadata
           $stream = [System.IO.File]::OpenRead($exe)
+          $pe = $null
           try {
             $pe = [System.Reflection.PortableExecutable.PEReader]::new($stream)
             $metadata = [System.Reflection.Metadata.PEReaderExtensions]::GetMetadataReader($pe)
             $inside = @($metadata.ManifestResources | ForEach-Object { $metadata.GetString($metadata.GetManifestResource($_).Name) })
           } finally {
+            if ($null -ne $pe) { $pe.Dispose() }
             $stream.Dispose()
           }
           $inside | Sort-Object | ForEach-Object { "  $_" }
