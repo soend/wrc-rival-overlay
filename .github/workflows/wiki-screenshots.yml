@@ -1,0 +1,102 @@
+# Throwaway workflow on screenshots/** branches only. Builds the standalone app and SimHub plugin,
+# installs SimHub silently, runs tools/ci/capture-wiki-screenshots.ps1, and uploads all screenshots,
+# logs and UI Automation tree dumps as an artifact for post-processing.
+name: Wiki Screenshots
+
+on:
+  push:
+    branches: ['screenshots/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wiki-screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SIMHUB_VERSION: 9.13.8
+
+jobs:
+  capture:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install SimHub silently and place reference DLLs
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $zip = Join-Path $env:RUNNER_TEMP 'simhub.zip'
+          $unpacked = Join-Path $env:RUNNER_TEMP 'simhub-setup'
+          $simhubDir = 'C:\Program Files (x86)\SimHub'
+          $url = "https://github.com/SHWotever/SimHub/releases/download/$env:SIMHUB_VERSION/SimHub.$env:SIMHUB_VERSION.zip"
+          Invoke-WebRequest $url -OutFile $zip
+          Expand-Archive $zip -DestinationPath $unpacked
+          $setup = Get-ChildItem $unpacked -Filter 'SimHubSetup_*.exe' | Select-Object -First 1
+          if ($null -eq $setup) { throw 'SimHubSetup_*.exe not found in SimHub zip' }
+
+          Write-Host "Installing SimHub $env:SIMHUB_VERSION silently into $simhubDir..."
+          $process = Start-Process $setup.FullName -Wait -PassThru -ArgumentList @(
+            '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', '/NOICONS', "/DIR=$simhubDir")
+          if ($process.ExitCode -ne 0) { throw "SimHub setup exited with $($process.ExitCode)" }
+          if (-not (Test-Path -LiteralPath (Join-Path $simhubDir 'SimHubWPF.exe') -PathType Leaf)) {
+            throw "SimHubWPF.exe not found in $simhubDir after silent install"
+          }
+
+          $table = Get-Content lib/simhub/README.md |
+            Select-String '^\| `(?<file>[^`]+\.dll)` \| [^|]+ \| `(?<hash>[0-9a-f]{64})` \|$'
+          if ($table.Count -ne 6) { throw "Expected 6 files in lib/simhub/README.md, found $($table.Count)" }
+          foreach ($row in $table) {
+            $file = $row.Matches[0].Groups['file'].Value
+            $want = $row.Matches[0].Groups['hash'].Value
+            $src = Join-Path $simhubDir $file
+            $got = (Get-FileHash $src -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($got -ne $want) { throw "$file from SimHub $env:SIMHUB_VERSION has SHA-256 $got, expected $want" }
+            Copy-Item -LiteralPath $src -Destination lib/simhub -Force
+            Write-Host "$file OK"
+          }
+
+      - name: Build plugin and standalone app
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet build src/WrcRivalOverlay.Plugin/WrcRivalOverlay.Plugin.csproj -c Release --nologo
+          dotnet build src/WrcRivalOverlay.App/WrcRivalOverlay.App.csproj -c Release --nologo
+
+      - name: Install built plugin files into SimHub and stage standalone app
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $simhubDir = 'C:\Program Files (x86)\SimHub'
+          $pluginOut = 'src/WrcRivalOverlay.Plugin/bin/Release/net48'
+          foreach ($name in 'WrcRivalOverlay.Plugin', 'WrcRivalOverlay.Host', 'WrcRivalOverlay.Core', 'WrcRivalOverlay.Web') {
+            foreach ($ext in '.dll', '.pdb') {
+              Copy-Item -LiteralPath (Join-Path $pluginOut "$name$ext") -Destination $simhubDir -Force
+            }
+          }
+          $appStage = Join-Path $env:RUNNER_TEMP 'standalone-app'
+          New-Item -ItemType Directory -Force $appStage | Out-Null
+          Copy-Item -LiteralPath 'src/WrcRivalOverlay.App/bin/Release/net48/WrcRivalOverlay.exe' -Destination $appStage -Force
+
+      - name: Capture screenshots
+        timeout-minutes: 12
+        shell: pwsh
+        run: |
+          $outDir = Join-Path $env:RUNNER_TEMP 'wiki-screenshots'
+          $appExe = Join-Path $env:RUNNER_TEMP 'standalone-app\WrcRivalOverlay.exe'
+          ./tools/ci/capture-wiki-screenshots.ps1 -AppExe $appExe -SimHubDir 'C:\Program Files (x86)\SimHub' -OutDir $outDir
+
+      - name: Upload screenshots, logs and UI Automation trees
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: wiki-screenshots-${{ github.run_number }}
+          path: ${{ runner.temp }}/wiki-screenshots
+          if-no-files-found: warn
+          retention-days: 2
