@@ -1,0 +1,187 @@
+<UserControl x:Class="WrcRivalOverlay.App.Views.DashboardView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:host="clr-namespace:WrcRivalOverlay.Host;assembly=WrcRivalOverlay.Host"
+             xmlns:views="clr-namespace:WrcRivalOverlay.App.Views">
+    <UserControl.Resources>
+        <Style x:Key="Check" TargetType="DockPanel">
+            <Setter Property="Margin" Value="14,8" />
+            <Setter Property="MinHeight" Value="30" />
+        </Style>
+        <Style x:Key="Mark" TargetType="Grid">
+            <Setter Property="DockPanel.Dock" Value="Left" />
+            <Setter Property="Width" Value="20" />
+            <Setter Property="Height" Value="20" />
+            <Setter Property="Margin" Value="0,0,10,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="MarkGlyph" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <!-- Black on the bright dark-mode marks, white on the deep light-mode ones. The code sets white on grey. -->
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorInverseBrush}" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- The status row: what is going on, and the one button that fixes it when there is one. -->
+        <Border x:Name="RowBorder" Grid.Row="0" Margin="16,10,16,0" CornerRadius="6" Padding="14,10" BorderThickness="1"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                Background="{DynamicResource StatusInfoBackgroundBrush}">
+            <DockPanel>
+                <Grid DockPanel.Dock="Left" Width="16" Height="16" Margin="0,0,10,0" VerticalAlignment="Center">
+                    <Ellipse x:Name="RowMark" Fill="{DynamicResource SystemFillColorAttentionBrush}" />
+                    <TextBlock x:Name="RowGlyph" Style="{StaticResource MarkGlyph}" FontSize="10" />
+                </Grid>
+                <ui:Button x:Name="RowButton" DockPanel.Dock="Right" Appearance="Primary" Margin="10,0,0,0"
+                           VerticalAlignment="Center" Visibility="Collapsed" Click="RowButton_Click" />
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="Headline" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap"
+                               AutomationProperties.AutomationId="StatusHeadline" />
+                    <TextBlock x:Name="SecondLine" FontSize="12" TextWrapping="Wrap"
+                               Foreground="{DynamicResource SecondaryTextBrush}"
+                               AutomationProperties.AutomationId="StatusSecondLine" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- A newer release. -->
+        <Border x:Name="UpdateBanner" Grid.Row="1" Margin="16,8,16,0" Padding="14,8" Style="{StaticResource Card}"
+                Visibility="Collapsed">
+            <TextBlock TextWrapping="Wrap">
+                <Run x:Name="UpdateText" />
+                <Run Text=" " />
+                <Hyperlink Click="UpdateLink_Click">Open the download page</Hyperlink>
+            </TextBlock>
+        </Border>
+
+        <!-- The pinned club and the Time Trial surface. They decide which board the tower reads, and the game says
+             neither, so they sit here on the first tab and not among the other tabs' settings. -->
+        <views:BoardChoices x:Name="Choices" Grid.Row="2" Margin="16,8,16,0" />
+
+        <Grid x:Name="Columns" Grid.Row="3" Margin="16,10,16,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.15*" />
+                <ColumnDefinition Width="14" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Scrolls only in a window smaller than it opens at, or with the update banner and a long line showing. -->
+            <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <Border Style="{StaticResource Card}">
+                        <DockPanel Style="{StaticResource Row}">
+                            <ui:ToggleSwitch x:Name="TowerOn" DockPanel.Dock="Right" Margin="10,0,0,0" VerticalAlignment="Center"
+                                             AutomationProperties.Name="Tower on" Click="TowerOn_Click" />
+                            <StackPanel Style="{StaticResource RowName}">
+                                <TextBlock Text="Tower on" TextWrapping="Wrap" />
+                                <TextBlock Style="{StaticResource Small}"
+                                           Text="Shows the rival tower on the browser source. Turn it off to hide the tower without touching Streamlabs." />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- The ready check. Every line shows whatever the status row shows. -->
+                    <Border Style="{StaticResource Card}" Margin="0,10,0,0">
+                        <StackPanel>
+                            <DockPanel Style="{StaticResource Check}">
+                                <Grid Style="{StaticResource Mark}">
+                                    <Ellipse x:Name="RaceNetMark" />
+                                    <TextBlock x:Name="RaceNetGlyph" Style="{StaticResource MarkGlyph}" />
+                                </Grid>
+                                <ui:HyperlinkButton x:Name="SignOut" DockPanel.Dock="Right" Margin="10,0,0,0"
+                                                    Style="{StaticResource Quiet}" Content="Sign out"
+                                                    Visibility="Collapsed" Click="SignOut_Click" />
+                                <StackPanel Style="{StaticResource RowName}">
+                                    <TextBlock Text="RaceNet" TextWrapping="Wrap" />
+                                    <TextBlock x:Name="RaceNetText" Style="{StaticResource Small}" />
+                                </StackPanel>
+                            </DockPanel>
+                            <Border Style="{StaticResource Divider}" />
+                            <DockPanel Style="{StaticResource Check}">
+                                <Grid Style="{StaticResource Mark}">
+                                    <Ellipse x:Name="TelemetryMark" />
+                                    <TextBlock x:Name="TelemetryGlyph" Style="{StaticResource MarkGlyph}" />
+                                </Grid>
+                                <ui:HyperlinkButton x:Name="RemoveTelemetry" DockPanel.Dock="Right" Margin="10,0,0,0"
+                                                    Style="{StaticResource Quiet}" Content="Remove from the game's config"
+                                                    Visibility="Collapsed" Click="RemoveTelemetry_Click" />
+                                <StackPanel Style="{StaticResource RowName}">
+                                    <TextBlock Text="Game telemetry" TextWrapping="Wrap" />
+                                    <TextBlock x:Name="TelemetryText" Style="{StaticResource Small}" />
+                                    <TextBlock x:Name="TelemetryProblem" Style="{StaticResource Small}" Visibility="Collapsed" />
+                                </StackPanel>
+                            </DockPanel>
+                            <Border Style="{StaticResource Divider}" />
+                            <DockPanel Style="{StaticResource Check}">
+                                <Grid Style="{StaticResource Mark}">
+                                    <Ellipse x:Name="GameMark" />
+                                    <TextBlock x:Name="GameGlyph" Style="{StaticResource MarkGlyph}" />
+                                </Grid>
+                                <StackPanel Style="{StaticResource RowName}">
+                                    <TextBlock Text="Game" TextWrapping="Wrap" />
+                                    <TextBlock x:Name="GameText" Style="{StaticResource Small}" />
+                                </StackPanel>
+                            </DockPanel>
+                            <Border Style="{StaticResource Divider}" />
+                            <DockPanel Style="{StaticResource Check}">
+                                <Grid Style="{StaticResource Mark}">
+                                    <Ellipse x:Name="StageMark" />
+                                    <TextBlock x:Name="StageGlyph" Style="{StaticResource MarkGlyph}" />
+                                </Grid>
+                                <StackPanel Style="{StaticResource RowName}">
+                                    <TextBlock Text="Stage" TextWrapping="Wrap" />
+                                    <TextBlock x:Name="StageText" Style="{StaticResource Small}" />
+                                </StackPanel>
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}" Margin="0,10,0,0" Padding="14,8">
+                        <StackPanel>
+                            <TextBlock Text="Browser source address" />
+                            <DockPanel Margin="0,6,0,0">
+                                <ui:Button x:Name="CopyAddress" DockPanel.Dock="Right" Content="Copy" Margin="8,0,0,0"
+                                           Click="CopyAddress_Click" />
+                                <TextBox x:Name="Address" Style="{StaticResource Mono}" IsReadOnly="True"
+                                         AutomationProperties.Name="Browser source address" />
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- The live picture sits outside any scrolling: the browser draws over whatever would scroll over it. -->
+            <StackPanel Grid.Column="2">
+                <views:TowerPicture x:Name="Picture" />
+                <Border x:Name="TestCard" Style="{StaticResource Card}" Margin="0,10,0,0">
+                    <DockPanel Style="{StaticResource Row}">
+                        <ui:ToggleSwitch x:Name="TestTower" DockPanel.Dock="Right" Margin="10,0,0,0" VerticalAlignment="Center"
+                                         AutomationProperties.Name="{x:Static host:SettingsTexts.ShowTestTower}"
+                                         Click="TestTower_Click" />
+                        <StackPanel Style="{StaticResource RowName}">
+                            <TextBlock Text="{x:Static host:SettingsTexts.ShowTestTower}" TextWrapping="Wrap" />
+                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.ShowTestTowerHelp}" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+
+        <!-- The setup hint for the address, small and dim across the whole width, so neither column grows to scroll. -->
+        <TextBlock Grid.Row="4" Margin="18,10,18,14" Style="{StaticResource Small}"
+                   Text="{x:Static host:BrowserSourceText.AppSetupHint}" />
+    </Grid>
+</UserControl>

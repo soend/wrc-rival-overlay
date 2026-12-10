@@ -29,6 +29,14 @@ Three things were changed from what RaceNet returned:
 
 The recording holds a shakedown on SS1's route (`stage_shakedown` 1), then SS1 to SS6 in order. Each stage has one session start, so there are no restarts, and the Driver had no penalty or retirement. Restarts, pauses, penalties and retirements will come from the recording the PC checks ticket asks for.
 
+`telemetry.txt.gz` is SS4 as the app would have saved it with Save telemetry on, made from `samples.csv.gz` by `../make_telemetry_save.py`:
+
+```
+python3 fixtures/make_telemetry_save.py fixtures/rally-scandia-2026-10/recording/samples.csv.gz fixtures/rally-scandia-2026-10/recording/telemetry.txt.gz --from 1848.935 --to 2374.165
+```
+
+It holds the 21,645 samples from SS4's first sample up to SS5's, as 18,204 packets: one `sess` packet with SS4's session start uid, then a `sesu` packet for each sample that does not repeat the one before. Times are the recording's, in whole milliseconds rounded up. The whole rally made 2.3 MB, so only one stage is kept. SS4 is short, at 272 KB, and the tests already have its third split worked out by hand. The save ends 11 seconds after the finish, where the recording does.
+
 ## Checked
 
 - All 98 splits responses have `sectorTimes`, and each sum equals the driver's board `time` to the millisecond, including the 16 results with a penalty.

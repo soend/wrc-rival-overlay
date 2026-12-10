@@ -23,6 +23,14 @@
   <ItemGroup>
     <ProjectReference Include="..\WrcRivalOverlay.Core\WrcRivalOverlay.Core.csproj" />
     <ProjectReference Include="..\WrcRivalOverlay.Web\WrcRivalOverlay.Web.csproj" />
+    <ProjectReference Include="..\WrcRivalOverlay.Host\WrcRivalOverlay.Host.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Windows-only code the app needs too. It lives once in src/WrcRivalOverlay.Windows, which has no project file. -->
+    <Compile Include="..\WrcRivalOverlay.Windows\DpapiProtector.cs" LinkBase="Windows" />
+    <Compile Include="..\WrcRivalOverlay.Windows\WindowsNotification.cs" LinkBase="Windows" />
+    <Compile Include="..\WrcRivalOverlay.Windows\NamedSignal.cs" LinkBase="Windows" />
   </ItemGroup>
 
   <ItemGroup>
@@ -63,37 +71,7 @@
     <Reference Include="System.Drawing" />
   </ItemGroup>
 
-  <!--
-    Puts the commit the plugin was built from into the assembly as AssemblyMetadata("GitCommit"), with "+changes"
-    when the working tree had uncommitted changes. Without git it reads "unknown".
-    The release workflow also passes -p:ReleaseVersion=<tag>, which goes in as AssemblyMetadata("ReleaseVersion") and
-    turns on the update check. Builds from source leave it out.
-  -->
-  <Target Name="StampGitCommit" BeforeTargets="GetAssemblyAttributes">
-    <Exec Command="git rev-parse --short=12 HEAD" WorkingDirectory="$(MSBuildProjectDirectory)" ConsoleToMSBuild="true"
-          IgnoreExitCode="true" StandardOutputImportance="low" StandardErrorImportance="low" EchoOff="true">
-      <Output TaskParameter="ConsoleOutput" PropertyName="GitCommit" />
-      <Output TaskParameter="ExitCode" PropertyName="GitCommitExitCode" />
-    </Exec>
-    <Exec Command="git status --porcelain --untracked-files=no" WorkingDirectory="$(MSBuildProjectDirectory)" ConsoleToMSBuild="true"
-          IgnoreExitCode="true" StandardOutputImportance="low" StandardErrorImportance="low" EchoOff="true"
-          Condition="'$(GitCommitExitCode)' == '0'">
-      <Output TaskParameter="ConsoleOutput" PropertyName="GitChanges" />
-    </Exec>
-    <PropertyGroup>
-      <GitCommit Condition="'$(GitCommitExitCode)' != '0' Or '$(GitCommit)' == ''">unknown</GitCommit>
-      <GitCommit Condition="'$(GitCommit)' != 'unknown' And '$(GitChanges)' != ''">$(GitCommit)+changes</GitCommit>
-    </PropertyGroup>
-    <ItemGroup>
-      <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
-        <_Parameter1>GitCommit</_Parameter1>
-        <_Parameter2>$(GitCommit)</_Parameter2>
-      </AssemblyAttribute>
-      <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute" Condition="'$(ReleaseVersion)' != ''">
-        <_Parameter1>ReleaseVersion</_Parameter1>
-        <_Parameter2>$(ReleaseVersion)</_Parameter2>
-      </AssemblyAttribute>
-    </ItemGroup>
-  </Target>
+  <!-- The version shown on the settings screen. The app imports the same file. -->
+  <Import Project="..\StampGitCommit.targets" />
 
 </Project>

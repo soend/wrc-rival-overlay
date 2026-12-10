@@ -2,7 +2,8 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:styles="clr-namespace:SimHub.Plugins.Styles;assembly=SimHub.Plugins"
-             xmlns:ui="clr-namespace:SimHub.Plugins.UI;assembly=SimHub.Plugins">
+             xmlns:ui="clr-namespace:SimHub.Plugins.UI;assembly=SimHub.Plugins"
+             xmlns:host="clr-namespace:WrcRivalOverlay.Host;assembly=WrcRivalOverlay.Host">
     <UserControl.Resources>
         <!-- A setting's name with a question mark after it. The question mark's tooltip says what the setting does. -->
         <Style x:Key="LabelCell" TargetType="StackPanel">
@@ -46,6 +47,12 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="0,0,0,20">
 
+            <!-- Shown only while the WRC rival tower app runs the tower. The text is TowerCharge.StandDownNotice. -->
+            <Border x:Name="StandDownBanner" Visibility="Collapsed" BorderThickness="6,0,0,0" CornerRadius="3" Padding="14,10" Margin="0,8,0,4"
+                    BorderBrush="#3d8bff" Background="#263d8bff">
+                <TextBlock x:Name="StandDownText" TextWrapping="Wrap" FontSize="15" FontWeight="SemiBold" />
+            </Border>
+
             <TextBlock TextWrapping="Wrap" Margin="0,8,0,4">
                 A timing tower for streaming EA Sports WRC. It works only with EA Sports WRC, in club rally stages and Time Trial. With any other game the tower stays hidden.
             </TextBlock>
@@ -78,382 +85,387 @@
                         <TextBox x:Name="Address" IsReadOnly="True" Width="220" VerticalAlignment="Center" />
                         <styles:SHButtonSecondary x:Name="CopyAddress" Click="CopyAddress_Click" Margin="8,0,0,0">Copy</styles:SHButtonSecondary>
                     </DockPanel>
-                    <TextBlock Style="{StaticResource Note}">
-                        In Streamlabs Desktop or OBS, add a Browser Source with this address, 1920 wide and 1080 high, and drag it above the game capture. If your scene is bigger than 1920 by 1080, right-click the source and choose Transform, then Fit to Screen, so it covers the whole scene. The page is transparent and the tower only shows during a stage, so tick Show test tower under Tower to check it. If Streamlabs or OBS starts before SimHub, the source shows an error page until SimHub is running. It then recovers by itself within about 15 seconds.
-                    </TextBlock>
+                    <TextBlock Style="{StaticResource Note}" Text="{x:Static host:BrowserSourceText.SetupHint}" />
                 </StackPanel>
             </styles:SHSection>
 
-            <styles:SHSection Title="RACENET" ShowSeparator="True">
-                <StackPanel>
-                    <Border x:Name="SignInBanner" BorderThickness="6,0,0,0" CornerRadius="3" Padding="14,10" Margin="0,4,0,8"
-                            BorderBrush="#808080" Background="#26808080">
-                        <TextBlock x:Name="SignInLine" TextWrapping="Wrap" FontSize="15" FontWeight="SemiBold" />
-                    </Border>
-                    <StackPanel Orientation="Horizontal" Margin="0,4">
-                        <styles:SHButtonPrimary x:Name="SignInButton" Click="SignIn_Click" VerticalAlignment="Center">Sign in to RaceNet</styles:SHButtonPrimary>
-                        <styles:SHButtonSecondary x:Name="SignOutButton" Click="SignOut_Click" Margin="8,0,0,0" VerticalAlignment="Center">Sign out</styles:SHButtonSecondary>
+            <!-- Everything that changes the tower. Greyed out while the plugin does not run the tower. -->
+            <StackPanel x:Name="SettingsPanel" IsEnabled="False">
+
+                <styles:SHSection Title="RACENET" ShowSeparator="True">
+                    <StackPanel>
+                        <Border x:Name="SignInBanner" BorderThickness="6,0,0,0" CornerRadius="3" Padding="14,10" Margin="0,4,0,8"
+                                BorderBrush="#808080" Background="#26808080">
+                            <TextBlock x:Name="SignInLine" TextWrapping="Wrap" FontSize="15" FontWeight="SemiBold" />
+                        </Border>
+                        <StackPanel Orientation="Horizontal" Margin="0,4">
+                            <styles:SHButtonPrimary x:Name="SignInButton" Click="SignIn_Click" VerticalAlignment="Center">Sign in to RaceNet</styles:SHButtonPrimary>
+                            <styles:SHButtonSecondary x:Name="SignOutButton" Click="SignOut_Click" Margin="8,0,0,0" VerticalAlignment="Center">Sign out</styles:SHButtonSecondary>
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource Note}">
+                            Sign in with your EA account in the window that opens. The window closes by itself once you are signed in. Your password stays in that window. The plugin never sees it. The plugin keeps the RaceNet token on your PC and renews it while SimHub runs. Sign out deletes the RaceNet token and the saved sign-in from your PC.
+                        </TextBlock>
                     </StackPanel>
-                    <TextBlock Style="{StaticResource Note}">
-                        Sign in with your EA account in the window that opens. The window closes by itself once you are signed in. Your password stays in that window. The plugin never sees it. The plugin keeps the RaceNet token on your PC and renews it while SimHub runs. Sign out deletes the RaceNet token and the saved sign-in from your PC.
-                    </TextBlock>
-                </StackPanel>
-            </styles:SHSection>
+                </styles:SHSection>
 
-            <styles:SHSection Title="TOWER" ShowSeparator="True">
-                <StackPanel>
-                    <DockPanel Style="{StaticResource Row}">
-                        <StackPanel Style="{StaticResource LabelCell}">
-                            <TextBlock Text="Tower on" VerticalAlignment="Center" />
-                            <ContentControl Style="{StaticResource Help}">
-                                <ContentControl.ToolTip>
-                                    <TextBlock Style="{StaticResource Tip}" Text="Shows the rival tower on the browser source. Turn it off to hide the tower without touching Streamlabs. The button setting below does the same from your wheel or keyboard." />
-                                </ContentControl.ToolTip>
-                            </ContentControl>
-                        </StackPanel>
-                        <CheckBox x:Name="TowerOn" Click="TowerOn_Click" VerticalAlignment="Center" />
-                    </DockPanel>
-                    <ui:ControlsEditor x:Name="ToggleBinding" FriendlyName="Button to show or hide the tower" />
-                    <TextBlock Style="{StaticResource Note}">
-                        To show or hide the tower from your wheel or keyboard while driving, press Click to configure above and then the button you want to use. Each press turns the tower on or off.
-                    </TextBlock>
-                    <DockPanel Style="{StaticResource Row}">
-                        <StackPanel Style="{StaticResource LabelCell}">
-                            <TextBlock Text="Rivals per side" VerticalAlignment="Center" />
-                            <ContentControl Style="{StaticResource Help}">
-                                <ContentControl.ToolTip>
-                                    <TextBlock Style="{StaticResource Tip}" Text="How many drivers the tower shows above and below you, 1 to 3." />
-                                </ContentControl.ToolTip>
-                            </ContentControl>
-                        </StackPanel>
-                        <ComboBox x:Name="RivalsPerSide" Width="80" SelectionChanged="RivalsPerSide_SelectionChanged" />
-                    </DockPanel>
-                    <DockPanel Style="{StaticResource Row}">
-                        <StackPanel Style="{StaticResource LabelCell}">
-                            <TextBlock Text="Tower order" VerticalAlignment="Center" />
-                            <ContentControl Style="{StaticResource Help}">
-                                <ContentControl.ToolTip>
-                                    <TextBlock Style="{StaticResource Tip}" Text="Rally time sorts the rows by the gap in the rally. Stage time sorts them by the gap on this stage alone, and each driver keeps their own rally place. Time Trial and the first stage of a rally look the same either way." />
-                                </ContentControl.ToolTip>
-                            </ContentControl>
-                        </StackPanel>
-                        <ComboBox x:Name="TowerOrder" Width="120" SelectionChanged="TowerOrder_SelectionChanged" />
-                    </DockPanel>
-                    <DockPanel Style="{StaticResource Row}">
-                        <StackPanel Style="{StaticResource LabelCell}">
-                            <TextBlock Text="Pinned club" VerticalAlignment="Center" />
-                            <ContentControl Style="{StaticResource Help}">
-                                <ContentControl.ToolTip>
-                                    <TextBlock Style="{StaticResource Tip}" Text="Only needed when two or more of your clubs run a rally on the same stage at the same time. Press Load my clubs, then pick the club you are racing in. Leave it on None the rest of the time." />
-                                </ContentControl.ToolTip>
-                            </ContentControl>
-                        </StackPanel>
-                        <ComboBox x:Name="PinnedClub" Width="220" SelectionChanged="PinnedClub_SelectionChanged" />
-                        <styles:SHButtonSecondary x:Name="LoadClubs" Click="LoadClubs_Click" Margin="8,0,0,0">Load my clubs</styles:SHButtonSecondary>
-                    </DockPanel>
-                    <TextBlock x:Name="ClubsLine" Style="{StaticResource Note}" />
-                    <DockPanel Style="{StaticResource Row}">
-                        <StackPanel Style="{StaticResource LabelCell}">
-                            <TextBlock Text="Time Trial tower" VerticalAlignment="Center" />
-                            <ContentControl Style="{StaticResource Help}">
-                                <ContentControl.ToolTip>
-                                    <TextBlock Style="{StaticResource Tip}" Text="Shows the tower in Time Trial too, against the drivers nearest your own best time on the stage." />
-                                </ContentControl.ToolTip>
-                            </ContentControl>
-                        </StackPanel>
-                        <CheckBox x:Name="TimeTrialOn" Click="TimeTrialOn_Click" VerticalAlignment="Center" />
-                    </DockPanel>
-                    <DockPanel Style="{StaticResource Row}">
-                        <StackPanel Style="{StaticResource LabelCell}">
-                            <TextBlock Text="Time Trial surface" VerticalAlignment="Center" />
-                            <ContentControl Style="{StaticResource Help}">
-                                <ContentControl.ToolTip>
-                                    <TextBlock Style="{StaticResource Tip}" Text="Which Time Trial board to compare against, dry or wet. The game does not say which one you are driving, so set it here." />
-                                </ContentControl.ToolTip>
-                            </ContentControl>
-                        </StackPanel>
-                        <ComboBox x:Name="TimeTrialSurface" Width="80" SelectionChanged="TimeTrialSurface_SelectionChanged" />
-                    </DockPanel>
-                    <DockPanel Style="{StaticResource Row}">
-                        <StackPanel Style="{StaticResource LabelCell}">
-                            <TextBlock Text="Time Trial rivals" VerticalAlignment="Center" />
-                            <ContentControl Style="{StaticResource Help}">
-                                <ContentControl.ToolTip>
-                                    <TextBlock Style="{StaticResource Tip}" Text="Friends compares you with your RaceNet friends. All players compares you with everyone near your best time." />
-                                </ContentControl.ToolTip>
-                            </ContentControl>
-                        </StackPanel>
-                        <ComboBox x:Name="TimeTrialBoard" Width="120" SelectionChanged="TimeTrialBoard_SelectionChanged" />
-                    </DockPanel>
-                    <TextBlock Style="{StaticResource Note}" Text="In a Time Trial the rivals are the drivers nearest your own best time, among your RaceNet friends or among all players. Against all players RaceNet sends the 20 around your best, so a run far faster or slower than that shows as a place or better, or a place or worse. The game does not say whether the stage is dry or wet, so choose the board here." />
-                    <DockPanel Style="{StaticResource Row}">
-                        <StackPanel Style="{StaticResource LabelCell}">
-                            <TextBlock Text="Result hold" VerticalAlignment="Center" />
-                            <ContentControl Style="{StaticResource Help}">
-                                <ContentControl.ToolTip>
-                                    <TextBlock Style="{StaticResource Tip}" Text="How long the final result stays on screen after the finish, in seconds." />
-                                </ContentControl.ToolTip>
-                            </ContentControl>
-                        </StackPanel>
-                        <Slider x:Name="ResultHold" Width="220" Minimum="0" Maximum="120" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="ResultHold_ValueChanged" />
-                        <TextBlock x:Name="ResultHoldText" Margin="8,0,0,0" VerticalAlignment="Center" />
-                    </DockPanel>
-                    <DockPanel Style="{StaticResource Row}">
-                        <StackPanel Style="{StaticResource LabelCell}">
-                            <TextBlock Text="Always show" VerticalAlignment="Center" />
-                            <ContentControl Style="{StaticResource Help}">
-                                <ContentControl.ToolTip>
-                                    <TextBlock Style="{StaticResource Tip}" Text="Keeps the final result on screen until the next stage instead of hiding it after the result hold. With Rally standings on, the standings take its place after the result hold." />
-                                </ContentControl.ToolTip>
-                            </ContentControl>
-                        </StackPanel>
-                        <CheckBox x:Name="AlwaysShow" Click="AlwaysShow_Click" VerticalAlignment="Center" />
-                    </DockPanel>
-                    <DockPanel Style="{StaticResource Row}">
-                        <StackPanel Style="{StaticResource LabelCell}">
-                            <TextBlock Text="Rally standings" VerticalAlignment="Center" />
-                            <ContentControl Style="{StaticResource Help}">
-                                <ContentControl.ToolTip>
-                                    <TextBlock Style="{StaticResource Tip}" Text="Between club rally stages, shows the top of the rally standings in the tower's place, with your own row at the bottom if you are lower. Before you have driven a stage it shows the first stage's times. Before the first stage of a session it needs a pinned club." />
-                                </ContentControl.ToolTip>
-                            </ContentControl>
-                        </StackPanel>
-                        <CheckBox x:Name="StandingsOn" Click="StandingsOn_Click" VerticalAlignment="Center" />
-                    </DockPanel>
-                    <DockPanel Style="{StaticResource Row}">
-                        <StackPanel Style="{StaticResource LabelCell}">
-                            <TextBlock Text="Standings rows" VerticalAlignment="Center" />
-                            <ContentControl Style="{StaticResource Help}">
-                                <ContentControl.ToolTip>
-                                    <TextBlock Style="{StaticResource Tip}" Text="How many drivers from the top the standings show, 3 to 20." />
-                                </ContentControl.ToolTip>
-                            </ContentControl>
-                        </StackPanel>
-                        <ComboBox x:Name="StandingsRows" Width="80" SelectionChanged="StandingsRows_SelectionChanged" />
-                    </DockPanel>
-                    <DockPanel Style="{StaticResource Row}">
-                        <StackPanel Style="{StaticResource LabelCell}">
-                            <TextBlock Text="Show test tower" VerticalAlignment="Center" />
-                            <ContentControl Style="{StaticResource Help}">
-                                <ContentControl.ToolTip>
-                                    <TextBlock Style="{StaticResource Tip}" Text="Plays a made-up stage on the browser source, so you can check the position and the look before a rally. It turns itself off when a real stage starts." />
-                                </ContentControl.ToolTip>
-                            </ContentControl>
-                        </StackPanel>
-                        <CheckBox x:Name="ShowTestTower" Click="ShowTestTower_Click" VerticalAlignment="Center" />
-                    </DockPanel>
-                </StackPanel>
-            </styles:SHSection>
-
-            <styles:SHSection Title="APPEARANCE" ShowSeparator="True">
-                <StackPanel>
-                    <DockPanel Style="{StaticResource Row}">
-                        <StackPanel Style="{StaticResource LabelCell}">
-                            <TextBlock Text="Corner" VerticalAlignment="Center" />
-                            <ContentControl Style="{StaticResource Help}">
-                                <ContentControl.ToolTip>
-                                    <TextBlock Style="{StaticResource Tip}" Text="Which corner of the 1920 by 1080 page the tower sits in." />
-                                </ContentControl.ToolTip>
-                            </ContentControl>
-                        </StackPanel>
-                        <ComboBox x:Name="Corner" Width="140" SelectionChanged="Corner_SelectionChanged" />
-                    </DockPanel>
-                    <DockPanel Style="{StaticResource Row}">
-                        <StackPanel Style="{StaticResource LabelCell}">
-                            <TextBlock Text="Distance from edges, px" VerticalAlignment="Center" />
-                            <ContentControl Style="{StaticResource Help}">
-                                <ContentControl.ToolTip>
-                                    <TextBlock Style="{StaticResource Tip}" Text="How far the tower sits from its corner, in pixels on the 1920 by 1080 page. The first box is the distance from the side, the second from the top or bottom." />
-                                </ContentControl.ToolTip>
-                            </ContentControl>
-                        </StackPanel>
-                        <TextBox x:Name="OffsetX" Width="60" />
-                        <TextBox x:Name="OffsetY" Width="60" Margin="8,0,0,0" />
-                    </DockPanel>
-                    <DockPanel Style="{StaticResource Row}">
-                        <StackPanel Style="{StaticResource LabelCell}">
-                            <TextBlock Text="Size" VerticalAlignment="Center" />
-                            <ContentControl Style="{StaticResource Help}">
-                                <ContentControl.ToolTip>
-                                    <TextBlock Style="{StaticResource Tip}" Text="Scales the whole tower, 50% to 200%." />
-                                </ContentControl.ToolTip>
-                            </ContentControl>
-                        </StackPanel>
-                        <Slider x:Name="Size" Width="220" Minimum="50" Maximum="200" IsSnapToTickEnabled="True" TickFrequency="5" ValueChanged="Size_ValueChanged" />
-                        <TextBlock x:Name="SizeText" Margin="8,0,0,0" VerticalAlignment="Center" />
-                    </DockPanel>
-                    <DockPanel Style="{StaticResource Row}">
-                        <StackPanel Style="{StaticResource LabelCell}">
-                            <TextBlock Text="Ahead colour" VerticalAlignment="Center" />
-                            <ContentControl Style="{StaticResource Help}">
-                                <ContentControl.ToolTip>
-                                    <TextBlock Style="{StaticResource Tip}" Text="The colour for gaps where you are faster, and for places gained." />
-                                </ContentControl.ToolTip>
-                            </ContentControl>
-                        </StackPanel>
-                        <TextBox x:Name="AheadColor" Width="90" />
-                        <Border x:Name="AheadSwatch" Width="20" Height="20" Margin="8,0,0,0" />
-                    </DockPanel>
-                    <DockPanel Style="{StaticResource Row}">
-                        <StackPanel Style="{StaticResource LabelCell}">
-                            <TextBlock Text="Behind colour" VerticalAlignment="Center" />
-                            <ContentControl Style="{StaticResource Help}">
-                                <ContentControl.ToolTip>
-                                    <TextBlock Style="{StaticResource Tip}" Text="The colour for gaps where you are slower, and for places lost." />
-                                </ContentControl.ToolTip>
-                            </ContentControl>
-                        </StackPanel>
-                        <TextBox x:Name="BehindColor" Width="90" />
-                        <Border x:Name="BehindSwatch" Width="20" Height="20" Margin="8,0,0,0" />
-                    </DockPanel>
-                    <DockPanel Style="{StaticResource Row}">
-                        <StackPanel Style="{StaticResource LabelCell}">
-                            <TextBlock Text="Highlight colour" VerticalAlignment="Center" />
-                            <ContentControl Style="{StaticResource Help}">
-                                <ContentControl.ToolTip>
-                                    <TextBlock Style="{StaticResource Tip}" Text="The colour of your own row and the stage progress marks." />
-                                </ContentControl.ToolTip>
-                            </ContentControl>
-                        </StackPanel>
-                        <TextBox x:Name="HighlightColor" Width="90" />
-                        <Border x:Name="HighlightSwatch" Width="20" Height="20" Margin="8,0,0,0" />
-                    </DockPanel>
-                    <DockPanel Style="{StaticResource Row}">
-                        <StackPanel Style="{StaticResource LabelCell}">
-                            <TextBlock Text="Panel opacity" VerticalAlignment="Center" />
-                            <ContentControl Style="{StaticResource Help}">
-                                <ContentControl.ToolTip>
-                                    <TextBlock Style="{StaticResource Tip}" Text="How solid the tower's background is. 100% is fully solid, 0% shows only the text." />
-                                </ContentControl.ToolTip>
-                            </ContentControl>
-                        </StackPanel>
-                        <Slider x:Name="PanelOpacity" Width="220" Minimum="0" Maximum="100" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="PanelOpacity_ValueChanged" />
-                        <TextBlock x:Name="PanelOpacityText" Margin="8,0,0,0" VerticalAlignment="Center" />
-                    </DockPanel>
-                    <DockPanel Style="{StaticResource Row}">
-                        <StackPanel Style="{StaticResource LabelCell}">
-                            <TextBlock Text="Title text" VerticalAlignment="Center" />
-                            <ContentControl Style="{StaticResource Help}">
-                                <ContentControl.ToolTip>
-                                    <TextBlock Style="{StaticResource Tip}" Text="The stage or rally name at the top. 100% is the normal size. Bigger text makes the rows and the tower bigger too." />
-                                </ContentControl.ToolTip>
-                            </ContentControl>
-                        </StackPanel>
-                        <Slider x:Name="TitleSize" Width="220" Minimum="50" Maximum="200" IsSnapToTickEnabled="True" TickFrequency="5" ValueChanged="TextSize_ValueChanged" />
-                        <TextBlock x:Name="TitleSizeText" Margin="8,0,0,0" VerticalAlignment="Center" />
-                    </DockPanel>
-                    <DockPanel Style="{StaticResource Row}">
-                        <StackPanel Style="{StaticResource LabelCell}">
-                            <TextBlock Text="Headings text" VerticalAlignment="Center" />
-                            <ContentControl Style="{StaticResource Help}">
-                                <ContentControl.ToolTip>
-                                    <TextBlock Style="{StaticResource Tip}" Text="The line under the title: split progress or the standings line, and the column headings. 100% is the normal size. Bigger text makes the rows and the tower bigger too." />
-                                </ContentControl.ToolTip>
-                            </ContentControl>
-                        </StackPanel>
-                        <Slider x:Name="HeadingsSize" Width="220" Minimum="50" Maximum="200" IsSnapToTickEnabled="True" TickFrequency="5" ValueChanged="TextSize_ValueChanged" />
-                        <TextBlock x:Name="HeadingsSizeText" Margin="8,0,0,0" VerticalAlignment="Center" />
-                    </DockPanel>
-                    <DockPanel Style="{StaticResource Row}">
-                        <StackPanel Style="{StaticResource LabelCell}">
-                            <TextBlock Text="Names text" VerticalAlignment="Center" />
-                            <ContentControl Style="{StaticResource Help}">
-                                <ContentControl.ToolTip>
-                                    <TextBlock Style="{StaticResource Tip}" Text="Driver names in the rows. 100% is the normal size. Bigger text makes the rows and the tower bigger too." />
-                                </ContentControl.ToolTip>
-                            </ContentControl>
-                        </StackPanel>
-                        <Slider x:Name="NamesSize" Width="220" Minimum="50" Maximum="200" IsSnapToTickEnabled="True" TickFrequency="5" ValueChanged="TextSize_ValueChanged" />
-                        <TextBlock x:Name="NamesSizeText" Margin="8,0,0,0" VerticalAlignment="Center" />
-                    </DockPanel>
-                    <DockPanel Style="{StaticResource Row}">
-                        <StackPanel Style="{StaticResource LabelCell}">
-                            <TextBlock Text="Positions text" VerticalAlignment="Center" />
-                            <ContentControl Style="{StaticResource Help}">
-                                <ContentControl.ToolTip>
-                                    <TextBlock Style="{StaticResource Tip}" Text="The place numbers in the white boxes. 100% is the normal size. Bigger text makes the rows and the tower bigger too." />
-                                </ContentControl.ToolTip>
-                            </ContentControl>
-                        </StackPanel>
-                        <Slider x:Name="PositionsSize" Width="220" Minimum="50" Maximum="200" IsSnapToTickEnabled="True" TickFrequency="5" ValueChanged="TextSize_ValueChanged" />
-                        <TextBlock x:Name="PositionsSizeText" Margin="8,0,0,0" VerticalAlignment="Center" />
-                    </DockPanel>
-                    <DockPanel Style="{StaticResource Row}">
-                        <StackPanel Style="{StaticResource LabelCell}">
-                            <TextBlock Text="Times text" VerticalAlignment="Center" />
-                            <ContentControl Style="{StaticResource Help}">
-                                <ContentControl.ToolTip>
-                                    <TextBlock Style="{StaticResource Tip}" Text="Times and gaps in the rows. 100% is the normal size. Bigger text makes the rows and the tower bigger too." />
-                                </ContentControl.ToolTip>
-                            </ContentControl>
-                        </StackPanel>
-                        <Slider x:Name="TimesSize" Width="220" Minimum="50" Maximum="200" IsSnapToTickEnabled="True" TickFrequency="5" ValueChanged="TextSize_ValueChanged" />
-                        <TextBlock x:Name="TimesSizeText" Margin="8,0,0,0" VerticalAlignment="Center" />
-                    </DockPanel>
-                    <DockPanel Style="{StaticResource Row}">
-                        <StackPanel Style="{StaticResource LabelCell}">
-                            <TextBlock Text="Bottom line text" VerticalAlignment="Center" />
-                            <ContentControl Style="{StaticResource Help}">
-                                <ContentControl.ToolTip>
-                                    <TextBlock Style="{StaticResource Tip}" Text="The line under the rows, such as Holding P4 in the rally, and messages shown in the tower's place. 100% is the normal size. Bigger text makes the rows and the tower bigger too." />
-                                </ContentControl.ToolTip>
-                            </ContentControl>
-                        </StackPanel>
-                        <Slider x:Name="BottomLineSize" Width="220" Minimum="50" Maximum="200" IsSnapToTickEnabled="True" TickFrequency="5" ValueChanged="TextSize_ValueChanged" />
-                        <TextBlock x:Name="BottomLineSizeText" Margin="8,0,0,0" VerticalAlignment="Center" />
-                    </DockPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                        <styles:SHButtonPrimary x:Name="Preview" Click="Preview_Click" VerticalAlignment="Center">Preview</styles:SHButtonPrimary>
-                        <styles:SHButtonSecondary x:Name="ResetAppearance" Click="ResetAppearance_Click" Margin="8,0,0,0" VerticalAlignment="Center">Reset appearance</styles:SHButtonSecondary>
+                <styles:SHSection Title="TOWER" ShowSeparator="True">
+                    <StackPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <StackPanel Style="{StaticResource LabelCell}">
+                                <TextBlock Text="Tower on" VerticalAlignment="Center" />
+                                <ContentControl Style="{StaticResource Help}">
+                                    <ContentControl.ToolTip>
+                                        <TextBlock Style="{StaticResource Tip}" Text="Shows the rival tower on the browser source. Turn it off to hide the tower without touching Streamlabs. The button setting below does the same from your wheel or keyboard." />
+                                    </ContentControl.ToolTip>
+                                </ContentControl>
+                            </StackPanel>
+                            <CheckBox x:Name="TowerOn" Click="TowerOn_Click" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <ui:ControlsEditor x:Name="ToggleBinding" FriendlyName="Button to show or hide the tower" />
+                        <TextBlock Style="{StaticResource Note}">
+                            To show or hide the tower from your wheel or keyboard while driving, press Click to configure above and then the button you want to use. Each press turns the tower on or off.
+                        </TextBlock>
+                        <DockPanel Style="{StaticResource Row}">
+                            <StackPanel Style="{StaticResource LabelCell}">
+                                <TextBlock Text="Rivals per side" VerticalAlignment="Center" />
+                                <ContentControl Style="{StaticResource Help}">
+                                    <ContentControl.ToolTip>
+                                        <TextBlock Style="{StaticResource Tip}" Text="How many drivers the tower shows above and below you, 1 to 3." />
+                                    </ContentControl.ToolTip>
+                                </ContentControl>
+                            </StackPanel>
+                            <ComboBox x:Name="RivalsPerSide" Width="80" SelectionChanged="RivalsPerSide_SelectionChanged" />
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <StackPanel Style="{StaticResource LabelCell}">
+                                <TextBlock Text="Tower order" VerticalAlignment="Center" />
+                                <ContentControl Style="{StaticResource Help}">
+                                    <ContentControl.ToolTip>
+                                        <TextBlock Style="{StaticResource Tip}" Text="Rally time sorts the rows by the gap in the rally. Stage time sorts them by the gap on this stage alone, and each driver keeps their own rally place. Time Trial and the first stage of a rally look the same either way." />
+                                    </ContentControl.ToolTip>
+                                </ContentControl>
+                            </StackPanel>
+                            <ComboBox x:Name="TowerOrder" Width="120" SelectionChanged="TowerOrder_SelectionChanged" />
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <StackPanel Style="{StaticResource LabelCell}">
+                                <TextBlock Text="Pinned club" VerticalAlignment="Center" />
+                                <ContentControl Style="{StaticResource Help}">
+                                    <ContentControl.ToolTip>
+                                        <TextBlock Style="{StaticResource Tip}" Text="Only needed when two or more of your clubs run a rally on the same stage at the same time. Press Load my clubs, then pick the club you are racing in. Leave it on Any of my clubs the rest of the time." />
+                                    </ContentControl.ToolTip>
+                                </ContentControl>
+                            </StackPanel>
+                            <ComboBox x:Name="PinnedClub" Width="220" SelectionChanged="PinnedClub_SelectionChanged" />
+                            <styles:SHButtonSecondary x:Name="LoadClubs" Click="LoadClubs_Click" Margin="8,0,0,0">Load my clubs</styles:SHButtonSecondary>
+                        </DockPanel>
+                        <TextBlock x:Name="ClubsLine" Style="{StaticResource Note}" />
+                        <DockPanel Style="{StaticResource Row}">
+                            <StackPanel Style="{StaticResource LabelCell}">
+                                <TextBlock Text="Time Trial tower" VerticalAlignment="Center" />
+                                <ContentControl Style="{StaticResource Help}">
+                                    <ContentControl.ToolTip>
+                                        <TextBlock Style="{StaticResource Tip}" Text="Shows the tower in Time Trial too, against the drivers nearest your own best time on the stage." />
+                                    </ContentControl.ToolTip>
+                                </ContentControl>
+                            </StackPanel>
+                            <CheckBox x:Name="TimeTrialOn" Click="TimeTrialOn_Click" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <StackPanel Style="{StaticResource LabelCell}">
+                                <TextBlock Text="Time Trial surface" VerticalAlignment="Center" />
+                                <ContentControl Style="{StaticResource Help}">
+                                    <ContentControl.ToolTip>
+                                        <TextBlock Style="{StaticResource Tip}" Text="Which Time Trial board to compare against, dry or wet. The game does not say which one you are driving, so set it here." />
+                                    </ContentControl.ToolTip>
+                                </ContentControl>
+                            </StackPanel>
+                            <ComboBox x:Name="TimeTrialSurface" Width="80" SelectionChanged="TimeTrialSurface_SelectionChanged" />
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <StackPanel Style="{StaticResource LabelCell}">
+                                <TextBlock Text="Time Trial rivals" VerticalAlignment="Center" />
+                                <ContentControl Style="{StaticResource Help}">
+                                    <ContentControl.ToolTip>
+                                        <TextBlock Style="{StaticResource Tip}" Text="Friends compares you with your RaceNet friends. All players compares you with everyone near your best time." />
+                                    </ContentControl.ToolTip>
+                                </ContentControl>
+                            </StackPanel>
+                            <ComboBox x:Name="TimeTrialBoard" Width="120" SelectionChanged="TimeTrialBoard_SelectionChanged" />
+                        </DockPanel>
+                        <!-- Two runs, one sentence group each: the app shows the first under its own Time Trial settings and keeps the
+                             surface on its Dashboard, so SettingsTexts holds only the first. -->
+                        <TextBlock Style="{StaticResource Note}"><Run Text="In a Time Trial the rivals are the drivers nearest your own best time, among your RaceNet friends or among all players. Against all players RaceNet sends the 20 around your best, so a run far faster or slower than that shows as a place or better, or a place or worse." /><Run Text=" The game does not say whether the stage is dry or wet, so choose the board here." /></TextBlock>
+                        <DockPanel Style="{StaticResource Row}">
+                            <StackPanel Style="{StaticResource LabelCell}">
+                                <TextBlock Text="Result hold" VerticalAlignment="Center" />
+                                <ContentControl Style="{StaticResource Help}">
+                                    <ContentControl.ToolTip>
+                                        <TextBlock Style="{StaticResource Tip}" Text="How long the final result stays on screen after the finish, in seconds." />
+                                    </ContentControl.ToolTip>
+                                </ContentControl>
+                            </StackPanel>
+                            <Slider x:Name="ResultHold" Width="220" Minimum="0" Maximum="120" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="ResultHold_ValueChanged" />
+                            <TextBlock x:Name="ResultHoldText" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <StackPanel Style="{StaticResource LabelCell}">
+                                <TextBlock Text="Always show" VerticalAlignment="Center" />
+                                <ContentControl Style="{StaticResource Help}">
+                                    <ContentControl.ToolTip>
+                                        <TextBlock Style="{StaticResource Tip}" Text="Keeps the final result on screen until the next stage instead of hiding it after the result hold. With Rally standings on, the standings take its place after the result hold." />
+                                    </ContentControl.ToolTip>
+                                </ContentControl>
+                            </StackPanel>
+                            <CheckBox x:Name="AlwaysShow" Click="AlwaysShow_Click" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <StackPanel Style="{StaticResource LabelCell}">
+                                <TextBlock Text="Rally standings" VerticalAlignment="Center" />
+                                <ContentControl Style="{StaticResource Help}">
+                                    <ContentControl.ToolTip>
+                                        <TextBlock Style="{StaticResource Tip}" Text="Between club rally stages, shows the top of the rally standings in the tower's place, with your own row at the bottom if you are lower. Before you have driven a stage it shows the first stage's times. Before the first stage of a session it needs a pinned club." />
+                                    </ContentControl.ToolTip>
+                                </ContentControl>
+                            </StackPanel>
+                            <CheckBox x:Name="StandingsOn" Click="StandingsOn_Click" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <StackPanel Style="{StaticResource LabelCell}">
+                                <TextBlock Text="Standings rows" VerticalAlignment="Center" />
+                                <ContentControl Style="{StaticResource Help}">
+                                    <ContentControl.ToolTip>
+                                        <TextBlock Style="{StaticResource Tip}" Text="How many drivers from the top the standings show, 3 to 20." />
+                                    </ContentControl.ToolTip>
+                                </ContentControl>
+                            </StackPanel>
+                            <ComboBox x:Name="StandingsRows" Width="80" SelectionChanged="StandingsRows_SelectionChanged" />
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <StackPanel Style="{StaticResource LabelCell}">
+                                <TextBlock Text="Show test tower" VerticalAlignment="Center" />
+                                <ContentControl Style="{StaticResource Help}">
+                                    <ContentControl.ToolTip>
+                                        <TextBlock Style="{StaticResource Tip}" Text="Plays a made-up stage on the browser source, so you can check the position and the look before a rally. It turns itself off when a real stage starts." />
+                                    </ContentControl.ToolTip>
+                                </ContentControl>
+                            </StackPanel>
+                            <CheckBox x:Name="ShowTestTower" Click="ShowTestTower_Click" VerticalAlignment="Center" />
+                        </DockPanel>
                     </StackPanel>
-                    <TextBlock Style="{StaticResource Note}">
-                        Preview opens a window with the test tower at half size, so you can see your changes as you make them. While it is open, the test tower also shows on the browser source.
-                    </TextBlock>
-                </StackPanel>
-            </styles:SHSection>
+                </styles:SHSection>
 
-            <!-- Settings most Drivers never need. Closed each time the screen opens. -->
-            <styles:SHSection Title="ADVANCED" ShowSeparator="True">
-                <StackPanel>
-                    <Expander Header="Web server" IsExpanded="False" Margin="0,4">
-                        <StackPanel>
-                            <DockPanel Style="{StaticResource Row}">
-                                <StackPanel Style="{StaticResource LabelCell}">
-                                    <TextBlock Text="Port" VerticalAlignment="Center" />
-                                    <ContentControl Style="{StaticResource Help}">
-                                        <ContentControl.ToolTip>
-                                            <TextBlock Style="{StaticResource Tip}" Text="The port in the browser source address. Change it only if another program already uses 8889, then update the address in Streamlabs." />
-                                        </ContentControl.ToolTip>
-                                    </ContentControl>
-                                </StackPanel>
-                                <TextBox x:Name="Port" Width="80" />
-                            </DockPanel>
-                            <TextBlock Style="{StaticResource Note}">
-                                1024 to 65535. Changing it changes the browser source address.
-                            </TextBlock>
+                <styles:SHSection Title="APPEARANCE" ShowSeparator="True">
+                    <StackPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <StackPanel Style="{StaticResource LabelCell}">
+                                <TextBlock Text="Corner" VerticalAlignment="Center" />
+                                <ContentControl Style="{StaticResource Help}">
+                                    <ContentControl.ToolTip>
+                                        <TextBlock Style="{StaticResource Tip}" Text="Which corner of the 1920 by 1080 page the tower sits in." />
+                                    </ContentControl.ToolTip>
+                                </ContentControl>
+                            </StackPanel>
+                            <ComboBox x:Name="Corner" Width="140" SelectionChanged="Corner_SelectionChanged" />
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <StackPanel Style="{StaticResource LabelCell}">
+                                <TextBlock Text="Distance from edges, px" VerticalAlignment="Center" />
+                                <ContentControl Style="{StaticResource Help}">
+                                    <ContentControl.ToolTip>
+                                        <TextBlock Style="{StaticResource Tip}" Text="How far the tower sits from its corner, in pixels on the 1920 by 1080 page. The first box is the distance from the side, the second from the top or bottom." />
+                                    </ContentControl.ToolTip>
+                                </ContentControl>
+                            </StackPanel>
+                            <TextBox x:Name="OffsetX" Width="60" />
+                            <TextBox x:Name="OffsetY" Width="60" Margin="8,0,0,0" />
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <StackPanel Style="{StaticResource LabelCell}">
+                                <TextBlock Text="Size" VerticalAlignment="Center" />
+                                <ContentControl Style="{StaticResource Help}">
+                                    <ContentControl.ToolTip>
+                                        <TextBlock Style="{StaticResource Tip}" Text="Scales the whole tower, 50% to 200%." />
+                                    </ContentControl.ToolTip>
+                                </ContentControl>
+                            </StackPanel>
+                            <Slider x:Name="Size" Width="220" Minimum="50" Maximum="200" IsSnapToTickEnabled="True" TickFrequency="5" ValueChanged="Size_ValueChanged" />
+                            <TextBlock x:Name="SizeText" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <StackPanel Style="{StaticResource LabelCell}">
+                                <TextBlock Text="Ahead colour" VerticalAlignment="Center" />
+                                <ContentControl Style="{StaticResource Help}">
+                                    <ContentControl.ToolTip>
+                                        <TextBlock Style="{StaticResource Tip}" Text="The colour for gaps where you are faster, and for places gained." />
+                                    </ContentControl.ToolTip>
+                                </ContentControl>
+                            </StackPanel>
+                            <TextBox x:Name="AheadColor" Width="90" />
+                            <Border x:Name="AheadSwatch" Width="20" Height="20" Margin="8,0,0,0" />
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <StackPanel Style="{StaticResource LabelCell}">
+                                <TextBlock Text="Behind colour" VerticalAlignment="Center" />
+                                <ContentControl Style="{StaticResource Help}">
+                                    <ContentControl.ToolTip>
+                                        <TextBlock Style="{StaticResource Tip}" Text="The colour for gaps where you are slower, and for places lost." />
+                                    </ContentControl.ToolTip>
+                                </ContentControl>
+                            </StackPanel>
+                            <TextBox x:Name="BehindColor" Width="90" />
+                            <Border x:Name="BehindSwatch" Width="20" Height="20" Margin="8,0,0,0" />
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <StackPanel Style="{StaticResource LabelCell}">
+                                <TextBlock Text="Highlight colour" VerticalAlignment="Center" />
+                                <ContentControl Style="{StaticResource Help}">
+                                    <ContentControl.ToolTip>
+                                        <TextBlock Style="{StaticResource Tip}" Text="The colour of your own row and the stage progress marks." />
+                                    </ContentControl.ToolTip>
+                                </ContentControl>
+                            </StackPanel>
+                            <TextBox x:Name="HighlightColor" Width="90" />
+                            <Border x:Name="HighlightSwatch" Width="20" Height="20" Margin="8,0,0,0" />
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <StackPanel Style="{StaticResource LabelCell}">
+                                <TextBlock Text="Panel opacity" VerticalAlignment="Center" />
+                                <ContentControl Style="{StaticResource Help}">
+                                    <ContentControl.ToolTip>
+                                        <TextBlock Style="{StaticResource Tip}" Text="How solid the tower's background is. 100% is fully solid, 0% shows only the text." />
+                                    </ContentControl.ToolTip>
+                                </ContentControl>
+                            </StackPanel>
+                            <Slider x:Name="PanelOpacity" Width="220" Minimum="0" Maximum="100" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="PanelOpacity_ValueChanged" />
+                            <TextBlock x:Name="PanelOpacityText" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <StackPanel Style="{StaticResource LabelCell}">
+                                <TextBlock Text="Title text" VerticalAlignment="Center" />
+                                <ContentControl Style="{StaticResource Help}">
+                                    <ContentControl.ToolTip>
+                                        <TextBlock Style="{StaticResource Tip}" Text="The stage or rally name at the top. 100% is the normal size. Bigger text makes the rows and the tower bigger too." />
+                                    </ContentControl.ToolTip>
+                                </ContentControl>
+                            </StackPanel>
+                            <Slider x:Name="TitleSize" Width="220" Minimum="50" Maximum="200" IsSnapToTickEnabled="True" TickFrequency="5" ValueChanged="TextSize_ValueChanged" />
+                            <TextBlock x:Name="TitleSizeText" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <StackPanel Style="{StaticResource LabelCell}">
+                                <TextBlock Text="Headings text" VerticalAlignment="Center" />
+                                <ContentControl Style="{StaticResource Help}">
+                                    <ContentControl.ToolTip>
+                                        <TextBlock Style="{StaticResource Tip}" Text="The line under the title: split progress or the standings line, and the column headings. 100% is the normal size. Bigger text makes the rows and the tower bigger too." />
+                                    </ContentControl.ToolTip>
+                                </ContentControl>
+                            </StackPanel>
+                            <Slider x:Name="HeadingsSize" Width="220" Minimum="50" Maximum="200" IsSnapToTickEnabled="True" TickFrequency="5" ValueChanged="TextSize_ValueChanged" />
+                            <TextBlock x:Name="HeadingsSizeText" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <StackPanel Style="{StaticResource LabelCell}">
+                                <TextBlock Text="Names text" VerticalAlignment="Center" />
+                                <ContentControl Style="{StaticResource Help}">
+                                    <ContentControl.ToolTip>
+                                        <TextBlock Style="{StaticResource Tip}" Text="Driver names in the rows. 100% is the normal size. Bigger text makes the rows and the tower bigger too." />
+                                    </ContentControl.ToolTip>
+                                </ContentControl>
+                            </StackPanel>
+                            <Slider x:Name="NamesSize" Width="220" Minimum="50" Maximum="200" IsSnapToTickEnabled="True" TickFrequency="5" ValueChanged="TextSize_ValueChanged" />
+                            <TextBlock x:Name="NamesSizeText" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <StackPanel Style="{StaticResource LabelCell}">
+                                <TextBlock Text="Positions text" VerticalAlignment="Center" />
+                                <ContentControl Style="{StaticResource Help}">
+                                    <ContentControl.ToolTip>
+                                        <TextBlock Style="{StaticResource Tip}" Text="The place numbers in the white boxes. 100% is the normal size. Bigger text makes the rows and the tower bigger too." />
+                                    </ContentControl.ToolTip>
+                                </ContentControl>
+                            </StackPanel>
+                            <Slider x:Name="PositionsSize" Width="220" Minimum="50" Maximum="200" IsSnapToTickEnabled="True" TickFrequency="5" ValueChanged="TextSize_ValueChanged" />
+                            <TextBlock x:Name="PositionsSizeText" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <StackPanel Style="{StaticResource LabelCell}">
+                                <TextBlock Text="Times text" VerticalAlignment="Center" />
+                                <ContentControl Style="{StaticResource Help}">
+                                    <ContentControl.ToolTip>
+                                        <TextBlock Style="{StaticResource Tip}" Text="Times and gaps in the rows. 100% is the normal size. Bigger text makes the rows and the tower bigger too." />
+                                    </ContentControl.ToolTip>
+                                </ContentControl>
+                            </StackPanel>
+                            <Slider x:Name="TimesSize" Width="220" Minimum="50" Maximum="200" IsSnapToTickEnabled="True" TickFrequency="5" ValueChanged="TextSize_ValueChanged" />
+                            <TextBlock x:Name="TimesSizeText" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <StackPanel Style="{StaticResource LabelCell}">
+                                <TextBlock Text="Bottom line text" VerticalAlignment="Center" />
+                                <ContentControl Style="{StaticResource Help}">
+                                    <ContentControl.ToolTip>
+                                        <TextBlock Style="{StaticResource Tip}" Text="The line under the rows, such as Holding P4 in the rally, and messages shown in the tower's place. 100% is the normal size. Bigger text makes the rows and the tower bigger too." />
+                                    </ContentControl.ToolTip>
+                                </ContentControl>
+                            </StackPanel>
+                            <Slider x:Name="BottomLineSize" Width="220" Minimum="50" Maximum="200" IsSnapToTickEnabled="True" TickFrequency="5" ValueChanged="TextSize_ValueChanged" />
+                            <TextBlock x:Name="BottomLineSizeText" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <styles:SHButtonPrimary x:Name="Preview" Click="Preview_Click" VerticalAlignment="Center">Preview</styles:SHButtonPrimary>
+                            <styles:SHButtonSecondary x:Name="ResetAppearance" Click="ResetAppearance_Click" Margin="8,0,0,0" VerticalAlignment="Center">Reset appearance</styles:SHButtonSecondary>
                         </StackPanel>
-                    </Expander>
-                    <Expander Header="Save RaceNet data" IsExpanded="False" Margin="0,4">
-                        <StackPanel>
-                            <DockPanel Style="{StaticResource Row}">
-                                <StackPanel Style="{StaticResource LabelCell}">
-                                    <TextBlock Text="Save RaceNet data" VerticalAlignment="Center" />
-                                    <ContentControl Style="{StaticResource Help}">
-                                        <ContentControl.ToolTip>
-                                            <TextBlock Style="{StaticResource Tip}" Text="Saves every RaceNet answer, for making test data. After each club stage it also gets your split times from RaceNet and logs whether they match the game's." />
-                                        </ContentControl.ToolTip>
-                                    </ContentControl>
-                                </StackPanel>
-                                <CheckBox x:Name="SaveRaceNetData" Click="SaveRaceNetData_Click" VerticalAlignment="Center" />
-                                <styles:SHButtonSecondary x:Name="OpenSavesFolder" Click="OpenSavesFolder_Click" Margin="8,0,0,0" HorizontalAlignment="Left">Open folder</styles:SHButtonSecondary>
-                            </DockPanel>
-                            <TextBlock Style="{StaticResource Note}">
-                                Holds real names. Anonymize it before committing any of it.
-                            </TextBlock>
-                        </StackPanel>
-                    </Expander>
-                </StackPanel>
-            </styles:SHSection>
+                        <TextBlock Style="{StaticResource Note}">
+                            Preview opens a window with the test tower at half size, so you can see your changes as you make them. While it is open, the test tower also shows on the browser source.
+                        </TextBlock>
+                    </StackPanel>
+                </styles:SHSection>
+
+                <!-- Settings most Drivers never need. Closed each time the screen opens. -->
+                <styles:SHSection Title="ADVANCED" ShowSeparator="True">
+                    <StackPanel>
+                        <Expander Header="Web server" IsExpanded="False" Margin="0,4">
+                            <StackPanel>
+                                <DockPanel Style="{StaticResource Row}">
+                                    <StackPanel Style="{StaticResource LabelCell}">
+                                        <TextBlock Text="Port" VerticalAlignment="Center" />
+                                        <ContentControl Style="{StaticResource Help}">
+                                            <ContentControl.ToolTip>
+                                                <TextBlock Style="{StaticResource Tip}" Text="The port in the browser source address. Change it only if another program already uses 8889, then update the address in Streamlabs." />
+                                            </ContentControl.ToolTip>
+                                        </ContentControl>
+                                    </StackPanel>
+                                    <TextBox x:Name="Port" Width="80" />
+                                </DockPanel>
+                                <TextBlock Style="{StaticResource Note}">
+                                    1024 to 65535. Changing it changes the browser source address.
+                                </TextBlock>
+                            </StackPanel>
+                        </Expander>
+                        <Expander Header="Save RaceNet data" IsExpanded="False" Margin="0,4">
+                            <StackPanel>
+                                <DockPanel Style="{StaticResource Row}">
+                                    <StackPanel Style="{StaticResource LabelCell}">
+                                        <TextBlock Text="Save RaceNet data" VerticalAlignment="Center" />
+                                        <ContentControl Style="{StaticResource Help}">
+                                            <ContentControl.ToolTip>
+                                                <TextBlock Style="{StaticResource Tip}" Text="Saves every RaceNet answer, for making test data. After each club stage it also gets your split times from RaceNet and logs whether they match the game's." />
+                                            </ContentControl.ToolTip>
+                                        </ContentControl>
+                                    </StackPanel>
+                                    <CheckBox x:Name="SaveRaceNetData" Click="SaveRaceNetData_Click" VerticalAlignment="Center" />
+                                    <styles:SHButtonSecondary x:Name="OpenSavesFolder" Click="OpenSavesFolder_Click" Margin="8,0,0,0" HorizontalAlignment="Left">Open folder</styles:SHButtonSecondary>
+                                </DockPanel>
+                                <TextBlock Style="{StaticResource Note}">
+                                    Holds real names. Anonymize it before committing any of it.
+                                </TextBlock>
+                            </StackPanel>
+                        </Expander>
+                    </StackPanel>
+                </styles:SHSection>
+
+            </StackPanel>
 
             <styles:SHSection Title="ABOUT" ShowSeparator="True">
                 <StackPanel>

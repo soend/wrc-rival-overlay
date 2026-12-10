@@ -1,0 +1,83 @@
+<UserControl x:Class="WrcRivalOverlay.App.Views.BoardChoices"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:host="clr-namespace:WrcRivalOverlay.Host;assembly=WrcRivalOverlay.Host">
+    <UserControl.Resources>
+        <Style x:Key="Question" TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,0,0,7" />
+        </Style>
+        <!-- The help a row on the other tabs carries under its name. Here it shows on hover, so the cards stay short. -->
+        <Style x:Key="Tip" TargetType="TextBlock">
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="TextAlignment" Value="Left" />
+            <Setter Property="MaxWidth" Value="236" />
+        </Style>
+    </UserControl.Resources>
+
+    <!-- Two cards straight under the status row, one for each thing the driver can be doing. Each opens with the
+         question and holds what the game does not tell the app about it. The columns match the Dashboard's own.
+         With the Time Trial tower switched off its card is hidden and the club card takes the whole width. -->
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="1.15*" />
+            <ColumnDefinition Width="14" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <Border x:Name="ClubCard" Grid.Column="0" Style="{StaticResource Card}" Padding="14,8,14,9">
+            <StackPanel>
+                <TextBlock Style="{StaticResource Question}">
+                    <Run FontWeight="SemiBold" Text="Driving a club rally?" /><Run Text=" Pick your club." />
+                    <TextBlock.ToolTip>
+                        <TextBlock Style="{StaticResource Tip}" Text="{x:Static host:SettingsTexts.PinnedClubHelp}" />
+                    </TextBlock.ToolTip>
+                </TextBlock>
+                <DockPanel>
+                    <ui:Button x:Name="LoadClubs" DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Center"
+                               Content="{x:Static host:SettingsTexts.LoadMyClubs}" Click="LoadClubs_Click" />
+                    <ComboBox x:Name="PinnedClub" HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                              AutomationProperties.Name="{x:Static host:SettingsTexts.PinnedClub}"
+                              SelectionChanged="PinnedClub_SelectionChanged">
+                        <ComboBox.ToolTip>
+                            <TextBlock Style="{StaticResource Tip}" Text="{x:Static host:SettingsTexts.PinnedClubHelp}" />
+                        </ComboBox.ToolTip>
+                    </ComboBox>
+                </DockPanel>
+                <TextBlock x:Name="ClubsLine" Margin="0,6,0,0" Style="{StaticResource Small}" Visibility="Collapsed" />
+            </StackPanel>
+        </Border>
+
+        <Border x:Name="TimeTrialCard" Grid.Column="2" Style="{StaticResource Card}" Padding="14,8,14,9">
+            <StackPanel>
+                <TextBlock Style="{StaticResource Question}">
+                    <Run FontWeight="SemiBold" Text="Driving a Time Trial?" /><Run Text=" Pick the surface and the rivals." />
+                </TextBlock>
+                <!-- Buttons rather than lists: one click, and the choice in use shows in the accent colour. The two
+                     pairs wrap onto two lines in a window too narrow for both. -->
+                <WrapPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,14,0">
+                        <StackPanel.ToolTip>
+                            <TextBlock Style="{StaticResource Tip}" Text="{x:Static host:SettingsTexts.TimeTrialSurfaceHelp}" />
+                        </StackPanel.ToolTip>
+                        <RadioButton x:Name="Dry" Style="{StaticResource DefaultToggleButtonStyle}" GroupName="TimeTrialSurface"
+                                     MinWidth="54" Content="{x:Static host:SettingsTexts.Dry}" Click="Surface_Click" />
+                        <RadioButton x:Name="Wet" Style="{StaticResource DefaultToggleButtonStyle}" GroupName="TimeTrialSurface"
+                                     MinWidth="54" Margin="4,0,0,0" Content="{x:Static host:SettingsTexts.Wet}" Click="Surface_Click" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <StackPanel.ToolTip>
+                            <TextBlock Style="{StaticResource Tip}" Text="{x:Static host:SettingsTexts.TimeTrialRivalsHelp}" />
+                        </StackPanel.ToolTip>
+                        <RadioButton x:Name="Friends" Style="{StaticResource DefaultToggleButtonStyle}" GroupName="TimeTrialRivals"
+                                     Content="{x:Static host:SettingsTexts.Friends}" Click="Rivals_Click" />
+                        <RadioButton x:Name="AllPlayers" Style="{StaticResource DefaultToggleButtonStyle}" GroupName="TimeTrialRivals"
+                                     Margin="4,0,0,0" Content="{x:Static host:SettingsTexts.AllPlayers}" Click="Rivals_Click" />
+                    </StackPanel>
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

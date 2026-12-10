@@ -12,7 +12,7 @@ The app is C# on .NET Framework 4.8 (`x64`), with WPF and the WPF UI library for
 
 ## Why
 
-- Windows 10 (from 1903) and Windows 11 include .NET Framework 4.8, and Windows 11 22H2+ runs 4.8 binaries on its built-in 4.8.1 runtime. Modern .NET is not part of Windows. So the app installs nothing and its folder is about 8 MB. On .NET 11 the same app measured 146.4 MB self-contained, or needed a 62.3 MB runtime install.
+- Windows 10 (from 1903) and Windows 11 include .NET Framework 4.8, and Windows 11 22H2+ runs 4.8 binaries on its built-in 4.8.1 runtime. Modern .NET is not part of Windows. So the app installs nothing and is one exe of about 10 MB, 4 MB zipped. On .NET 11 the same app measured 146.4 MB self-contained, or needed a 62.3 MB runtime install.
 - Targeting .NET Framework 4.8 instead of 4.8.1 keeps zero-install support on Windows 10 and Windows 11 21H2 at no cost, so a later public release needs no rework.
 - The app and the plugin run the same code on the same runtime, so the existing Core, Web and their tests cover both hosts with no rewrite. Keeping Host on .NET Standard 2.0 without WebView2 avoids a strong-named WebView2 version conflict with SimHub 9.13.8 and lets Linux CI build the app without SimHub's DLLs.
 - WPF UI gives the Windows 11 look on this runtime. A probe with its window, controls, tray icon and WebView2 builds on the Linux machine for .NET Framework 4.8.

@@ -14,4 +14,15 @@
     <ProjectReference Include="..\WrcRivalOverlay.Web\WrcRivalOverlay.Web.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!--
+      The app's code that turns a telemetry save into samples. The app targets net48, so these are compiled in here.
+      The test project leaves the same files out of its own link to the app's Logic folder and uses these.
+    -->
+    <Compile Include="..\WrcRivalOverlay.App\Logic\TelemetryStructure.cs" LinkBase="AppLogic" />
+    <Compile Include="..\WrcRivalOverlay.App\Logic\PacketDecoder.cs" LinkBase="AppLogic" />
+    <Compile Include="..\WrcRivalOverlay.App\Logic\TelemetryAssembler.cs" LinkBase="AppLogic" />
+    <Compile Include="..\WrcRivalOverlay.App\Logic\TelemetrySaveFile.cs" LinkBase="AppLogic" />
+  </ItemGroup>
+
 </Project>

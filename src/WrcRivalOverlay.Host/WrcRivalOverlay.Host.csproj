@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!--
+      netstandard2.0 so the SimHub plugin on .NET Framework 4.8 and the tests on current .NET share one copy of the code
+      that runs the tower without WPF or WebView2.
+    -->
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <RootNamespace>WrcRivalOverlay.Host</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- SimHub ships Newtonsoft.Json, and it has no dependencies on netstandard2.0. -->
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\WrcRivalOverlay.Core\WrcRivalOverlay.Core.csproj" />
+    <ProjectReference Include="..\WrcRivalOverlay.Web\WrcRivalOverlay.Web.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The tests reach a few internal members, as they did when they compiled this code in by link. -->
+    <InternalsVisibleTo Include="WrcRivalOverlay.Core.Tests" />
+  </ItemGroup>
+
+</Project>

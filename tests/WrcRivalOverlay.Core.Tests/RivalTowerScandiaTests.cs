@@ -3,6 +3,7 @@ using Newtonsoft.Json.Linq;
 using WrcRivalOverlay.Core.Overlay;
 using WrcRivalOverlay.Core.RaceNet;
 using WrcRivalOverlay.Core.Stages;
+using WrcRivalOverlay.Core.Telemetry;
 using WrcRivalOverlay.Core.Tower;
 
 namespace WrcRivalOverlay.Core.Tests;
@@ -12,23 +13,31 @@ namespace WrcRivalOverlay.Core.Tests;
 /// Driver's first stage: the rally open and the Driver on no board. Every stage after SS1 then depends on the tower
 /// carrying the Driver's own result forward, as it must while RaceNet is slow to list it.
 /// </summary>
-public sealed class ScandiaDrive
+public class ScandiaDrive
 {
     public static readonly double[] StageStarts = { 152.383, 739.616, 1238.665, 1848.935, 2374.165, 3105.048 };
 
     public ScandiaDrive()
+        : this(Recording.Scandia, 1)
+    {
+    }
+
+    /// <param name="samples">The samples from the first one of <paramref name="firstStage"/> on.</param>
+    /// <param name="firstStage">The stage the samples start at, 1 to 6. RaceNet answers as it did before that stage.</param>
+    /// <param name="ticksAfter">How many more once-a-second ticks the tower gets after the last sample.</param>
+    protected ScandiaDrive(IEnumerable<RecordedSample> samples, int firstStage, int ticksAfter = 0)
     {
         Clock = new FakeClock();
         Transport = new FakeTransport(Clock);
-        LiveScandia.Before(Transport, 1);
+        LiveScandia.Before(Transport, firstStage);
         var client = new RaceNetClient(Transport, new FakeTokens(), Clock);
         Tower = new RivalTower(client, new StageIdentifier(client), Clock, () => new TowerSettings(), "Driver");
 
         var start = Clock.UtcNow;
         var seconds = 0.0;
         Tower.StateChanged += state => States.Add((seconds, state));
-        var nextStage = 0;
-        foreach (var recorded in Recording.Scandia)
+        var nextStage = firstStage - 1;
+        foreach (var recorded in samples)
         {
             // SimHub records nothing while the game sits in menus, so the drive ticks the tower once a second
             // through gaps, as the plugin and the replay host do.
@@ -48,6 +57,12 @@ public sealed class ScandiaDrive
             }
             Tower.Push(recorded.Sample);
         }
+        for (var i = 0; i < ticksAfter; i++)
+        {
+            Clock.Advance(TimeSpan.FromSeconds(1));
+            seconds = (Clock.UtcNow - start).TotalSeconds;
+            Tower.Refresh();
+        }
     }
 
     private static TimeSpan Min(TimeSpan a, TimeSpan b) => a < b ? a : b;
@@ -61,7 +76,7 @@ public sealed class ScandiaDrive
     /// <summary>Every state published, with the recording time of the sample that caused it.</summary>
     public List<(double Seconds, OverlayState State)> States { get; } = new();
 
-    /// <summary>How many RaceNet requests had been sent when each stage's first sample arrived.</summary>
+    /// <summary>How many RaceNet requests had been sent when each stage's first sample arrived, from the first stage driven.</summary>
     public List<int> RequestsBeforeStage { get; } = new();
 }
 

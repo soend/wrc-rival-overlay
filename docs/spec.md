@@ -2,7 +2,9 @@
 
 This is the build spec for the rival overlay. Terms such as rival, stage gap and overall gap are defined in [GLOSSARY.md](../GLOSSARY.md).
 
-A standalone app that serves the tower without SimHub is specified in [app-spec.md](app-spec.md). It is not built yet.
+A standalone app that serves the tower without SimHub is specified in [app-spec.md](app-spec.md). Its alpha is built.
+
+The plugin already makes way for it, as [Sharing one PC with the plugin](app-spec.md#sharing-one-pc-with-the-plugin) describes. It looks for the app every two seconds. While the app runs, the plugin stands down: it serves no page, follows no stage, makes no RaceNet calls and does not renew the token. Its screen shows "The WRC rival tower app is running and serves the tower. Change settings and sign in there. Close the app to hand the tower back to SimHub." above everything else, its status line reads "The WRC rival tower app serves the tower.", its settings, sign-in and test tower are greyed out, and the SimHub action that toggles the tower does nothing. Standing down closes the preview window and any sign-in window. Within a few seconds of the app closing, the plugin takes the tower back, reading the settings and the sign-in again because the app may have changed them.
 
 ## What it does
 
@@ -100,7 +102,7 @@ RaceNet signs in through EA's OAuth code flow with client id `RACENET_1_JS_WEB_A
 - The plugin renews in the background every 3 hours while SimHub runs, an hour before the refresh token's `exp` if that comes sooner. That keeps both tokens alive and keeps the on-demand renewal out of a stage. When RaceNet cannot be reached, the token is kept and renewal is retried after 1, 2, 5 and 10 minutes, then every 15.
 - When RaceNet refuses the refresh token, usually because it has lapsed, the plugin first loads the same EA page in the same profile in a WebView2 that is never shown. EA's own session lasts longer and may sign RaceNet in again with no typing. It gives up after 45 seconds, or after 12 seconds on an EA page, which means EA wants the password. Only then does the Driver need to act. This path is unproven and is the first thing to test on the PC.
 - The window is the only way to sign in. A cookie RaceNet refuses leaves the current sign-in as it was. Without SimHub running to renew it, the refresh token lapses after a day.
-- Only the refresh token is stored between runs. It is encrypted with Windows data protection for the current Windows user and kept in `%LOCALAPPDATA%\WrcRivalOverlay\signin.dat`, apart from the settings. Each rotated token replaces it. Access tokens stay in memory. No token is written to logs, to SimHub's settings file, or to the overlay state.
+- Only the refresh token is stored between runs. It is encrypted with Windows data protection for the current Windows user and kept in `%LOCALAPPDATA%\WrcRivalOverlay\signin.dat`, apart from the settings. Each rotated token replaces it. Access tokens stay in memory. No token is written to logs, to the settings file, or to the overlay state.
 - The plugin tests the sign-in when SimHub starts, with one real renewal, and whenever renewal fails. When only the Driver can fix it, it raises one Windows notification and the settings screen shows "Sign in again". A network failure only changes the screen's line. Nothing appears on stream.
 - The settings screen shows the signed-in account's name and a sign-out button that deletes the stored token and clears the profile's cookies and site data. While signed in, the name sits in a green banner and the sign-in button is hidden. While signed out, the sign-out button is hidden.
 - SimHub's log has a line for every sign-in step, starting `WRC rival tower: Sign-in:`, `WRC rival tower: WebView2:` or `WRC rival tower: Notification:`.
@@ -119,9 +121,11 @@ When a stage starts in clubs mode and is not a shakedown:
 6. The rally matched last outlives SimHub: the plugin saves its club and rally ids in its settings, not shown on the screen, and hands them back at start. A rally that has closed is never a candidate, so an old value settles nothing.
 7. After the finish of a stage with no match because several fitted, the core asks each candidate's stage board once. When exactly one lists the Driver, that stage counts as driven and its rally becomes the rally matched last.
 
-With no match the tower stays hidden and the status line gives the reason. When several candidates fitted, the page also shows a notice in the tower's place from the moment the search ends until the stage ends, by a finish or a retirement: "More than one club fits this stage. Pin your club in SimHub." It shows on every such stage, and not while Tower on is off.
+With no match the tower stays hidden and the status line gives the reason. When several candidates fitted, the page also shows a notice in the tower's place from the moment the search ends until the stage ends, by a finish or a retirement: "More than one club fits this stage. Pin your club in WRC rival tower." It shows on every such stage, and not while Tower on is off.
 
 A change of pinned club during a club rally stage, before the finish or a retirement, applies at once. The stage is searched again with the new pin, and the comparison catches up with the splits already passed, as it does when rival splits arrive late. After the finish a change waits for the next stage.
+
+A pinned club lasts one run of the program. It is a choice for one session, and left over from the last one it would keep the tower on that club while the Driver races in another. So the first time a host takes charge of the tower in a run of SimHub, or of the app, it forgets the pinned club and saves that. A new plugin object after a game change is the same run of SimHub and forgets nothing. A plugin that started while the app had the tower keeps the club pinned in the app when it takes the tower back. The app forgets only once the web port is its own, since `settings.json` may be another program's until then.
 
 ## Picking rivals
 
@@ -280,14 +284,14 @@ With Rally standings on, a board in the tower's panel shows the rally between cl
 
 ## Settings
 
-Settings are edited on the plugin's screen in SimHub, apply at once, and are saved with SimHub's plugin settings.
+Settings are edited on the plugin's screen in SimHub, apply at once, and are saved in `%LOCALAPPDATA%\WrcRivalOverlay\settings.json`, which the app shares. The first start that finds no such file fills it from the settings SimHub saved for the plugin. After that SimHub's copy is not written again. Settings the plugin does not know, saved by a newer app, are kept.
 
 | Setting | Default | Range or values |
 | --- | --- | --- |
 | Tower on | On | On, off. Also flipped by the SimHub action `ToggleRivalTower`, which the screen offers to bind as "Button to show or hide the tower". Off hides the test tower too. |
 | Rivals per side | 2 | 1 to 3 |
 | Tower order | Rally time | Rally time, stage time. What a club rally tower's rows are sorted by. See [Tower design](#tower-design). |
-| Pinned club | None | None, or one of the Driver's clubs |
+| Pinned club | Any of my clubs | Any of my clubs, which pins none, or one of the Driver's clubs. Goes back to Any of my clubs each time SimHub or the app starts. |
 | Time Trial tower | On | On, off. Applies from the next run. |
 | Time Trial surface | Dry | Dry, wet. The board to compare against. |
 | Time Trial rivals | Friends | Friends, all players. Applies from the next run. |
@@ -324,7 +328,7 @@ The screen also has:
 
 The status line states one of: the matched club, rally and stage with the rivals chosen; that the game is not in a club stage or a Time Trial; the Time Trial stage and surface, and "all players" against everyone, with the rivals chosen; that no friend has a time there; that nobody has a time there; that sign-in is needed; that no open rally uses this route; that the match is ambiguous and a club should be pinned; that no driver has finished this stage yet; or the last RaceNet error.
 
-The test tower feeds the page a canned sequence through the same state object: before the first split, each split in turn, the finish, then a pause and repeat.
+The test tower feeds the page a canned sequence through the same state object: before the first split, each split in turn, the finish, then a pause and repeat. Three made-up rivals are ahead of the Driver going in and three are behind. The rows are the nearest `rivals per side` of them on each side, sorted by Tower order as on a club rally stage after the first. The test tower reads both settings at every step, so a change shows from the next step on.
 
 ## Replay host
 

@@ -14,6 +14,16 @@ It keeps every sample and prints SimHub's metadata for the recording, the file's
 
 A recording holds no player names or ids, so it needs no anonymizing.
 
+## Turning a recording into a telemetry save
+
+The app saves the game's packets with Save telemetry on, and the replay host and the tests read those saves. Until drives are captured with the app, make a save from a `samples.csv.gz` with:
+
+```
+python3 fixtures/make_telemetry_save.py fixtures/<folder>/recording/samples.csv.gz fixtures/<folder>/recording/telemetry.txt.gz [--from SECONDS] [--to SECONDS]
+```
+
+`--from` and `--to` keep the samples between two recording times, such as one stage's first sample and the next stage's. The same input always gives the same file.
+
 ## Turning saved RaceNet data into fixtures
 
 Turn on "Save RaceNet data" under Advanced on the plugin's screen before driving, and "Open folder" shows where it goes. Each run of SimHub saves into its own folder. Turn one into fixtures with:

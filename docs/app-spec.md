@@ -1,6 +1,6 @@
 # App spec
 
-This is the build spec for the app: a standalone Windows program that serves the rival tower without SimHub. It also describes what changes in the SimHub plugin so the two can share one PC. Nothing in it is built yet.
+This is the build spec for the app: a standalone Windows program that serves the rival tower without SimHub. It also describes what changes in the SimHub plugin so the two can share one PC. The alpha of the app and of the plugin's changes is built. Still open on the gaming PC are driving the plugin once after the move to Host, the [checklists](#checklists-on-the-gaming-pc) and the [drives to capture from the app](#drives-to-capture-from-the-app). The alpha itself stands in for the Windows probe in the [order of work](#order-of-work).
 
 It builds on [spec.md](spec.md), which describes the plugin as it is. Everything spec.md says about RaceNet, stages, rivals, gaps, the overlay state, the page and the tower's design holds for the app unchanged and is not repeated here. Once the app is built, this document is folded into spec.md.
 
@@ -33,6 +33,7 @@ Recorded in [ADR 0002](adr/0002-the-app-is-csharp-on-net-framework-with-wpf-ui.m
 - The app targets `.NET Framework 4.8` and `x64`. Windows 10 (from 1903) and Windows 11 include .NET Framework 4.8, and Windows 11 22H2+ runs 4.8 binaries on its built-in 4.8.1 runtime, so nothing is installed with it.
 - The app's windows are WPF with the [WPF UI](https://github.com/lepoco/wpfui) library, 4.3.0 or later, for the current Windows look, and its tray package for the tray icon.
 - The app brings its own copies of WebView2's files (including the native `win-x64` `WebView2Loader.dll`), Newtonsoft.Json and WPF UI. The plugin goes on using SimHub's copies of WebView2 (`1.0.3595.46`) and Newtonsoft.Json.
+- The app is one file, `WrcRivalOverlay.exe`. Every DLL it brings is inside the exe as a resource. .NET Framework cannot load a native DLL from memory, and WebView2 finds its loader by the folder its own DLL came from, so the exe unpacks all of them into `%LOCALAPPDATA%\WrcRivalOverlay\lib\<build>` the first time it starts and loads them from there. It rewrites a file that is missing or differs from its own copy, and removes the folders of earlier builds once it knows no other copy of the app runs. When unpacking fails the app says so in a message box, since its log needs one of those DLLs.
 - The logic behind the windows is one copy in Host. Each host has its own windows and compiles its own thin `WebViewSignInBrowser` adapter against its own WebView2 reference, while the sign-in session, page watch and cookie watch live once in Host.
 - Every project builds on the Linux development machine, and the logic tests run there.
 
@@ -177,28 +178,32 @@ Settled in [What the app does from start to exit](https://github.com/soend/wrc-r
 
 The mock-up the Driver chose from is `dev/prototype-app-window/index.html` on the `prototype/app-window` branch, variant D. It is drawn in HTML and wired to nothing. Its wording is replaced by [Texts](#texts).
 
-The window follows Windows' light or dark setting. It has four tabs: Dashboard, Tower, Appearance and More.
+The window follows Windows' light or dark setting until the switch in the title bar says otherwise. The switch is a button left of the window's own buttons, with a moon while the window is light and a sun while it is dark. A click changes the window to the other mode, and `app.json` keeps the choice as `Theme`, `light` or `dark`. A click back to the mode Windows itself is in saves nothing, and the window follows Windows again. The window has three tabs: Dashboard, Appearance and More. An earlier alpha had a Tower tab between the first two. The Driver read its settings as part of the tower's look, so they moved to Appearance, and its Time Trial switch moved to More.
 
 ### Dashboard
 
 - A coloured status row on top, with a headline, a second line, and the one button that fixes the problem when there is one. The row shows on this tab only.
 - A banner when a newer release is out, with a link to its page.
-- On the left: Tower on, then the ready check with one line each for RaceNet, game telemetry, the game and the stage. Each line has a mark for fine, waiting or needs attention. The RaceNet line carries Sign out. The telemetry line shows the port and the control that removes the entries from the game's config.
-- Under the ready check: the browser source address with Copy, and a short browser-source setup hint (1920 by 1080, transparent, recovers by itself if Streamlabs or OBS starts before WRC rival tower).
-- On the right: a live picture of the tower as the browser source shows it, with a subtle "Nothing showing" placeholder while hidden, and Show test tower under it.
-
-### Tower
-
-Rivals per side, Tower order, Pinned club with Load my clubs and Show test tower. Then a Time Trial group with Time Trial tower, Time Trial surface and Time Trial rivals. Then an "After the finish" group with Result hold, Always show, Rally standings and Standings rows.
+- Under those, two cards side by side, in the same two columns as the rest of the tab. Each opens with the question that says when it matters, and holds what the game does not tell the app about it. "Driving a club rally? Pick your club." holds the club list with Load my clubs, and the line Load my clubs answers with shows under it. "Driving a Time Trial? Pick the surface and the rivals." holds two pairs of buttons, Dry and Wet, then Friends and All players, with the one in use in the accent colour. A wrong choice puts the wrong rivals on stream, so these sit on the first tab and not among the other tabs' settings. Each one's help shows on hover. With Time Trial tower switched off on More, the Time Trial card is hidden and the club card takes the whole width. The club list's first entry is "Any of my clubs", and each start of the app puts the list back on it, as spec.md describes.
+- On the left: Tower on, then the ready check with one line each for RaceNet, game telemetry, the game and the stage. Each line has a mark for fine, waiting or needs attention. The RaceNet line carries Sign out, and it draws the account's name larger, bolder and in the full text colour, so the Driver sees at a glance which account is signed in. The telemetry line shows the port and the control that removes the entries from the game's config.
+- Under the ready check: the browser source address with Copy, and a short browser-source setup hint (1920 by 1080, transparent, recovers by itself if Streamlabs or OBS starts before WRC rival tower). Where the plugin's hint says "tick Show test tower under Tower", the app's says "turn on Show test tower", because the switch is on this tab.
+- On the right: a live picture of the tower as the browser source shows it, with a subtle "Nothing showing" placeholder while hidden, and Show test tower under it. The picture is a close-up: the tower fills its 4 by 3 frame, in the frame's corner that matches the tower's corner of the page, wherever the tower sits and whatever its size. The whole 1920 by 1080 page in a frame that small draws the tower too small to read.
 
 ### Appearance
 
-The controls on the left in three groups: place and size, Colours, and Text sizes. The live picture of the tower sits on the right and changes as the controls move. Reset appearance is under the picture.
+The controls on the left in five groups. What the tower shows comes first: Rivals, with Rivals per side and Tower order, then After the finish, with Result hold, Always show, Rally standings and Standings rows. How it looks follows: Place and size, Colours, and Text sizes. The live picture of the tower sits on the right and changes as the controls move. The picture does not play the test tower through. It shows one step of it and stays there until the Driver chooses another with the buttons straight under the picture: Start, which is the stage before the first split, Split 1, Split 2, Split 3, Finish, and Rally standings. The names are short so that the row and Reset appearance fit on one line at the window's opening size. It opens on Split 2, which has every rival on it. Rally standings shows the board whether or not Rally standings is switched on, so the Driver can look at it first. The choice is not saved.
 
-The live picture replaces a preview window. The app has none. On Appearance, it shows a zoomed-in view of the tower driven by a local-only test preview that never goes out to Streamlabs, so text sizes, colours and opacity stay legible and editing them never puts a test tower on stream. Both live pictures use the app's own `app-preview` WebView2 profile folder.
+The picture follows every setting on this tab but Result hold and Always show, which change nothing a single step shows. A change shows at once on the step that is up. When that step cannot show the change, the picture goes to one that can, and the buttons follow: to Rally standings when Rally standings is switched on or Standings rows changes, back to the stage step last up when Rally standings is switched off or when Rivals per side or Tower order changes during the standings, and to Split 2 when Tower order changes on Start, where both orders look the same. Reset appearance is under the picture, at the right end of the row with those buttons, and it resets the three groups about the look only.
+
+The live picture replaces a preview window. The app has none. On Appearance, it shows a local-only test preview that never goes out to Streamlabs, so editing the look never puts a test tower on stream. The controls keep a fixed width of 360 and the picture takes the rest of the tab, so a bigger window is all picture.
+
+This picture shows the tower at the size it has on stream. It draws one pixel of the 1920 by 1080 page on one pixel of the screen, whatever Windows' display scale is, and never larger. It keeps the tower's real distance from the page's edges, so Corner, Distance from edges and Size all show as they will on stream. The tower at 100% is 580 by about 400 of those pixels, and the window opens at 1080 by 720 so that fits. In a frame too small for actual size, such as a small window, a tower set well above 100%, or the rally standings, which are 690 tall, the picture draws as large as fits and is never cut off. A tower set smaller than 100% is then framed as if it were at 100%, so Size still shows. The line under the picture says which it is: "Actual size. One pixel here is one pixel of a 1920 by 1080 stream." or "Shown at 58% of its size on stream. Make the window bigger to see it at actual size." with the percent it drew at.
+
+On the Dashboard the picture gets no wider than the height above Show test tower allows, so a wide, low window never pushes that card out of sight. Both live pictures use the app's own `app-preview` WebView2 profile folder.
 
 ### More
 
+- Time Trial: Time Trial tower, and a note that ends by pointing to the Dashboard for the surface and the rivals, and says the Dashboard asks for them only while Time Trial tower is on.
 - Advanced: the web server's port, Save RaceNet data with Open folder, Save telemetry with Open folder, and Open log folder.
 - About: the version with the commit it was built from, and the links the plugin's About section has.
 
@@ -317,10 +322,10 @@ Settled in [What the two hosts say in their texts](https://github.com/soend/wrc-
 - One tag builds both hosts from the same commit, such as `v1.3.0`. The tag goes into the app as its release version, as it does into the plugin.
 - The release workflow builds the app next to the plugin and attaches two zips to the GitHub release:
   - `WrcRivalOverlay-Plugin-v1.3.0.zip`, which replaces `WrcRivalTower-v1.3.0.zip` and holds eight files
-  - `WrcRivalOverlay-Standalone-v1.3.0.zip`, which holds one folder, `WrcRivalOverlay`, with `WrcRivalOverlay.exe`, the managed DLLs (Host, Core, Web, WPF UI, WebView2, Newtonsoft.Json) and the native `win-x64` `WebView2Loader.dll`
+  - `WrcRivalOverlay-Standalone-v1.3.0.zip`, which holds one file, `WrcRivalOverlay.exe`
 - The test job on Linux also builds the app's project, so a pull request that breaks the app's build fails.
 - `tools/install-from-source.ps1` stays a plugin tool and copies the two new Host files too. There is no build script for the app.
-- The app lives in a folder the Driver chooses, with a shortcut made by hand. To update: exit the app and unzip the new version over the old folder. Settings, sign-in and logs are in `%LOCALAPPDATA%\WrcRivalOverlay`, so replacing the folder loses nothing.
+- The exe lives wherever the Driver puts it, with a shortcut made by hand. To update: exit the app and replace the exe with the new one. Settings, sign-in and logs are in `%LOCALAPPDATA%\WrcRivalOverlay`, so replacing the exe loses nothing.
 - The app runs the update check spec.md describes, from the shared code: when it starts and every 12 hours after that. A newer release shows the banner on the Dashboard and raises one Windows notification. Both hosts share `update-notified.txt`, so one release notifies once. Nothing downloads or installs by itself. A build without a release version never asks.
 - The README does not mention the app yet.
 
@@ -356,8 +361,8 @@ Each is captured with Save telemetry and Save RaceNet data on, and becomes a fix
 
 The app's first-run checklist. It is run once before first use on stream and again after changes to these parts:
 
-- the window and its four tabs, in Windows' light and dark setting
-- the live picture of the tower on Dashboard and the zoomed-in local preview on Appearance
+- the window and its three tabs, in Windows' light and dark setting, and the title bar's switch between the two
+- the live picture of the tower on Dashboard and the actual-size local preview on Appearance
 - minimise to the tray, the one-time notification, notification click handling and the tray menu
 - the exit question (from X and from the tray, without WebView2 overlapping it)
 - sign-in and sign-out

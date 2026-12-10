@@ -46,7 +46,7 @@ You need SimHub installed and run at least once before you start.
 
 1. Open the [Releases page](https://github.com/soend/wrc-rival-overlay/releases/latest). It opens on the newest version.
 2. Scroll down to Assets at the bottom of the release.
-3. Click `WrcRivalTower-v<version>.zip`, for example `WrcRivalTower-v0.1.0.zip`. Ignore the two "Source code" links. They hold the code, not the plugin.
+3. Click `WrcRivalOverlay-Plugin-v<version>.zip`, for example `WrcRivalOverlay-Plugin-v0.1.0.zip`. Ignore the two "Source code" links. They hold the code, not the plugin.
 
 The zip lands in your Downloads folder.
 
@@ -64,11 +64,13 @@ If it is not there, right-click the SimHub shortcut on your desktop or Start men
 
 1. Close SimHub completely. It keeps running as an icon next to the clock, so close it there too.
 2. Open the zip: double-click it, or right-click and choose Extract All.
-3. Select all six files in it:
+3. Select all eight files in it:
 
    ```
    WrcRivalOverlay.Core.dll
    WrcRivalOverlay.Core.pdb
+   WrcRivalOverlay.Host.dll
+   WrcRivalOverlay.Host.pdb
    WrcRivalOverlay.Plugin.dll
    WrcRivalOverlay.Plugin.pdb
    WrcRivalOverlay.Web.dll
@@ -169,20 +171,22 @@ The page is transparent apart from the tower, and the tower only shows during a 
 
    To try out a look, press Preview under Appearance. It opens a window with the test tower at half size, which picks up your changes when it moves on to its next split or starts the stage again. While that window is open, the test tower also shows on the browser source.
 
+   The test tower follows Rivals per side and Tower order too, so you can see how tall the tower gets with 1, 2 or 3 rivals on each side.
+
 5. Untick Show test tower when you are done. If you forget, it turns itself off when a real stage starts.
 
 If the test tower does not show up, check that Tower on is ticked. When it is off, the test tower stays hidden too. Then check that the browser source URL matches the address on the plugin's screen. If OBS or Streamlabs started before SimHub, the source shows an error page until SimHub is running, then recovers by itself within about 15 seconds. If it does not, open the browser source's settings and press Refresh cache of current page.
 
 ## Settings
 
-All settings are on the plugin's screen in SimHub, and SimHub saves them. Most apply at once. Rivals per side and the three Time Trial settings take effect from the next stage or run. Hover over the question mark next to a setting to see what it does.
+All settings are on the plugin's screen in SimHub, and the plugin saves them. Most apply at once. Rivals per side and the three Time Trial settings take effect from the next stage or run. Hover over the question mark next to a setting to see what it does.
 
 | Setting | Default | Notes |
 | --- | --- | --- |
 | Tower on | On | To turn it on and off from your wheel or keyboard, press Click to configure under it, then press the button you want to use |
 | Rivals per side | 2 | 1 to 3 drivers above and below you |
 | Tower order | Rally time | Rally time, or Stage time to sort the rows by the stage gap. Time Trial and a rally's first stage look the same either way. |
-| Pinned club | None | Only needed if two or more of your clubs run a rally on the same stage and car class at once. See [Pinning a club](#pinning-a-club) below. |
+| Pinned club | Any of my clubs | Only needed if two or more of your clubs run a rally on the same stage and car class at once. See [Pinning a club](#pinning-a-club) below. |
 | Time Trial tower | On | |
 | Time Trial surface | Dry | Set it to Wet before a wet stage. See [Time Trial surface](#time-trial-surface) below. |
 | Time Trial rivals | Friends | Friends, or all players |
@@ -204,7 +208,7 @@ EA Sports WRC does not tell SimHub which club you are driving in, only the stage
 
 If two or more of your clubs run rallies on the same stage and car class at the same time, the plugin cannot always tell which club you are in. When it can't, the stream shows this notice in place of the tower until you pin a club or the stage ends, so you can spot it in your stream preview even when SimHub is out of sight. The status line on the plugin's screen reads "More than one open club rally fits this stage. Pin a club to choose."
 
-<img src="docs/images/tower-notice.png" alt="The notice in the tower's corner: More than one club fits this stage. Pin your club in SimHub." width="440">
+<img src="docs/images/tower-notice.png" alt="The notice in the tower's corner: More than one club fits this stage. Pin your club in WRC rival tower." width="440">
 
 The plugin tries to work it out by itself first. Club rally stages are driven in order, so it rules out any rally where you have not yet driven the previous stage. After you finish a stage where it showed the notice, it checks which club got your time and uses that club for the rest of the rally, even after SimHub restarts. So usually only the first stage of a rally is affected.
 
@@ -216,12 +220,12 @@ To pin a club:
 
    <img src="docs/images/setup/plugin-pinned-club.png" alt="Pinned club and the Load my clubs button in the Tower section of the plugin's screen" width="400">
 
-2. Press Load my clubs to fetch your clubs from RaceNet. The list only shows "None, search all my clubs" until you load them.
+2. Press Load my clubs to fetch your clubs from RaceNet. The list only shows "Any of my clubs" until you load them.
 3. Choose the club you are racing in from the Pinned club list.
 
 You can pin a club in the middle of a stage. The plugin searches again straight away, and the tower appears filled in for the splits you have already passed.
 
-While a club is pinned, the plugin searches only that club. When you race in another club later, set Pinned club back to "None, search all my clubs" or choose the new club.
+While a club is pinned, the plugin searches only that club. When you race in another club later, set Pinned club back to "Any of my clubs" or choose the new club. Restarting SimHub also puts it back to "Any of my clubs".
 
 ### Time Trial surface
 
@@ -249,16 +253,16 @@ When a new version comes out, the plugin tells you with a Windows notification a
 
 To update, download the newer zip and repeat [Copy the files into SimHub](#3-copy-the-files-into-simhub). When Windows asks, choose Replace the files in the destination. Your settings and RaceNet sign-in are kept.
 
-To uninstall, press Sign out first if you want the RaceNet token removed too. Then close SimHub and delete the six `WrcRivalOverlay.*` files from the SimHub folder.
+To uninstall, press Sign out first if you want the RaceNet token removed too. Then close SimHub and delete the eight `WrcRivalOverlay.*` files from the SimHub folder.
 
 ## Troubleshooting
 
-- If SimHub does not list the plugin, Windows may be blocking the files you downloaded. Close SimHub, right-click the zip, choose Properties, tick Unblock at the bottom of the General tab and press OK. Then open or extract the zip again and copy the six files from it into the SimHub folder, replacing the old ones.
+- If SimHub does not list the plugin, Windows may be blocking the files you downloaded. Close SimHub, right-click the zip, choose Properties, tick Unblock at the bottom of the General tab and press OK. Then open or extract the zip again and copy the eight files from it into the SimHub folder, replacing the old ones.
 - If the sign-in window fails to open, and you are on Windows 10, install WebView2 from [Microsoft](https://go.microsoft.com/fwlink/p/?LinkId=2124703) and try again. If it still fails, or you are on Windows 11, your SimHub may be newer than the plugin expects. Report your SimHub version on the [Issues page](https://github.com/soend/wrc-rival-overlay/issues).
 - If the browser source stays empty, turn on Show test tower first, because the tower hides outside a stage. If it still shows nothing, check that Tower on is ticked and that the browser source has the same address as the plugin's screen.
 - If the tower stays hidden during a club stage or a Time Trial run, first check that SimHub is receiving data from the game. If it is not, see [Set up EA Sports WRC in SimHub](#set-up-ea-sports-wrc-in-simhub). Otherwise check the status line on the plugin's screen, which says why. If it reads "No open club rally has a stage you have not driven on this route with this car class.", check Pinned club. A club you pinned for an earlier rally may still be set. See [Pinning a club](#pinning-a-club).
-- If the stream shows "More than one club fits this stage. Pin your club in SimHub." in place of the tower, see [Pinning a club](#pinning-a-club).
-- If the sign-in is stuck, close SimHub, paste `%LOCALAPPDATA%` into File Explorer's address bar and delete the `WrcRivalOverlay` folder there. Then start SimHub and sign in again.
+- If the stream shows "More than one club fits this stage. Pin your club in WRC rival tower." in place of the tower, see [Pinning a club](#pinning-a-club).
+- If the sign-in is stuck, close SimHub, paste `%LOCALAPPDATA%` into File Explorer's address bar and open the `WrcRivalOverlay` folder there. Delete `signin.dat` and the `browser` folder in it. Leave the other files, because your settings are in them. Then start SimHub and sign in again.
 
 When you report a problem, it helps to include what the plugin wrote to SimHub's log. That is `SimHub.txt` in the `Logs` folder inside the SimHub folder, and the plugin's lines start with `WRC rival tower:`. They never contain your token.
 
@@ -268,12 +272,13 @@ The rest of this page is for people who want to change the plugin. To use it, yo
 
 ### Building from source
 
-The repo has four projects:
+The repo has five projects:
 
 | Project | Target | What it is |
 | --- | --- | --- |
 | `WrcRivalOverlay.Core` | .NET Standard 2.0 | RaceNet client, stage identification, rival selection, gaps and the overlay page. No SimHub or Windows code. |
 | `WrcRivalOverlay.Web` | .NET Standard 2.0 | The local web server that serves the page and pushes the tower state to it |
+| `WrcRivalOverlay.Host` | .NET Standard 2.0 | The plugin's code that needs neither SimHub nor WPF: running the tower, settings, RaceNet sign-in, the status line and the update check |
 | `WrcRivalOverlay.Plugin` | .NET Framework 4.8 | The SimHub plugin, its settings screen and the sign-in window |
 | `WrcRivalOverlay.Replay` | .NET 10 | Development tool. Plays a saved SimHub recording and saved RaceNet responses through the core and serves the tower in a browser, without the game. The tests use it. |
 
@@ -290,7 +295,7 @@ The tests need none of SimHub's DLLs, so on a fresh clone without them you can r
 dotnet test tests/WrcRivalOverlay.Core.Tests
 ```
 
-The plugin builds on Linux too, settings screen included. Its code that needs neither SimHub nor WPF lives in `src/WrcRivalOverlay.Plugin/Logic` and is tested on Linux. On a Windows PC with SimHub, `tools/install-from-source.ps1` pulls, builds and copies the plugin into SimHub in one go. It is for working on the plugin. To just use it, install a release as above.
+The plugin builds on Linux too, settings screen included. Its code that needs neither SimHub nor WPF lives in `src/WrcRivalOverlay.Host` and is tested on Linux. On a Windows PC with SimHub, `tools/install-from-source.ps1` pulls, builds and copies the plugin into SimHub in one go. It is for working on the plugin. To just use it, install a release as above.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools\install-from-source.ps1

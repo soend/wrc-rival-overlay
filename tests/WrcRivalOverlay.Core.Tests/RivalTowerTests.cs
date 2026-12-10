@@ -526,7 +526,7 @@ public sealed class RivalTowerTests : IDisposable
 
     // A stage that fits open rallies in two clubs: Scandia SS2 in Club 02, and SS2 of a made-up rally in Club 03.
 
-    private const string AmbiguousNotice = "More than one club fits this stage.\nPin your club in SimHub.";
+    private const string AmbiguousNotice = "More than one club fits this stage.\nPin your club in WRC rival tower.";
 
     private void AddTieInClub3()
     {

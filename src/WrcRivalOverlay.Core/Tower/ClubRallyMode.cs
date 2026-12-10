@@ -20,7 +20,7 @@ namespace WrcRivalOverlay.Core.Tower
     internal sealed class ClubRallyMode : RunMode
     {
         /// <summary>Shown on stream when the stage fits open rallies in more than one club.</summary>
-        internal const string AmbiguousNotice = "More than one club fits this stage.\nPin your club in SimHub.";
+        internal const string AmbiguousNotice = "More than one club fits this stage.\nPin your club in WRC rival tower.";
 
         /// <summary>While saving, how long to wait between asks for a board that does not list the Driver yet.</summary>
         internal static readonly TimeSpan OwnResultWait = TimeSpan.FromSeconds(30);

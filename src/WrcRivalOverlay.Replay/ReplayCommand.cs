@@ -8,7 +8,8 @@ public static class ReplayCommand
     public const string Usage = """
         Usage: replay <recording> <fixtures folder> [--port 8889] [--speed 1] [--from-stage n] [--account name]
 
-          <recording>        A trimmed SimHub recording, .csv or .csv.gz.
+          <recording>        A trimmed SimHub recording, .csv or .csv.gz, or a telemetry save from the
+                             app, plain text or .gz.
           <fixtures folder>  Saved RaceNet responses with their manifest.json.
           --port             Port on 127.0.0.1, 1024 to 65535, or 0 for any free one. Default 8889.
           --speed            Times faster than recorded. Default 1.
