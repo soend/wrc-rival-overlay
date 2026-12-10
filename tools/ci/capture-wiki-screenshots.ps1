@@ -899,8 +899,8 @@ function Capture-SimHubAll {
                 $tree = Capture-SimHubScreen -Name 'simhub-02b-game-picker-filtered' -MainWindow $mainWin
             }
 
-            $eaWrc = Find-BridgeElement -Tree $tree -Exact 'EA WRC' -MinX 450 -MaxX 1100 -MinY 100 -MaxY 850
-            if ($null -eq $eaWrc) { $eaWrc = Find-BridgeElement -Tree $tree -Contains 'EA WRC' -MinX 450 -MaxX 1100 -MinY 100 -MaxY 850 }
+            $eaWrc = Find-BridgeElement -Tree $tree -Exact 'EA WRC' -ClassName 'TextBlock' -MinX 450 -MaxX 1100 -MinY 150 -MaxY 600
+            if ($null -eq $eaWrc) { $eaWrc = Find-BridgeElement -Tree $tree -Contains 'EA WRC' -ClassName 'TextBlock' -MinX 450 -MaxX 1100 -MinY 150 -MaxY 600 }
             if ($null -ne $eaWrc) {
                 Click-BridgeElement $eaWrc 'EA WRC'
                 Start-Sleep -Seconds 1
@@ -910,8 +910,8 @@ function Capture-SimHubAll {
                 if ($null -ne $okBtn) {
                     Click-BridgeElement $okBtn 'Available games Ok'
                 }
-                Write-Note 'Selected EA WRC; waiting 6s for SimHub to switch active game...'
-                Start-Sleep -Seconds 6
+                Write-Note 'Selected EA WRC; waiting 7s for SimHub to switch active game...'
+                Start-Sleep -Seconds 7
                 $tree = Capture-SimHubScreen -Name 'simhub-03-home-eawrc' -MainWindow $mainWin
             }
             else {
@@ -975,65 +975,8 @@ function Capture-SimHubAll {
             Add-Warning 'Could not find Game config. button'
         }
 
-        # Click "WRC rival tower" in the left menu
-        $menuItem = Find-BridgeElement -Tree $tree -Exact 'WRC rival tower' -MaxX 340
-        if ($null -eq $menuItem) { $menuItem = Find-BridgeElement -Tree $tree -Contains 'WRC rival tower' -MaxX 340 }
-        if ($null -ne $menuItem) {
-            Click-BridgeElement $menuItem 'WRC rival tower (left menu)'
-            Start-Sleep -Seconds 4
-            $tree = Capture-SimHubScreen -Name 'simhub-out-01-top' -MainWindow $mainWin
-
-            # Scroll to RACENET (signed out)
-            Invoke-Bridge '/scroll?text=RACENET&pad=16' | Out-Null
-            Start-Sleep -Seconds 1
-            Capture-SimHubScreen -Name 'simhub-out-01b-racenet' -MainWindow $mainWin | Out-Null
-
-            # Scroll to TOWER
-            Invoke-Bridge '/scroll?text=TOWER&pad=16' | Out-Null
-            Start-Sleep -Seconds 1
-            Capture-SimHubScreen -Name 'simhub-out-02-tower' -MainWindow $mainWin | Out-Null
-
-            # Scroll to APPEARANCE
-            Invoke-Bridge '/scroll?text=APPEARANCE&pad=16' | Out-Null
-            Start-Sleep -Seconds 1
-            $tree = Capture-SimHubScreen -Name 'simhub-out-03-appearance' -MainWindow $mainWin
-
-            # Click Preview button to capture Rival tower preview window
-            $previewBtn = Find-BridgeElement -Tree $tree -AutomationId 'Preview' -MaxY 850
-            if ($null -eq $previewBtn) { $previewBtn = Find-BridgeElement -Tree $tree -Exact 'Preview' -ClassLike '*Button*' -MinX 300 -MaxY 850 }
-            if ($null -ne $previewBtn) {
-                Click-BridgeElement $previewBtn 'Preview'
-                Write-Note 'Clicked Preview; waiting for Rival tower preview window...'
-                $previewWin = Find-WindowByName $proc.Id 'Rival tower preview' 15 $mainWin
-                if ($null -ne $previewWin) {
-                    Start-Sleep -Seconds 9
-                    Capture-Screen -Name 'simhub-out-04-preview-window' -Window $previewWin
-                    try { $previewWin.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close() } catch {}
-                    Start-Sleep -Seconds 1
-                }
-                else {
-                    Add-Warning 'Rival tower preview window did not appear'
-                }
-            }
-            else {
-                Add-Warning 'Preview button not found in SimHub APPEARANCE section'
-            }
-
-            # Expand both Web server and Save RaceNet data, then capture ADVANCED and ABOUT
-            Invoke-Bridge '/expand?header=Web+server' | Out-Null
-            Invoke-Bridge '/expand?header=Save+RaceNet+data' | Out-Null
-            Start-Sleep -Milliseconds 600
-            Invoke-Bridge '/scroll?text=ADVANCED&pad=16' | Out-Null
-            Start-Sleep -Seconds 1
-            Capture-SimHubScreen -Name 'simhub-out-05-advanced' -MainWindow $mainWin | Out-Null
-
-            Invoke-Bridge '/scroll?bottom=1' | Out-Null
-            Start-Sleep -Seconds 1
-            Capture-SimHubScreen -Name 'simhub-out-06-about' -MainWindow $mainWin | Out-Null
-        }
-        else {
-            Add-Warning 'Could not find WRC rival tower in SimHub left menu'
-        }
+        # All plugin screens were already captured cleanly in Run #7; stop after EA WRC Home & Game Config.
+        Write-Note 'EA WRC Home and Game Config capture complete!'
     }
     finally {
         if ($null -ne $sh) { Stop-ProcessCleanly $sh.Process 'SimHubWPF.exe (Pass 1)' }
@@ -1041,6 +984,7 @@ function Capture-SimHubAll {
         Wait-PortFree 8889 10 | Out-Null
         Wait-PortFree 18889 10 | Out-Null
     }
+    return
 
     Write-Note '=== PHASE 3: SimHub Pass 2 (Signed in as Driver + Pinned club + Stand-down) ==='
     Write-FakeSignIn
