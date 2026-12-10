@@ -7,15 +7,17 @@ using System.Windows.Input;
 using System.Windows.Media;
 using WrcRivalOverlay.App.Logic;
 using WrcRivalOverlay.Core.Overlay;
+using WrcRivalOverlay.Core.Tower;
 using WrcRivalOverlay.Host;
 
 namespace WrcRivalOverlay.App.Views
 {
     /// <summary>
-    /// The Appearance tab: where the tower sits and how big, its colours, and its text sizes, with an actual-size picture of
-    /// the local test preview that follows every change. Each change goes to the runner at once, as the plugin's
-    /// sliders do, so the picture and the browser source follow a slider as it moves. Log lines start with
-    /// <c>Appearance tab: </c>.
+    /// The Appearance tab: what the tower shows and how it looks. First how many rivals and in which order, and what
+    /// shows after the finish. Then where the tower sits and how big, its colours, and its text sizes. An actual-size
+    /// picture of the local test preview follows the look, the result hold and the standings. Each change goes to the
+    /// runner at once, as the plugin's sliders do, so the picture and the browser source follow a slider as it moves.
+    /// Log lines start with <c>Appearance tab: </c>.
     /// </summary>
     internal sealed partial class AppearanceView : UserControl, IAppView
     {
@@ -26,6 +28,8 @@ namespace WrcRivalOverlay.App.Views
             (OverlayCorner.BottomRight, SettingsTexts.BottomRight),
             (OverlayCorner.BottomLeft, SettingsTexts.BottomLeft),
         };
+
+        private static readonly string[] Orders = { SettingsTexts.RallyTime, SettingsTexts.StageTime };
 
         private AppViewContext? _context;
 
@@ -40,6 +44,10 @@ namespace WrcRivalOverlay.App.Views
         public AppearanceView()
         {
             InitializeComponent();
+            RivalsPerSide.ItemsSource = new[] { 1, 2, 3 };
+            TowerOrder.ItemsSource = Orders;
+            StandingsRows.ItemsSource = Enumerable.Range(TowerSettings.MinStandingsRows,
+                TowerSettings.MaxStandingsRows - TowerSettings.MinStandingsRows + 1).ToList();
             Corner.ItemsSource = Corners.Select(c => c.Name).ToList();
             foreach (var box in TextBoxes())
             {
@@ -75,6 +83,13 @@ namespace WrcRivalOverlay.App.Views
             _showing = true;
             try
             {
+                RivalsPerSide.SelectedItem = s.RivalsPerSide;
+                TowerOrder.SelectedIndex = s.TowerOrder == Core.Gaps.TowerOrder.StageTime ? 1 : 0;
+                ResultHold.Value = s.ResultHoldSeconds;
+                ResultHoldText.Text = s.ResultHoldSeconds + " s";
+                AlwaysShow.IsChecked = s.AlwaysShow;
+                StandingsOn.IsChecked = s.StandingsOn;
+                StandingsRows.SelectedItem = s.StandingsRows;
                 Corner.SelectedIndex = Array.FindIndex(Corners, c => c.Corner == s.Corner);
                 ShowText(OffsetX, s.OffsetX.ToString(CultureInfo.InvariantCulture), evenWhileTyping);
                 ShowText(OffsetY, s.OffsetY.ToString(CultureInfo.InvariantCulture), evenWhileTyping);
@@ -138,6 +153,45 @@ namespace WrcRivalOverlay.App.Views
                 return;
             _context.Runner.ChangeSettings(change);
             Show(_context.Runner.Status, false);
+        }
+
+        private void RivalsPerSide_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (RivalsPerSide.SelectedItem is int count)
+                Change(s => s.RivalsPerSide = count);
+        }
+
+        private void TowerOrder_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (TowerOrder.SelectedIndex < 0)
+                return;
+            var order = TowerOrder.SelectedIndex == 1 ? Core.Gaps.TowerOrder.StageTime : Core.Gaps.TowerOrder.RallyTime;
+            Change(s => s.TowerOrder = order);
+        }
+
+        private void ResultHold_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        {
+            if (!_ready)
+                return;
+            var seconds = (int)Math.Round(e.NewValue);
+            ResultHoldText.Text = seconds + " s";
+            Change(s => s.ResultHoldSeconds = seconds);
+        }
+
+        private void AlwaysShow_Click(object sender, RoutedEventArgs e)
+        {
+            Change(s => s.AlwaysShow = AlwaysShow.IsChecked == true);
+        }
+
+        private void StandingsOn_Click(object sender, RoutedEventArgs e)
+        {
+            Change(s => s.StandingsOn = StandingsOn.IsChecked == true);
+        }
+
+        private void StandingsRows_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (StandingsRows.SelectedItem is int rows)
+                Change(s => s.StandingsRows = rows);
         }
 
         private void Corner_SelectionChanged(object sender, SelectionChangedEventArgs e)

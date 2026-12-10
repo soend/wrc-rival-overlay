@@ -68,7 +68,7 @@
         </Border>
 
         <!-- The pinned club and the Time Trial surface. They decide which board the tower reads, and the game says
-             neither, so they sit here on the first tab and not among the Tower tab's settings. -->
+             neither, so they sit here on the first tab and not among the other tabs' settings. -->
         <views:BoardChoices x:Name="Choices" Grid.Row="2" Margin="16,8,16,0" />
 
         <Grid x:Name="Columns" Grid.Row="3" Margin="16,10,16,0">
@@ -182,6 +182,6 @@
 
         <!-- The setup hint for the address, small and dim across the whole width, so neither column grows to scroll. -->
         <TextBlock Grid.Row="4" Margin="18,10,18,14" Style="{StaticResource Small}"
-                   Text="{x:Static host:BrowserSourceText.SetupHint}" />
+                   Text="{x:Static host:BrowserSourceText.AppSetupHint}" />
     </Grid>
 </UserControl>

@@ -5,7 +5,7 @@ workflow only.
 
 .DESCRIPTION
 Unzips the app, which is WrcRivalOverlay.exe and nothing else, starts it with no DLL beside it, waits for the tower
-page on http://127.0.0.1:8889/ and checks that the app is still running 10 seconds later. Then it visits the four tabs
+page on http://127.0.0.1:8889/ and checks that the app is still running 10 seconds later. Then it visits the three tabs
 through UI Automation, takes a screenshot of the desktop and dumps the window's UI Automation tree as text for each,
 and tries the exit question. Everything it sees goes into -OutDir, which the workflow uploads even when this script
 fails.
@@ -379,7 +379,7 @@ try {
             try { Save-Tree $window 'tree-1-dashboard.txt' } catch { Add-Warning "Tree dump of Dashboard failed: $($_.Exception.Message)" }
 
             $number = 2
-            foreach ($tab in 'Tower', 'Appearance', 'More') {
+            foreach ($tab in 'Appearance', 'More') {
                 try {
                     $how = Select-Tab $window $tab
                     Write-Note "Selected $tab with $how"
@@ -408,8 +408,8 @@ try {
                 $question = Find-AppWindow $process.Id $ExitTitle 10 $window
                 if ($null -eq $question) { throw "no window titled '$ExitTitle' appeared" }
                 Show-AppWindow $question
-                Save-Screenshot '05-exit-question.png'
-                try { Save-Tree $question 'tree-5-exit-question.txt' } catch { Add-Warning "Tree dump of the exit question failed: $($_.Exception.Message)" }
+                Save-Screenshot '04-exit-question.png'
+                try { Save-Tree $question 'tree-4-exit-question.txt' } catch { Add-Warning "Tree dump of the exit question failed: $($_.Exception.Message)" }
 
                 $ae = [System.Windows.Automation.AutomationElement]
                 $buttonCondition = New-AndCondition @(

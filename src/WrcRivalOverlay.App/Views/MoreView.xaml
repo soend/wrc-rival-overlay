@@ -6,7 +6,27 @@
              xmlns:host="clr-namespace:WrcRivalOverlay.Host;assembly=WrcRivalOverlay.Host">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="20,12,20,20">
-            <TextBlock Style="{StaticResource FirstGroupTitle}" Text="Advanced" />
+            <TextBlock Style="{StaticResource FirstGroupTitle}" Text="Time Trial" />
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <DockPanel Style="{StaticResource Row}">
+                        <ui:ToggleSwitch x:Name="TimeTrialOn" DockPanel.Dock="Right" Margin="10,0,0,0" VerticalAlignment="Center"
+                                         AutomationProperties.Name="{x:Static host:SettingsTexts.TimeTrialTower}"
+                                         Click="TimeTrialOn_Click" />
+                        <StackPanel Style="{StaticResource RowName}">
+                            <TextBlock Text="{x:Static host:SettingsTexts.TimeTrialTower}" TextWrapping="Wrap" />
+                            <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.TimeTrialTowerHelp}" />
+                        </StackPanel>
+                    </DockPanel>
+                    <Border Style="{StaticResource Divider}" />
+                    <!-- The Time Trial surface and the Time Trial rivals are on the Dashboard, in BoardChoices. -->
+                    <TextBlock Margin="14,10" Style="{StaticResource Small}">
+                        <Run Text="{x:Static host:SettingsTexts.TimeTrialNote}" /><Run Text=" Choose the surface and the rivals on the Dashboard." />
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Style="{StaticResource GroupTitle}" Text="Advanced" />
             <Border Style="{StaticResource Card}">
                 <StackPanel>
                     <DockPanel Style="{StaticResource Row}">

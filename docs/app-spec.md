@@ -178,24 +178,20 @@ Settled in [What the app does from start to exit](https://github.com/soend/wrc-r
 
 The mock-up the Driver chose from is `dev/prototype-app-window/index.html` on the `prototype/app-window` branch, variant D. It is drawn in HTML and wired to nothing. Its wording is replaced by [Texts](#texts).
 
-The window follows Windows' light or dark setting until the switch in the title bar says otherwise. The switch is a button left of the window's own buttons, with a moon while the window is light and a sun while it is dark. A click changes the window to the other mode, and `app.json` keeps the choice as `Theme`, `light` or `dark`. A click back to the mode Windows itself is in saves nothing, and the window follows Windows again. The window has four tabs: Dashboard, Tower, Appearance and More.
+The window follows Windows' light or dark setting until the switch in the title bar says otherwise. The switch is a button left of the window's own buttons, with a moon while the window is light and a sun while it is dark. A click changes the window to the other mode, and `app.json` keeps the choice as `Theme`, `light` or `dark`. A click back to the mode Windows itself is in saves nothing, and the window follows Windows again. The window has three tabs: Dashboard, Appearance and More. An earlier alpha had a Tower tab between the first two. The Driver read its settings as part of the tower's look, so they moved to Appearance, and its Time Trial switch moved to More.
 
 ### Dashboard
 
 - A coloured status row on top, with a headline, a second line, and the one button that fixes the problem when there is one. The row shows on this tab only.
 - A banner when a newer release is out, with a link to its page.
-- Under those, two cards side by side, in the same two columns as the rest of the tab. Each opens with the question that says when it matters, and holds what the game does not tell the app about it. "Driving a club rally? Pick your club." holds the club list with Load my clubs, and the line Load my clubs answers with shows under it. "Driving a Time Trial? Pick the surface and the rivals." holds two pairs of buttons, Dry and Wet, then Friends and All players, with the one in use in the accent colour. A wrong choice puts the wrong rivals on stream, so these sit on the first tab and not among the Tower tab's settings. Each one's help shows on hover. The club list's first entry is "Any of my clubs", and each start of the app puts the list back on it, as spec.md describes.
+- Under those, two cards side by side, in the same two columns as the rest of the tab. Each opens with the question that says when it matters, and holds what the game does not tell the app about it. "Driving a club rally? Pick your club." holds the club list with Load my clubs, and the line Load my clubs answers with shows under it. "Driving a Time Trial? Pick the surface and the rivals." holds two pairs of buttons, Dry and Wet, then Friends and All players, with the one in use in the accent colour. A wrong choice puts the wrong rivals on stream, so these sit on the first tab and not among the other tabs' settings. Each one's help shows on hover. The club list's first entry is "Any of my clubs", and each start of the app puts the list back on it, as spec.md describes.
 - On the left: Tower on, then the ready check with one line each for RaceNet, game telemetry, the game and the stage. Each line has a mark for fine, waiting or needs attention. The RaceNet line carries Sign out, and it draws the account's name larger, bolder and in the full text colour, so the Driver sees at a glance which account is signed in. The telemetry line shows the port and the control that removes the entries from the game's config.
-- Under the ready check: the browser source address with Copy, and a short browser-source setup hint (1920 by 1080, transparent, recovers by itself if Streamlabs or OBS starts before WRC rival tower).
+- Under the ready check: the browser source address with Copy, and a short browser-source setup hint (1920 by 1080, transparent, recovers by itself if Streamlabs or OBS starts before WRC rival tower). Where the plugin's hint says "tick Show test tower under Tower", the app's says "turn on Show test tower", because the switch is on this tab.
 - On the right: a live picture of the tower as the browser source shows it, with a subtle "Nothing showing" placeholder while hidden, and Show test tower under it. The picture is a close-up: the tower fills its 4 by 3 frame, in the frame's corner that matches the tower's corner of the page, wherever the tower sits and whatever its size. The whole 1920 by 1080 page in a frame that small draws the tower too small to read.
-
-### Tower
-
-Rivals per side, Tower order and Show test tower. Then a Time Trial group with Time Trial tower and a note that ends by pointing to the Dashboard for the surface and the rivals. Then an "After the finish" group with Result hold, Always show, Rally standings and Standings rows. Pinned club, Time Trial surface and Time Trial rivals are on the Dashboard.
 
 ### Appearance
 
-The controls on the left in three groups: place and size, Colours, and Text sizes. The live picture of the tower sits on the right and changes as the controls move. Reset appearance is under the picture.
+The controls on the left in five groups. What the tower shows comes first: Rivals, with Rivals per side and Tower order, then After the finish, with Result hold, Always show, Rally standings and Standings rows. How it looks follows: Place and size, Colours, and Text sizes. The live picture of the tower sits on the right and changes as the controls move. Its test tower has a fixed set of rivals, so it follows Result hold and the standings settings but not Rivals per side or Tower order. Reset appearance is under the picture, and it resets the three groups about the look only.
 
 The live picture replaces a preview window. The app has none. On Appearance, it shows a local-only test preview that never goes out to Streamlabs, so editing the look never puts a test tower on stream. The controls keep a fixed width of 360 and the picture takes the rest of the tab, so a bigger window is all picture.
 
@@ -205,6 +201,7 @@ On the Dashboard the picture gets no wider than the height above Show test tower
 
 ### More
 
+- Time Trial: Time Trial tower, and a note that ends by pointing to the Dashboard for the surface and the rivals.
 - Advanced: the web server's port, Save RaceNet data with Open folder, Save telemetry with Open folder, and Open log folder.
 - About: the version with the commit it was built from, and the links the plugin's About section has.
 
@@ -362,7 +359,7 @@ Each is captured with Save telemetry and Save RaceNet data on, and becomes a fix
 
 The app's first-run checklist. It is run once before first use on stream and again after changes to these parts:
 
-- the window and its four tabs, in Windows' light and dark setting, and the title bar's switch between the two
+- the window and its three tabs, in Windows' light and dark setting, and the title bar's switch between the two
 - the live picture of the tower on Dashboard and the actual-size local preview on Appearance
 - minimise to the tray, the one-time notification, notification click handling and the tray menu
 - the exit question (from X and from the tray, without WebView2 overlapping it)

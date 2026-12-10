@@ -47,8 +47,8 @@ namespace WrcRivalOverlay.App
             InitializeComponent();
             WindowTheme.Settled += ShowThemeSwitch;
             WindowTheme.Follow(this, context.Runner.Status.AppSettings.Theme);
-            _viewElements = new FrameworkElement[] { DashboardView, TowerView, AppearanceView, MoreView };
-            _views = new IAppView[] { DashboardView, TowerView, AppearanceView, MoreView };
+            _viewElements = new FrameworkElement[] { DashboardView, AppearanceView, MoreView };
+            _views = new IAppView[] { DashboardView, AppearanceView, MoreView };
             foreach (var view in _views)
                 view.Attach(context);
             var titleIcon = AppIcon.Load(32, context.Log);

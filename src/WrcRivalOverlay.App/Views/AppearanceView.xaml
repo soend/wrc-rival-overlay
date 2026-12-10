@@ -29,7 +29,82 @@
         <!-- Every setting is a row: its name with its help under it on the left, its control on the right. -->
         <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,6,0">
-                <TextBlock Style="{StaticResource FirstGroupTitle}" Text="Place and size" />
+                <!-- What the tower shows comes first, then how it looks. -->
+                <TextBlock Style="{StaticResource FirstGroupTitle}" Text="Rivals" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <ComboBox x:Name="RivalsPerSide" DockPanel.Dock="Right" Width="96" Margin="10,0,0,0" VerticalAlignment="Center"
+                                      AutomationProperties.Name="{x:Static host:SettingsTexts.RivalsPerSide}"
+                                      SelectionChanged="RivalsPerSide_SelectionChanged" />
+                            <StackPanel Style="{StaticResource RowName}">
+                                <TextBlock Text="{x:Static host:SettingsTexts.RivalsPerSide}" TextWrapping="Wrap" />
+                                <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.RivalsPerSideHelp}" />
+                            </StackPanel>
+                        </DockPanel>
+                        <Border Style="{StaticResource Divider}" />
+                        <DockPanel Style="{StaticResource Row}">
+                            <ComboBox x:Name="TowerOrder" DockPanel.Dock="Right" Width="120" Margin="10,0,0,0" VerticalAlignment="Center"
+                                      AutomationProperties.Name="{x:Static host:SettingsTexts.TowerOrder}"
+                                      SelectionChanged="TowerOrder_SelectionChanged" />
+                            <StackPanel Style="{StaticResource RowName}">
+                                <TextBlock Text="{x:Static host:SettingsTexts.TowerOrder}" TextWrapping="Wrap" />
+                                <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.TowerOrderHelp}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Style="{StaticResource GroupTitle}" Text="After the finish" />
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <DockPanel Style="{StaticResource Row}">
+                            <StackPanel DockPanel.Dock="Right" Margin="10,0,0,0" Orientation="Horizontal" VerticalAlignment="Center">
+                                <Slider x:Name="ResultHold" Width="130" Minimum="0" Maximum="120" IsSnapToTickEnabled="True"
+                                        TickFrequency="1" SmallChange="1" LargeChange="5" VerticalAlignment="Center"
+                                        AutomationProperties.Name="{x:Static host:SettingsTexts.ResultHold}"
+                                        ValueChanged="ResultHold_ValueChanged" />
+                                <TextBlock x:Name="ResultHoldText" Style="{StaticResource Value}" />
+                            </StackPanel>
+                            <StackPanel Style="{StaticResource RowName}">
+                                <TextBlock Text="{x:Static host:SettingsTexts.ResultHold}" TextWrapping="Wrap" />
+                                <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.ResultHoldHelp}" />
+                            </StackPanel>
+                        </DockPanel>
+                        <Border Style="{StaticResource Divider}" />
+                        <DockPanel Style="{StaticResource Row}">
+                            <ui:ToggleSwitch x:Name="AlwaysShow" DockPanel.Dock="Right" Margin="10,0,0,0" VerticalAlignment="Center"
+                                             AutomationProperties.Name="{x:Static host:SettingsTexts.AlwaysShow}"
+                                             Click="AlwaysShow_Click" />
+                            <StackPanel Style="{StaticResource RowName}">
+                                <TextBlock Text="{x:Static host:SettingsTexts.AlwaysShow}" TextWrapping="Wrap" />
+                                <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.AlwaysShowHelp}" />
+                            </StackPanel>
+                        </DockPanel>
+                        <Border Style="{StaticResource Divider}" />
+                        <DockPanel Style="{StaticResource Row}">
+                            <ui:ToggleSwitch x:Name="StandingsOn" DockPanel.Dock="Right" Margin="10,0,0,0" VerticalAlignment="Center"
+                                             AutomationProperties.Name="{x:Static host:SettingsTexts.RallyStandings}"
+                                             Click="StandingsOn_Click" />
+                            <StackPanel Style="{StaticResource RowName}">
+                                <TextBlock Text="{x:Static host:SettingsTexts.RallyStandings}" TextWrapping="Wrap" />
+                                <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.RallyStandingsHelp}" />
+                            </StackPanel>
+                        </DockPanel>
+                        <Border Style="{StaticResource Divider}" />
+                        <DockPanel Style="{StaticResource Row}">
+                            <ComboBox x:Name="StandingsRows" DockPanel.Dock="Right" Width="96" Margin="10,0,0,0" VerticalAlignment="Center"
+                                      AutomationProperties.Name="{x:Static host:SettingsTexts.StandingsRows}"
+                                      SelectionChanged="StandingsRows_SelectionChanged" />
+                            <StackPanel Style="{StaticResource RowName}">
+                                <TextBlock Text="{x:Static host:SettingsTexts.StandingsRows}" TextWrapping="Wrap" />
+                                <TextBlock Style="{StaticResource Small}" Text="{x:Static host:SettingsTexts.StandingsRowsHelp}" />
+                            </StackPanel>
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Style="{StaticResource GroupTitle}" Text="Place and size" />
                 <Border Style="{StaticResource Card}">
                     <StackPanel>
                         <DockPanel Style="{StaticResource Row}">

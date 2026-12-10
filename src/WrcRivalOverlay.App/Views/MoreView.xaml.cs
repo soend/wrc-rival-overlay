@@ -13,8 +13,9 @@ using WrcRivalOverlay.Windows;
 namespace WrcRivalOverlay.App.Views
 {
     /// <summary>
-    /// The More tab: the web server's port, the two saves for making test data with their folders, the log folder, and
-    /// About with the plugin's links and the version. Log lines start with <c>More tab: </c>.
+    /// The More tab: the Time Trial tower's switch, the web server's port, the two saves for making test data with
+    /// their folders, the log folder, and About with the plugin's links and the version. Log lines start with
+    /// <c>More tab: </c>.
     /// </summary>
     internal sealed partial class MoreView : UserControl, IAppView
     {
@@ -49,6 +50,7 @@ namespace WrcRivalOverlay.App.Views
             var port = status.Settings.Port.ToString(CultureInfo.InvariantCulture);
             if (Port.Text != port && !Port.IsKeyboardFocusWithin)
                 Port.Text = port;
+            TimeTrialOn.IsChecked = status.Settings.TimeTrialOn;
             SaveRaceNetData.IsChecked = status.Settings.SaveRaceNetData;
             SaveTelemetry.IsChecked = status.AppSettings.SaveTelemetry;
         }
@@ -73,6 +75,15 @@ namespace WrcRivalOverlay.App.Views
             if (context == null)
                 return;
             context.Runner.ChangeSettings(s => s.SaveRaceNetData = SaveRaceNetData.IsChecked == true);
+            Show(context.Runner.Status);
+        }
+
+        private void TimeTrialOn_Click(object sender, RoutedEventArgs e)
+        {
+            var context = _context;
+            if (context == null)
+                return;
+            context.Runner.ChangeSettings(s => s.TimeTrialOn = TimeTrialOn.IsChecked == true);
             Show(context.Runner.Status);
         }
 

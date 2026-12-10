@@ -30,14 +30,12 @@
         <TabControl x:Name="Tabs" DockPanel.Dock="Top" Style="{StaticResource PlainTabs}"
                     SelectionChanged="Tabs_SelectionChanged">
             <TabItem Header="Dashboard" AutomationProperties.Name="Dashboard" />
-            <TabItem Header="Tower" AutomationProperties.Name="Tower" />
             <TabItem Header="Appearance" AutomationProperties.Name="Appearance" />
             <TabItem Header="More" AutomationProperties.Name="More" />
         </TabControl>
 
         <Grid>
             <views:DashboardView x:Name="DashboardView" />
-            <views:TowerView x:Name="TowerView" Visibility="Collapsed" />
             <views:AppearanceView x:Name="AppearanceView" Visibility="Collapsed" />
             <views:MoreView x:Name="MoreView" Visibility="Collapsed" />
         </Grid>

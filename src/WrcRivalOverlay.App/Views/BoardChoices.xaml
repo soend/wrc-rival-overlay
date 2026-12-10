@@ -9,7 +9,7 @@
             <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="Margin" Value="0,0,0,7" />
         </Style>
-        <!-- The help a row on the Tower tab carries under its name. Here it shows on hover, so the cards stay short. -->
+        <!-- The help a row on the other tabs carries under its name. Here it shows on hover, so the cards stay short. -->
         <Style x:Key="Tip" TargetType="TextBlock">
             <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="TextAlignment" Value="Left" />
