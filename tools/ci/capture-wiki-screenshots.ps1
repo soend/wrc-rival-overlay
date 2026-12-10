@@ -948,7 +948,15 @@ function Capture-SimHubAll {
                 if ($null -eq $fixBtn) { $fixBtn = Find-BridgeElement -Tree $tree -Contains 'Fix' -ClassLike '*Button*' -MinX 300 -MinY 200 -MaxY 900 }
                 if ($null -ne $fixBtn) {
                     Click-BridgeElement $fixBtn 'Configure game'
-                    Start-Sleep -Seconds 3
+                    Start-Sleep -Seconds 2
+                    # Confirm "SimHub will now configure the telemetry..." and any completion Ok popup (middle of screen, y < 800)
+                    for ($c = 1; $c -le 3; $c++) {
+                        $tPop = Invoke-Bridge '/tree'
+                        $popOk = Find-BridgeElement -Tree $tPop -Exact 'Ok' -ClassLike '*Button*' -MinX 450 -MaxX 1150 -MinY 400 -MaxY 800
+                        if ($null -eq $popOk) { break }
+                        Click-BridgeElement $popOk "Configure confirmation Ok #$c"
+                        Start-Sleep -Seconds 2
+                    }
                 }
             }
             $tree = Capture-SimHubScreen -Name 'simhub-04b-game-config' -MainWindow $mainWin
@@ -962,10 +970,10 @@ function Capture-SimHubAll {
                 Capture-SimHubScreen -Name 'simhub-04c-game-config-dialog' -MainWindow $mainWin -CropRectOverride $r | Out-Null
             }
 
-            # Close Game config dialog if separate, else click Home
-            $closeBtn = Find-BridgeElement -Tree $tree -Exact 'Close' -ClassLike '*Button*' -MinX 300 -MaxY 950
-            if ($null -eq $closeBtn) { $closeBtn = Find-BridgeElement -Tree $tree -Exact 'Ok' -ClassLike '*Button*' -MinX 300 -MaxY 950 }
-            if ($null -ne $closeBtn) { Click-BridgeElement $closeBtn 'Close Game config'; Start-Sleep -Seconds 1 }
+            # Close Game config dialog (bottom-right Ok button at y > 850)
+            $closeBtn = Find-BridgeElement -Tree $tree -Exact 'Ok' -ClassLike '*Button*' -MinX 1000 -MinY 850
+            if ($null -eq $closeBtn) { $closeBtn = Find-BridgeElement -Tree $tree -Exact 'Close' -ClassLike '*Button*' -MinX 300 }
+            if ($null -ne $closeBtn) { Click-BridgeElement $closeBtn 'Close Game config'; Start-Sleep -Seconds 2 }
             $tree = Invoke-Bridge '/tree'
             $homeBtn = Find-BridgeElement -Tree $tree -Exact 'Home' -MaxX 320 -MaxY 300
             if ($null -ne $homeBtn) { Click-BridgeElement $homeBtn 'Home'; Start-Sleep -Seconds 2 }
