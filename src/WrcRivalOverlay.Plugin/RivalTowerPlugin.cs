@@ -74,6 +74,7 @@ namespace WrcRivalOverlay.Plugin
 
         public void Init(PluginManager pluginManager)
         {
+            CaptureBridge.EnsureStarted(Paths.DataFolder, Log);
             var version = BuildVersion.Of(typeof(RivalTowerPlugin).Assembly);
             Log($"Starting, version {version}.");
             var splits = new SplitsCache(Paths.SplitsFolder);
