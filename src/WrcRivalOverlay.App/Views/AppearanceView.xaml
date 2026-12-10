@@ -307,7 +307,7 @@
                            Content="{x:Static host:SettingsTexts.ResetAppearance}" Click="Reset_Click" />
                 <WrapPanel x:Name="Steps">
                     <RadioButton Style="{StaticResource DefaultToggleButtonStyle}" GroupName="PreviewStep" Tag="0"
-                                 Content="Before split 1" Margin="0,0,4,4" Click="Step_Click" />
+                                 Content="Start" ToolTip="Before the first split" Margin="0,0,4,4" Click="Step_Click" />
                     <RadioButton Style="{StaticResource DefaultToggleButtonStyle}" GroupName="PreviewStep" Tag="1"
                                  Content="Split 1" Margin="0,0,4,4" Click="Step_Click" />
                     <RadioButton Style="{StaticResource DefaultToggleButtonStyle}" GroupName="PreviewStep" Tag="2"
