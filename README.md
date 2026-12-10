@@ -79,6 +79,8 @@ The repo has six projects:
 | `WrcRivalOverlay.App` | .NET Framework 4.8 | The standalone app, which serves the tower without SimHub |
 | `WrcRivalOverlay.Replay` | .NET 10 | Development tool. Plays a saved SimHub recording and saved RaceNet responses through the core and serves the tower in a browser, without the game. The tests use it. |
 
+`src/WrcRivalOverlay.Windows` is a folder of Windows-only source files with no project of its own. The plugin and the app each compile those files in.
+
 The plugin compiles against six of SimHub's own DLLs, which this repo does not include. Copy them from your SimHub folder into `lib/simhub` first. `tools/install-from-source.ps1` below does that for you. [lib/simhub/README.md](lib/simhub/README.md) lists the files and the versions releases are built against. Build and test with the .NET 10 SDK:
 
 ```
