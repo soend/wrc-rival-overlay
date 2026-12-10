@@ -797,7 +797,7 @@ function Dismiss-SimHubStartupWizards([int]$processId, $mainWin) {
     Write-Note 'Dismissing any SimHub startup wizard dialogs...'
     for ($round = 1; $round -le 6; $round++) {
         Start-Sleep -Seconds 2
-        $dlgs = Get-SimHubChildDialogs $processId $mainWin
+        $dlgs = @(Get-SimHubChildDialogs $processId $mainWin)
         if ($dlgs.Count -eq 0) {
             Write-Note "No SimHub child dialogs remaining (round $round)"
             break
@@ -896,6 +896,7 @@ function Capture-SimHubAll {
             }
 
             $eaWrc = Find-BridgeElement -Tree $tree -Contains 'EA WRC' -MinX 250
+            if ($null -eq $eaWrc) { $eaWrc = Find-BridgeElement -Tree $tree -Contains 'EA SPORTS WRC' -MinX 250 }
             if ($null -eq $eaWrc) { $eaWrc = Find-BridgeElement -Tree $tree -Contains 'WRC' -MinX 250 }
             if ($null -ne $eaWrc) {
                 Click-BridgeElement $eaWrc 'EA WRC'
@@ -932,7 +933,9 @@ function Capture-SimHubAll {
             $tree = Capture-SimHubScreen -Name 'simhub-04b-game-config' -MainWindow $mainWin
 
             # Also capture child dialog cropped on its own if Game config is a separate Window
-            $childWin = @($tree.windows | Where-Object { $_.isVisible -and $_.rect -and $_.rect.w -lt 1350 -and $_.rect.w -gt 350 }) | Select-Object -First 1
+            $childWin = @($tree.windows | Where-Object {
+                $_.isVisible -and $_.PSObject.Properties['rect'] -and $null -ne $_.rect -and $_.rect.w -lt 1350 -and $_.rect.w -gt 350
+            }) | Select-Object -First 1
             if ($null -ne $childWin) {
                 $r = [pscustomobject]@{ x = [int]$childWin.rect.x; y = [int]$childWin.rect.y; w = [int]$childWin.rect.w; h = [int]$childWin.rect.h; source = 'wpf' }
                 Capture-SimHubScreen -Name 'simhub-04c-game-config-dialog' -MainWindow $mainWin -CropRectOverride $r | Out-Null
