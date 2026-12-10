@@ -38,8 +38,6 @@ Both put the same tower on your stream, and both come in the same release.
 
 Choose the plugin if SimHub is already open when you race. Choose the app if you do not use SimHub. You can have both on one PC. They share settings and the RaceNet sign-in, and the app serves the tower whenever it is running.
 
-The app is new in v1.3.0 and is not code-signed yet, so Windows may ask before it runs the first time.
-
 ## What you need
 
 - Windows 10 or 11
