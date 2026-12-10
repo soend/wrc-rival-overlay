@@ -315,7 +315,7 @@ Settled in [What the two hosts say in their texts](https://github.com/soend/wrc-
 - It saves its settings in the shared `settings.json` with unknown keys preserved and atomic writes, and fills that file once from SimHub's copy.
 - While it stands down, its screen shows the notice, its settings, sign-in and test tower are greyed out, and the SimHub action that toggles the tower does nothing. Only the host in charge writes the settings file.
 - The texts both hosts share change as listed under [Texts](#texts).
-- The README follows: the zip's new name, eight files to copy, and the new stream notice.
+- The wiki's guides follow: the zip's new name, eight files to copy, and the new stream notice.
 
 ## Build, release, update
 
@@ -327,7 +327,7 @@ Settled in [What the two hosts say in their texts](https://github.com/soend/wrc-
 - `tools/install-from-source.ps1` stays a plugin tool and copies the two new Host files too. There is no build script for the app.
 - The exe lives wherever the Driver puts it, with a shortcut made by hand. To update: exit the app and replace the exe with the new one. Settings, sign-in and logs are in `%LOCALAPPDATA%\WrcRivalOverlay`, so replacing the exe loses nothing.
 - The app runs the update check spec.md describes, from the shared code: when it starts and every 12 hours after that. A newer release shows the banner on the Dashboard and raises one Windows notification. Both hosts share `update-notified.txt`, so one release notifies once. Nothing downloads or installs by itself. A build without a release version never asks.
-- The README does not mention the app yet.
+- The README introduces both hosts and links to the wiki, which holds the guides for each.
 
 Settled in [How the app is built and gets onto the gaming PC](https://github.com/soend/wrc-rival-overlay/issues/39) and [Review findings on the app spec and map](https://github.com/soend/wrc-rival-overlay/issues/42).
 
