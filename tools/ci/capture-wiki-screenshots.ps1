@@ -692,6 +692,8 @@ function Find-BridgeElement {
         [string]$Exact = '',
         [string]$Contains = '',
         [string]$ClassName = '',
+        [string]$ClassLike = '',
+        [string]$AutomationId = '',
         [int]$MaxX = 99999,
         [int]$MinX = -99999,
         [int]$MinY = -99999,
@@ -704,13 +706,14 @@ function Find-BridgeElement {
         if ($r.w -le 4 -or $r.h -le 4) { continue }
         if ($r.x -gt $MaxX -or $r.x -lt $MinX -or $r.y -lt $MinY -or $r.y -gt $MaxY) { continue }
         if ($ClassName -and ($el.className -ne $ClassName)) { continue }
+        if ($ClassLike -and ($el.className -notlike $ClassLike)) { continue }
+        if ($AutomationId -and ($el.automationId -ne $AutomationId)) { continue }
         $n = [string]$el.name
         if ($Exact -and (-not $n.Equals($Exact, [System.StringComparison]::OrdinalIgnoreCase))) { continue }
         if ($Contains -and ($n.IndexOf($Contains, [System.StringComparison]::OrdinalIgnoreCase) -lt 0)) { continue }
         $candidates.Add($el)
     }
     if ($candidates.Count -eq 0) { return $null }
-    # Prefer Buttons/Interactive controls over bare TextBlocks when clicking, else smallest enclosing element
     $interactive = @($candidates | Where-Object { $_.className -match 'Button|Item|Tab|Expander|Toggle|CheckBox|RadioButton|ComboBox|TextBox' })
     if ($interactive.Count -gt 0) { return $interactive[0] }
     return $candidates[0]
@@ -879,33 +882,42 @@ function Capture-SimHubAll {
         $tree = Capture-SimHubScreen -Name 'simhub-01-home-initial' -MainWindow $mainWin
 
         # Switch active game to EA WRC
-        $changeGame = Find-BridgeElement -Tree $tree -Contains 'Change active game'
+        $changeGame = Find-BridgeElement -Tree $tree -Contains 'Change active game' -MaxY 300
         if ($null -ne $changeGame) {
             Click-BridgeElement $changeGame 'Change active game'
             Start-Sleep -Seconds 2
             $tree = Capture-SimHubScreen -Name 'simhub-02-game-picker' -MainWindow $mainWin
 
-            # Try finding search box in game picker and typing "EA WRC"
-            $searchBox = Find-BridgeElement -Tree $tree -ClassName 'TextBox' -MinX 300
+            # Find DelayedSearchTextBox (id='search1') in Available games dialog and type "EA WRC"
+            $searchBox = Find-BridgeElement -Tree $tree -AutomationId 'search1'
+            if ($null -eq $searchBox) { $searchBox = Find-BridgeElement -Tree $tree -ClassLike '*TextBox*' -MinX 350 -MaxY 250 }
             if ($null -ne $searchBox) {
                 Click-BridgeElement $searchBox 'Game search box'
                 Start-Sleep -Milliseconds 300
                 [System.Windows.Forms.SendKeys]::SendWait('EA WRC')
-                Start-Sleep -Seconds 2
+                Start-Sleep -Seconds 3
                 $tree = Capture-SimHubScreen -Name 'simhub-02b-game-picker-filtered' -MainWindow $mainWin
             }
 
-            $eaWrc = Find-BridgeElement -Tree $tree -Contains 'EA WRC' -MinX 250
-            if ($null -eq $eaWrc) { $eaWrc = Find-BridgeElement -Tree $tree -Contains 'EA SPORTS WRC' -MinX 250 }
-            if ($null -eq $eaWrc) { $eaWrc = Find-BridgeElement -Tree $tree -Contains 'WRC' -MinX 250 }
+            $eaWrc = Find-BridgeElement -Tree $tree -Exact 'EA WRC' -MinX 450 -MaxX 1100 -MinY 100 -MaxY 850
+            if ($null -eq $eaWrc) { $eaWrc = Find-BridgeElement -Tree $tree -Contains 'EA WRC' -MinX 450 -MaxX 1100 -MinY 100 -MaxY 850 }
             if ($null -ne $eaWrc) {
                 Click-BridgeElement $eaWrc 'EA WRC'
+                Start-Sleep -Seconds 1
+                # Click Ok on Available games dialog if still open
+                $treeAfterSel = Invoke-Bridge '/tree'
+                $okBtn = Find-BridgeElement -Tree $treeAfterSel -Exact 'Ok' -ClassLike '*Button*' -MinX 450 -MaxX 1100 -MinY 800
+                if ($null -ne $okBtn) {
+                    Click-BridgeElement $okBtn 'Available games Ok'
+                }
                 Write-Note 'Selected EA WRC; waiting 6s for SimHub to switch active game...'
                 Start-Sleep -Seconds 6
                 $tree = Capture-SimHubScreen -Name 'simhub-03-home-eawrc' -MainWindow $mainWin
             }
             else {
-                Add-Warning 'Could not find EA WRC in SimHub game picker'
+                Add-Warning 'Could not find visible EA WRC in SimHub game picker'
+                $cancelBtn = Find-BridgeElement -Tree $tree -Exact 'Cancel' -ClassLike '*Button*' -MinY 800
+                if ($null -ne $cancelBtn) { Click-BridgeElement $cancelBtn 'Cancel game picker'; Start-Sleep -Seconds 1 }
             }
         }
         else {
@@ -913,27 +925,27 @@ function Capture-SimHubAll {
         }
 
         # Open Game config.
-        $gameCfg = Find-BridgeElement -Tree $tree -Contains 'Game config'
+        $gameCfg = Find-BridgeElement -Tree $tree -Contains 'Game config' -MaxY 350
         if ($null -ne $gameCfg) {
             Click-BridgeElement $gameCfg 'Game config.'
             Start-Sleep -Seconds 3
             $tree = Capture-SimHubScreen -Name 'simhub-04-game-config-before' -MainWindow $mainWin
 
             # Switch to Telemetry tab if present
-            $telTab = Find-BridgeElement -Tree $tree -Exact 'Telemetry' -MinX 250
+            $telTab = Find-BridgeElement -Tree $tree -Exact 'Telemetry' -MinX 250 -MaxY 700
             if ($null -ne $telTab) {
                 Click-BridgeElement $telTab 'Telemetry tab'
                 Start-Sleep -Seconds 1
                 $tree = Invoke-Bridge '/tree'
             }
 
-            # Check if Game is properly configured, otherwise click Configure / Fix button
-            $alreadyConfigured = Find-BridgeElement -Tree $tree -Contains 'Game is properly configured'
+            # Check if Game is properly configured, otherwise click a Configure / Fix button
+            $alreadyConfigured = Find-BridgeElement -Tree $tree -Contains 'Game is properly configured' -MaxY 900
             if ($null -eq $alreadyConfigured) {
-                $fixBtn = Find-BridgeElement -Tree $tree -Contains 'Configure now'
-                if ($null -eq $fixBtn) { $fixBtn = Find-BridgeElement -Tree $tree -Contains 'Configure game' }
-                if ($null -eq $fixBtn) { $fixBtn = Find-BridgeElement -Tree $tree -Contains 'Configure' -MinX 300 }
-                if ($null -eq $fixBtn) { $fixBtn = Find-BridgeElement -Tree $tree -Contains 'Fix' -MinX 300 }
+                $fixBtn = Find-BridgeElement -Tree $tree -Contains 'Configure now' -ClassLike '*Button*' -MaxY 900
+                if ($null -eq $fixBtn) { $fixBtn = Find-BridgeElement -Tree $tree -Contains 'Configure game' -ClassLike '*Button*' -MaxY 900 }
+                if ($null -eq $fixBtn) { $fixBtn = Find-BridgeElement -Tree $tree -Contains 'Configure' -ClassLike '*Button*' -MinX 300 -MinY 200 -MaxY 900 }
+                if ($null -eq $fixBtn) { $fixBtn = Find-BridgeElement -Tree $tree -Contains 'Fix' -ClassLike '*Button*' -MinX 300 -MinY 200 -MaxY 900 }
                 if ($null -ne $fixBtn) {
                     Click-BridgeElement $fixBtn 'Configure game'
                     Start-Sleep -Seconds 3
@@ -941,7 +953,7 @@ function Capture-SimHubAll {
             }
             $tree = Capture-SimHubScreen -Name 'simhub-04b-game-config' -MainWindow $mainWin
 
-            # Also capture child dialog cropped on its own if Game config is a separate Window
+            # Capture child dialog cropped on its own if Game config is a separate Window
             $childWin = @($tree.windows | Where-Object {
                 $_.isVisible -and $_.PSObject.Properties['rect'] -and $null -ne $_.rect -and $_.rect.w -lt 1350 -and $_.rect.w -gt 350
             }) | Select-Object -First 1
@@ -950,10 +962,12 @@ function Capture-SimHubAll {
                 Capture-SimHubScreen -Name 'simhub-04c-game-config-dialog' -MainWindow $mainWin -CropRectOverride $r | Out-Null
             }
 
-            # Return to Home (click Close/Ok on dialog if separate, else click Home in left menu)
-            $closeBtn = Find-BridgeElement -Tree $tree -Exact 'Close' -MinX 300
+            # Close Game config dialog if separate, else click Home
+            $closeBtn = Find-BridgeElement -Tree $tree -Exact 'Close' -ClassLike '*Button*' -MinX 300 -MaxY 950
+            if ($null -eq $closeBtn) { $closeBtn = Find-BridgeElement -Tree $tree -Exact 'Ok' -ClassLike '*Button*' -MinX 300 -MaxY 950 }
             if ($null -ne $closeBtn) { Click-BridgeElement $closeBtn 'Close Game config'; Start-Sleep -Seconds 1 }
-            $homeBtn = Find-BridgeElement -Tree $tree -Exact 'Home' -MaxX 320
+            $tree = Invoke-Bridge '/tree'
+            $homeBtn = Find-BridgeElement -Tree $tree -Exact 'Home' -MaxX 320 -MaxY 300
             if ($null -ne $homeBtn) { Click-BridgeElement $homeBtn 'Home'; Start-Sleep -Seconds 2 }
             $tree = Capture-SimHubScreen -Name 'simhub-05-home-eawrc-configured' -MainWindow $mainWin
         }
@@ -985,7 +999,8 @@ function Capture-SimHubAll {
             $tree = Capture-SimHubScreen -Name 'simhub-out-03-appearance' -MainWindow $mainWin
 
             # Click Preview button to capture Rival tower preview window
-            $previewBtn = Find-BridgeElement -Tree $tree -Exact 'Preview' -MinX 300
+            $previewBtn = Find-BridgeElement -Tree $tree -AutomationId 'Preview' -MaxY 850
+            if ($null -eq $previewBtn) { $previewBtn = Find-BridgeElement -Tree $tree -Exact 'Preview' -ClassLike '*Button*' -MinX 300 -MaxY 850 }
             if ($null -ne $previewBtn) {
                 Click-BridgeElement $previewBtn 'Preview'
                 Write-Note 'Clicked Preview; waiting for Rival tower preview window...'
