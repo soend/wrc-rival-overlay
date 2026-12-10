@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Shapes;
 using WrcRivalOverlay.App.Logic;
 using WrcRivalOverlay.Host;
@@ -113,10 +114,34 @@ namespace WrcRivalOverlay.App.Views
 
         private static void ShowLine(ReadyLine line, Ellipse mark, TextBlock glyph, TextBlock text)
         {
-            text.Text = line.Text;
+            ShowText(line, text);
             mark.SetResourceReference(Shape.FillProperty, StatusColors.Ready(line.Mark));
             glyph.SetResourceReference(TextBlock.ForegroundProperty, StatusColors.ReadyGlyph(line.Mark));
             glyph.Text = line.Mark == ReadyMark.Fine ? "✓" : line.Mark == ReadyMark.NeedsAttention ? "!" : "…";
+        }
+
+        /// <summary>
+        /// Writes the line, with its name larger, bolder and in the full text colour. The account's name is what a
+        /// Driver with two accounts looks for, and the small dim line around it hid it.
+        /// </summary>
+        private static void ShowText(ReadyLine line, TextBlock text)
+        {
+            // The status refreshes often, and new runs each time would end a selection or a screen reader's place.
+            var shown = line.Text + "\n" + line.Name;
+            if (Equals(text.Tag, shown))
+                return;
+            text.Tag = shown;
+            var name = line.Name;
+            if (name == null || name.Length == 0 || !line.Text.EndsWith(name, StringComparison.Ordinal))
+            {
+                text.Text = line.Text;
+                return;
+            }
+            var strong = new Run(name) { FontSize = 13, FontWeight = FontWeights.SemiBold };
+            strong.SetResourceReference(TextElement.ForegroundProperty, "TextFillColorPrimaryBrush");
+            text.Inlines.Clear();
+            text.Inlines.Add(new Run(line.Text.Remove(line.Text.Length - name.Length)));
+            text.Inlines.Add(strong);
         }
 
         private async void RowButton_Click(object sender, RoutedEventArgs e)

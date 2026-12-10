@@ -44,13 +44,20 @@ namespace WrcRivalOverlay.App.Logic
     /// <summary>One line of the ready check.</summary>
     public sealed class ReadyLine
     {
-        public ReadyLine(string text, ReadyMark mark)
+        public ReadyLine(string text, ReadyMark mark, string? name = null)
         {
             Text = text;
             Mark = mark;
+            Name = name;
         }
 
         public string Text { get; }
+
+        /// <summary>
+        /// The end of <see cref="Text"/> that the Dashboard draws larger and bolder, such as the RaceNet account's
+        /// name. Null when the line has none.
+        /// </summary>
+        public string? Name { get; }
 
         public ReadyMark Mark { get; }
     }
@@ -361,7 +368,9 @@ namespace WrcRivalOverlay.App.Logic
             switch (state.SignInPhase)
             {
                 case SignInPhase.SignedIn:
-                    return new ReadyLine(state.AccountName == null ? "Signed in" : "Signed in as " + state.AccountName, ReadyMark.Fine);
+                    return state.AccountName == null
+                        ? new ReadyLine("Signed in", ReadyMark.Fine)
+                        : new ReadyLine("Signed in as " + state.AccountName, ReadyMark.Fine, state.AccountName);
                 case SignInPhase.NeedsSignIn:
                     return new ReadyLine("Sign in again", ReadyMark.NeedsAttention);
                 case SignInPhase.Checking:

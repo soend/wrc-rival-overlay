@@ -421,6 +421,33 @@ public sealed class AppStatusTests
         Assert.Equal("WRC rival tower: Showing the tower", AppStatus.Of(Good()).TrayTooltip);
     }
 
+    [Fact]
+    public void The_RaceNet_line_names_the_account_only_when_signed_in_as_it()
+    {
+        var state = Good();
+        state.SignInPhase = SignInPhase.SignedIn;
+        state.AccountName = "Player 17";
+        Assert.Equal("Player 17", AppStatus.Of(state).RaceNet.Name);
+
+        state.AccountName = null;
+        Assert.Null(AppStatus.Of(state).RaceNet.Name);
+
+        state.AccountName = "Player 17";
+        state.SignInPhase = SignInPhase.NeedsSignIn;
+        Assert.Null(AppStatus.Of(state).RaceNet.Name);
+        state.SignInPhase = SignInPhase.Retrying;
+        Assert.Null(AppStatus.Of(state).RaceNet.Name);
+    }
+
+    [Fact]
+    public void Only_the_RaceNet_line_has_a_name()
+    {
+        var status = AppStatus.Of(Good());
+        Assert.Null(status.Telemetry.Name);
+        Assert.Null(status.Game.Name);
+        Assert.Null(status.Stage.Name);
+    }
+
     [Theory]
     [InlineData(SignInPhase.SignedIn, "Player 17", "Signed in as Player 17", ReadyMark.Fine)]
     [InlineData(SignInPhase.SignedIn, null, "Signed in", ReadyMark.Fine)]
