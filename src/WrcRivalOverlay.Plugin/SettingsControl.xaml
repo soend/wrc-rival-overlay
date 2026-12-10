@@ -43,6 +43,57 @@
             <Setter Property="Opacity" Value="0.75" />
             <Setter Property="Margin" Value="0,4" />
         </Style>
+        <Style x:Key="ChoiceCard" TargetType="Border">
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="BorderBrush" Value="#4D808080" />
+            <Setter Property="Background" Value="#14808080" />
+            <Setter Property="Padding" Value="14,10" />
+        </Style>
+        <!-- A toggle-button look for exclusive choices (Dry/Wet, Friends/All players). Uses translucent greys when
+             unchecked so it follows SimHub's dark and light themes, and SimHub's primary accent blue when checked. -->
+        <Style x:Key="ChoiceButton" TargetType="RadioButton">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="MinHeight" Value="28" />
+            <Setter Property="Padding" Value="12,4" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Chrome" CornerRadius="3" BorderThickness="1"
+                                Padding="{TemplateBinding Padding}"
+                                Background="#1A808080" BorderBrush="#66808080">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="#33808080" />
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="#99808080" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="#177ba6" />
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="#2592c2" />
+                                <Setter Property="Foreground" Value="White" />
+                                <Setter Property="FontWeight" Value="SemiBold" />
+                            </Trigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsChecked" Value="True" />
+                                    <Condition Property="IsMouseOver" Value="True" />
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="Chrome" Property="Background" Value="#1d8dbe" />
+                                <Setter TargetName="Chrome" Property="BorderBrush" Value="#30a4d6" />
+                            </MultiTrigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Chrome" Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </UserControl.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="0,0,0,20">
@@ -91,6 +142,84 @@
 
             <!-- Everything that changes the tower. Greyed out while the plugin does not run the tower. -->
             <StackPanel x:Name="SettingsPanel" IsEnabled="False">
+
+                <!-- Two cards straight under Status, one for each thing the driver can be doing. Each opens with the
+                     question and holds what the game does not tell the plugin about it. With Time Trial tower off,
+                     the Time Trial card is hidden and the club card takes the whole width. -->
+                <Grid Margin="0,12,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.15*" />
+                        <ColumnDefinition Width="14" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border x:Name="ClubCard" Grid.Column="0" Style="{StaticResource ChoiceCard}">
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,8">
+                                <ContentControl DockPanel.Dock="Right" Style="{StaticResource Help}" VerticalAlignment="Top">
+                                    <ContentControl.ToolTip>
+                                        <TextBlock Style="{StaticResource Tip}" Text="Only needed when two or more of your clubs run a rally on the same stage at the same time. Press Load my clubs, then pick the club you are racing in. Leave it on Any of my clubs the rest of the time." />
+                                    </ContentControl.ToolTip>
+                                </ContentControl>
+                                <TextBlock TextWrapping="Wrap">
+                                    <Run FontWeight="SemiBold" Text="Driving a club rally?" /><Run Text=" " /><Run Text="Pick your club." />
+                                    <TextBlock.ToolTip>
+                                        <TextBlock Style="{StaticResource Tip}" Text="Only needed when two or more of your clubs run a rally on the same stage at the same time. Press Load my clubs, then pick the club you are racing in. Leave it on Any of my clubs the rest of the time." />
+                                    </TextBlock.ToolTip>
+                                </TextBlock>
+                            </DockPanel>
+                            <DockPanel>
+                                <styles:SHButtonSecondary x:Name="LoadClubs" DockPanel.Dock="Right" Click="LoadClubs_Click" Margin="8,0,0,0" VerticalAlignment="Center">Load my clubs</styles:SHButtonSecondary>
+                                <ComboBox x:Name="PinnedClub" HorizontalAlignment="Stretch" VerticalAlignment="Center" SelectionChanged="PinnedClub_SelectionChanged">
+                                    <ComboBox.ToolTip>
+                                        <TextBlock Style="{StaticResource Tip}" Text="Only needed when two or more of your clubs run a rally on the same stage at the same time. Press Load my clubs, then pick the club you are racing in. Leave it on Any of my clubs the rest of the time." />
+                                    </ComboBox.ToolTip>
+                                </ComboBox>
+                            </DockPanel>
+                            <TextBlock x:Name="ClubsLine" Style="{StaticResource Note}" Margin="0,6,0,0" Visibility="Collapsed" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border x:Name="TimeTrialCard" Grid.Column="2" Style="{StaticResource ChoiceCard}">
+                        <StackPanel>
+                            <TextBlock TextWrapping="Wrap" Margin="0,0,0,8">
+                                <Run FontWeight="SemiBold" Text="Driving a Time Trial?" /><Run Text=" " /><Run Text="Pick the surface and the rivals." />
+                            </TextBlock>
+                            <!-- Buttons rather than lists: one click, and the choice in use shows in the accent colour.
+                                 The two pairs wrap onto two lines in a narrow window. -->
+                            <WrapPanel Margin="0,0,0,-4">
+                                <StackPanel Orientation="Horizontal" Margin="0,0,16,4">
+                                    <StackPanel.ToolTip>
+                                        <TextBlock Style="{StaticResource Tip}" Text="Which Time Trial board to compare against, dry or wet. The game does not say which one you are driving, so set it here." />
+                                    </StackPanel.ToolTip>
+                                    <RadioButton x:Name="Dry" Style="{StaticResource ChoiceButton}" GroupName="TimeTrialSurface"
+                                                 MinWidth="54" Content="Dry" Click="TimeTrialSurface_Click" />
+                                    <RadioButton x:Name="Wet" Style="{StaticResource ChoiceButton}" GroupName="TimeTrialSurface"
+                                                 MinWidth="54" Margin="4,0,0,0" Content="Wet" Click="TimeTrialSurface_Click" />
+                                    <ContentControl Style="{StaticResource Help}">
+                                        <ContentControl.ToolTip>
+                                            <TextBlock Style="{StaticResource Tip}" Text="Which Time Trial board to compare against, dry or wet. The game does not say which one you are driving, so set it here." />
+                                        </ContentControl.ToolTip>
+                                    </ContentControl>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                    <StackPanel.ToolTip>
+                                        <TextBlock Style="{StaticResource Tip}" Text="Friends compares you with your RaceNet friends. All players compares you with everyone near your best time." />
+                                    </StackPanel.ToolTip>
+                                    <RadioButton x:Name="Friends" Style="{StaticResource ChoiceButton}" GroupName="TimeTrialRivals"
+                                                 Content="Friends" Click="TimeTrialBoard_Click" />
+                                    <RadioButton x:Name="AllPlayers" Style="{StaticResource ChoiceButton}" GroupName="TimeTrialRivals"
+                                                 Margin="4,0,0,0" Content="All players" Click="TimeTrialBoard_Click" />
+                                    <ContentControl Style="{StaticResource Help}">
+                                        <ContentControl.ToolTip>
+                                            <TextBlock Style="{StaticResource Tip}" Text="Friends compares you with your RaceNet friends. All players compares you with everyone near your best time." />
+                                        </ContentControl.ToolTip>
+                                    </ContentControl>
+                                </StackPanel>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
 
                 <styles:SHSection Title="RACENET" ShowSeparator="True">
                     <StackPanel>
@@ -149,19 +278,6 @@
                         </DockPanel>
                         <DockPanel Style="{StaticResource Row}">
                             <StackPanel Style="{StaticResource LabelCell}">
-                                <TextBlock Text="Pinned club" VerticalAlignment="Center" />
-                                <ContentControl Style="{StaticResource Help}">
-                                    <ContentControl.ToolTip>
-                                        <TextBlock Style="{StaticResource Tip}" Text="Only needed when two or more of your clubs run a rally on the same stage at the same time. Press Load my clubs, then pick the club you are racing in. Leave it on Any of my clubs the rest of the time." />
-                                    </ContentControl.ToolTip>
-                                </ContentControl>
-                            </StackPanel>
-                            <ComboBox x:Name="PinnedClub" Width="220" SelectionChanged="PinnedClub_SelectionChanged" />
-                            <styles:SHButtonSecondary x:Name="LoadClubs" Click="LoadClubs_Click" Margin="8,0,0,0">Load my clubs</styles:SHButtonSecondary>
-                        </DockPanel>
-                        <TextBlock x:Name="ClubsLine" Style="{StaticResource Note}" />
-                        <DockPanel Style="{StaticResource Row}">
-                            <StackPanel Style="{StaticResource LabelCell}">
                                 <TextBlock Text="Time Trial tower" VerticalAlignment="Center" />
                                 <ContentControl Style="{StaticResource Help}">
                                     <ContentControl.ToolTip>
@@ -171,31 +287,9 @@
                             </StackPanel>
                             <CheckBox x:Name="TimeTrialOn" Click="TimeTrialOn_Click" VerticalAlignment="Center" />
                         </DockPanel>
-                        <DockPanel Style="{StaticResource Row}">
-                            <StackPanel Style="{StaticResource LabelCell}">
-                                <TextBlock Text="Time Trial surface" VerticalAlignment="Center" />
-                                <ContentControl Style="{StaticResource Help}">
-                                    <ContentControl.ToolTip>
-                                        <TextBlock Style="{StaticResource Tip}" Text="Which Time Trial board to compare against, dry or wet. The game does not say which one you are driving, so set it here." />
-                                    </ContentControl.ToolTip>
-                                </ContentControl>
-                            </StackPanel>
-                            <ComboBox x:Name="TimeTrialSurface" Width="80" SelectionChanged="TimeTrialSurface_SelectionChanged" />
-                        </DockPanel>
-                        <DockPanel Style="{StaticResource Row}">
-                            <StackPanel Style="{StaticResource LabelCell}">
-                                <TextBlock Text="Time Trial rivals" VerticalAlignment="Center" />
-                                <ContentControl Style="{StaticResource Help}">
-                                    <ContentControl.ToolTip>
-                                        <TextBlock Style="{StaticResource Tip}" Text="Friends compares you with your RaceNet friends. All players compares you with everyone near your best time." />
-                                    </ContentControl.ToolTip>
-                                </ContentControl>
-                            </StackPanel>
-                            <ComboBox x:Name="TimeTrialBoard" Width="120" SelectionChanged="TimeTrialBoard_SelectionChanged" />
-                        </DockPanel>
-                        <!-- Two runs, one sentence group each: the app shows the first under its own Time Trial settings and keeps the
-                             surface on its Dashboard, so SettingsTexts holds only the first. -->
-                        <TextBlock Style="{StaticResource Note}"><Run Text="In a Time Trial the rivals are the drivers nearest your own best time, among your RaceNet friends or among all players. Against all players RaceNet sends the 20 around your best, so a run far faster or slower than that shows as a place or better, or a place or worse." /><Run Text=" The game does not say whether the stage is dry or wet, so choose the board here." /></TextBlock>
+                        <!-- Two runs, one sentence group each: both hosts share the first in SettingsTexts, and each
+                             points at where its own screen puts the surface and the rivals. -->
+                        <TextBlock Style="{StaticResource Note}"><Run Text="In a Time Trial the rivals are the drivers nearest your own best time, among your RaceNet friends or among all players. Against all players RaceNet sends the 20 around your best, so a run far faster or slower than that shows as a place or better, or a place or worse." /><Run Text=" Choose the surface and the rivals at the top of this screen, which asks for them only while Time Trial tower is on." /></TextBlock>
                         <DockPanel Style="{StaticResource Row}">
                             <StackPanel Style="{StaticResource LabelCell}">
                                 <TextBlock Text="Result hold" VerticalAlignment="Center" />

@@ -316,6 +316,7 @@ Settings are edited on the plugin's screen in SimHub, apply at once, and are sav
 The screen also has:
 
 - a line at the top saying the tower is for EA Sports WRC only, in club rally stages and Time Trial
+- two cards side by side under Status, above the other settings, each opening with the question that says when it matters. "Driving a club rally? Pick your club." holds the club list, Load my clubs, and the line Load my clubs answers with. "Driving a Time Trial? Pick the surface and the rivals." holds two pairs of buttons, Dry and Wet, then Friends and All players, with the choice in use highlighted. With Time Trial tower off, the Time Trial card is hidden and the club card takes the whole width. Under Time Trial tower, the note tells the Driver to choose the surface and the rivals at the top of the screen
 - the RaceNet sign-in button, the signed-in account name and a sign-out button
 - the browser source address with a copy button
 - a "Reset appearance" button

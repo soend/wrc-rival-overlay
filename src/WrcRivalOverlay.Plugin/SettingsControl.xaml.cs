@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -72,9 +73,13 @@ namespace WrcRivalOverlay.Plugin
             TowerOrder.ItemsSource = Orders;
             StandingsRows.ItemsSource = Enumerable.Range(Core.Tower.TowerSettings.MinStandingsRows,
                 Core.Tower.TowerSettings.MaxStandingsRows - Core.Tower.TowerSettings.MinStandingsRows + 1).ToList();
-            TimeTrialSurface.ItemsSource = Surfaces;
-            TimeTrialBoard.ItemsSource = Boards;
             Corner.ItemsSource = Corners.Select(c => c.Name).ToList();
+            // A screen reader hears the setting's name with each control, not a bare "Dry" or "Wet".
+            AutomationProperties.SetName(PinnedClub, "Pinned club");
+            SetChoiceName(Dry, "Time Trial surface", "Dry");
+            SetChoiceName(Wet, "Time Trial surface", "Wet");
+            SetChoiceName(Friends, "Time Trial rivals", "Friends");
+            SetChoiceName(AllPlayers, "Time Trial rivals", "All players");
             foreach (var box in new[] { OffsetX, OffsetY, AheadColor, BehindColor, HighlightColor, Port })
             {
                 box.LostKeyboardFocus += (s, e) => Commit((TextBox)s);
@@ -245,8 +250,14 @@ namespace WrcRivalOverlay.Plugin
                 TowerOrder.SelectedIndex = s.TowerOrder == Core.Gaps.TowerOrder.StageTime ? 1 : 0;
                 ShowClubs(s);
                 TimeTrialOn.IsChecked = s.TimeTrialOn;
-                TimeTrialSurface.SelectedIndex = s.TimeTrialWet ? 1 : 0;
-                TimeTrialBoard.SelectedIndex = s.TimeTrialBoard == Core.Tower.TimeTrialBoard.Everyone ? 1 : 0;
+                Dry.IsChecked = !s.TimeTrialWet;
+                Wet.IsChecked = s.TimeTrialWet;
+                var everyone = s.TimeTrialBoard == Core.Tower.TimeTrialBoard.Everyone;
+                Friends.IsChecked = !everyone;
+                AllPlayers.IsChecked = everyone;
+                // With the Time Trial tower off the tower never reads a Time Trial board, so the question is moot.
+                TimeTrialCard.Visibility = s.TimeTrialOn ? Visibility.Visible : Visibility.Collapsed;
+                Grid.SetColumnSpan(ClubCard, s.TimeTrialOn ? 1 : 3);
                 ResultHold.Value = s.ResultHoldSeconds;
                 ResultHoldText.Text = s.ResultHoldSeconds + " s";
                 AlwaysShow.IsChecked = s.AlwaysShow;
@@ -343,25 +354,20 @@ namespace WrcRivalOverlay.Plugin
             Change(s => s.TowerOrder = order);
         }
 
-        private static readonly string[] Surfaces = { "Dry", "Wet" };
+        private static void SetChoiceName(DependencyObject control, string setting, string choice) =>
+            AutomationProperties.SetName(control, setting + ", " + choice);
 
         private void TimeTrialOn_Click(object sender, RoutedEventArgs e) => Change(s => s.TimeTrialOn = TimeTrialOn.IsChecked == true);
 
-        private void TimeTrialSurface_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private void TimeTrialSurface_Click(object sender, RoutedEventArgs e)
         {
-            if (!_ready || TimeTrialSurface.SelectedIndex < 0)
-                return;
-            var wet = TimeTrialSurface.SelectedIndex == 1;
+            var wet = Wet.IsChecked == true;
             Change(s => s.TimeTrialWet = wet);
         }
 
-        private static readonly string[] Boards = { "Friends", "All players" };
-
-        private void TimeTrialBoard_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private void TimeTrialBoard_Click(object sender, RoutedEventArgs e)
         {
-            if (!_ready || TimeTrialBoard.SelectedIndex < 0)
-                return;
-            var board = TimeTrialBoard.SelectedIndex == 1 ? Core.Tower.TimeTrialBoard.Everyone : Core.Tower.TimeTrialBoard.Friends;
+            var board = AllPlayers.IsChecked == true ? Core.Tower.TimeTrialBoard.Everyone : Core.Tower.TimeTrialBoard.Friends;
             Change(s => s.TimeTrialBoard = board);
         }
 
@@ -383,29 +389,35 @@ namespace WrcRivalOverlay.Plugin
             if (host == null)
                 return;
             LoadClubs.IsEnabled = false;
-            ClubsLine.Text = "Asking RaceNet for your clubs.";
+            ShowClubsLine("Asking RaceNet for your clubs.");
             try
             {
                 var result = await host.LoadClubsAsync();
                 if (result.IsSuccess && result.Value != null)
                 {
                     _clubs = result.Value.Select(c => new ClubChoice(c.ClubId, c.IsActiveNow ? c.ClubName : c.ClubName + ", no championship running")).ToList();
-                    ClubsLine.Text = _clubs.Count == 0 ? "RaceNet lists no active clubs for this account." : "";
+                    ShowClubsLine(_clubs.Count == 0 ? "RaceNet lists no active clubs for this account." : "");
                 }
                 else
                 {
-                    ClubsLine.Text = SettingsTexts.ClubsFailed(result.Error);
+                    ShowClubsLine(SettingsTexts.ClubsFailed(result.Error));
                 }
                 Show(_charge.Settings);
             }
             catch (Exception ex)
             {
-                ClubsLine.Text = SettingsTexts.ClubsFailed(ex.Message);
+                ShowClubsLine(SettingsTexts.ClubsFailed(ex.Message));
             }
             finally
             {
                 LoadClubs.IsEnabled = true;
             }
+        }
+
+        private void ShowClubsLine(string text)
+        {
+            ClubsLine.Text = text;
+            ClubsLine.Visibility = text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         }
 
         private void AlwaysShow_Click(object sender, RoutedEventArgs e) => Change(s => s.AlwaysShow = AlwaysShow.IsChecked == true);
