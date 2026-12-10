@@ -758,46 +758,81 @@ function Get-SimHubChildDialogs([int]$processId, $mainWin) {
     return $dlgs
 }
 
-function Complete-SimHubFirstStart([int]$processId, $mainWin) {
-    Write-Note 'Checking for SimHub first-start Welcome and New plugins dialogs...'
-    Start-Sleep -Seconds 4
+function Seed-SimHubPluginActivation {
+    $pluginsDataDir = Join-Path $SimHubDir 'PluginsData'
+    New-Item -ItemType Directory -Force $pluginsDataDir | Out-Null
+    $actPath = Join-Path $pluginsDataDir 'PluginsActivation.json'
+    $json = @'
+[
+  {"ClassName":"Simhub.Plugins.SimuLight.SimuLightPlugin","IsEnabled":false,"ShowInMainMenu":true,"ShowInMainMenuPosition":0},
+  {"ClassName":"SimHub.Plugins.OutputPlugins.Dash.SerialDashPlugin","IsEnabled":true,"ShowInMainMenu":true,"ShowInMainMenuPosition":0},
+  {"ClassName":"SimHub.Plugins.AudioControl.AudioControlPlugin","IsEnabled":false,"ShowInMainMenu":false,"ShowInMainMenuPosition":0},
+  {"ClassName":"SimHub.Plugins.OutputPlugins.BeltTensionner.BeltTensionnerPlugin","IsEnabled":false,"ShowInMainMenu":true,"ShowInMainMenuPosition":0},
+  {"ClassName":"SimHub.Plugins.OutputPlugins.ControlRemapper.ControlMapperPlugin","IsEnabled":false,"ShowInMainMenu":true,"ShowInMainMenuPosition":0},
+  {"ClassName":"SimHub.Plugins.InputPlugins.JoystickPlugin","IsEnabled":true,"ShowInMainMenu":false,"ShowInMainMenuPosition":0},
+  {"ClassName":"SimHub.Plugins.OutputPlugins.SerialComm.CustomSerialPlugin","IsEnabled":false,"ShowInMainMenu":true,"ShowInMainMenuPosition":0},
+  {"ClassName":"SimHub.Plugins.OutputPlugins.GraphicalDash.GraphicalDashPlugin","IsEnabled":true,"ShowInMainMenu":true,"ShowInMainMenuPosition":0},
+  {"ClassName":"SimHub.Plugins.Devices.DevicesPlugin","IsEnabled":true,"ShowInMainMenu":true,"ShowInMainMenuPosition":0},
+  {"ClassName":"SimHub.Plugins.DataPlugins.Gmail.GmailPlugin","IsEnabled":false,"ShowInMainMenu":false,"ShowInMainMenuPosition":0},
+  {"ClassName":"SimHub.Plugins.DataPlugins.Logitech.HeadsetInfo","IsEnabled":false,"ShowInMainMenu":false,"ShowInMainMenuPosition":0},
+  {"ClassName":"SimHub.Plugins.KeyboardEmulator.KeyboardEmulatorPlugin","IsEnabled":true,"ShowInMainMenu":false,"ShowInMainMenuPosition":0},
+  {"ClassName":"SimHub.Plugins.InputPlugins.KeyboardReaderPlugin","IsEnabled":false,"ShowInMainMenu":false,"ShowInMainMenuPosition":0},
+  {"ClassName":"SimHub.Plugins.InputPlugins.MIDI.MidiPlugin","IsEnabled":false,"ShowInMainMenu":false,"ShowInMainMenuPosition":0},
+  {"ClassName":"SimHub.Plugins.OutputPlugins.Nextion.NextionPlugin","IsEnabled":false,"ShowInMainMenu":true,"ShowInMainMenuPosition":0},
+  {"ClassName":"SimHub.Plugins.DataPlugins.SerialPortMonitor.SerialPortMonitorPlugin","IsEnabled":false,"ShowInMainMenu":false,"ShowInMainMenuPosition":0},
+  {"ClassName":"SimHub.Plugins.DataPlugins.ShakeItV3.ShakeITBSV3Plugin","IsEnabled":true,"ShowInMainMenu":true,"ShowInMainMenuPosition":0},
+  {"ClassName":"SimHub.Plugins.DataPlugins.ShakeItV3.ShakeITMotorsV3Plugin","IsEnabled":true,"ShowInMainMenu":true,"ShowInMainMenuPosition":0},
+  {"ClassName":"SimHub.Plugins.DataPlugins.ShakeItWind.ShakeItWindPlugin","IsEnabled":true,"ShowInMainMenu":true,"ShowInMainMenuPosition":0},
+  {"ClassName":"SimHub.Plugins.DataPlugins.PersistantTracker.LapHitoryPlugin","IsEnabled":true,"ShowInMainMenu":true,"ShowInMainMenuPosition":0},
+  {"ClassName":"SimHub.Plugins.DataPlugins.Thrustmaster.ThrustmastersPlugin","IsEnabled":false,"ShowInMainMenu":false,"ShowInMainMenuPosition":0},
+  {"ClassName":"SimHub.Plugins.DataPlugins.UDPRelay.UDPRelayPlugin","IsEnabled":false,"ShowInMainMenu":true,"ShowInMainMenuPosition":0},
+  {"ClassName":"WrcRivalOverlay.Plugin.RivalTowerPlugin","IsEnabled":true,"ShowInMainMenu":true,"ShowInMainMenuPosition":0}
+]
+'@
+    Set-Content -LiteralPath $actPath -Value $json -Encoding UTF8
+    Write-Note "Seeded $actPath with RivalTowerPlugin enabled"
+}
 
-    # 1. Dismiss "Welcome to SimHub." (540x562 -> w < 650 && h > 450)
-    $dlgs = Get-SimHubChildDialogs $processId $mainWin
-    foreach ($d in $dlgs) {
-        Write-Note "Found SimHub child window: $($d.rect.w)x$($d.rect.h) at ($($d.rect.x),$($d.rect.y))"
-    }
-    $welcome = @($dlgs | Where-Object { $_.rect.w -lt 650 -and $_.rect.h -gt 450 }) | Select-Object -First 1
-    if ($null -ne $welcome) {
-        $okX = $welcome.rect.x + $welcome.rect.w - 75
-        $okY = $welcome.rect.y + $welcome.rect.h - 40
-        Write-Note "Clicking 'Ok' on Welcome to SimHub dialog at ($okX, $okY)"
-        Show-WindowFront $welcome.element
-        Click-ScreenPoint $okX $okY
+function Dismiss-SimHubStartupWizards([int]$processId, $mainWin) {
+    Write-Note 'Dismissing any SimHub startup wizard dialogs...'
+    for ($round = 1; $round -le 6; $round++) {
         Start-Sleep -Seconds 2
-        Save-CroppedPng 'simhub-diag-after-welcome.png' (Get-DwmRect ([IntPtr]$mainWin.Current.NativeWindowHandle) $mainWin) | Out-Null
-    }
+        $dlgs = Get-SimHubChildDialogs $processId $mainWin
+        if ($dlgs.Count -eq 0) {
+            Write-Note "No SimHub child dialogs remaining (round $round)"
+            break
+        }
+        $d = $dlgs[0]
+        Write-Note "Round $round`: found child dialog $($d.rect.w)x$($d.rect.h) at ($($d.rect.x),$($d.rect.y))"
+        Save-CroppedPng "simhub-diag-wizard-$round.png" (Get-DwmRect ([IntPtr]$mainWin.Current.NativeWindowHandle) $mainWin) | Out-Null
 
-    # 2. Enable "WRC rival tower" on "New plugins have been detected!" (840x301 -> w > 700 && h < 420)
-    $dlgs = Get-SimHubChildDialogs $processId $mainWin
-    $pluginsDlg = @($dlgs | Where-Object { $_.rect.w -gt 700 -and $_.rect.h -lt 420 }) | Select-Object -First 1
-    if ($null -ne $pluginsDlg) {
-        $toggleX = $pluginsDlg.rect.x + 757
-        $toggleY = $pluginsDlg.rect.y + 161
-        $okX = $pluginsDlg.rect.x + 657
-        $okY = $pluginsDlg.rect.y + 260
-        Write-Note "Toggling WRC rival tower ON in New plugins dialog at ($toggleX, $toggleY)"
-        Show-WindowFront $pluginsDlg.element
-        Click-ScreenPoint $toggleX $toggleY
-        Start-Sleep -Seconds 1
-        Save-CroppedPng 'simhub-diag-plugins-toggled.png' (Get-DwmRect ([IntPtr]$mainWin.Current.NativeWindowHandle) $mainWin) | Out-Null
-        Write-Note "Clicking 'Ok' on New plugins dialog at ($okX, $okY)"
-        Click-ScreenPoint $okX $okY
-        Start-Sleep -Seconds 4
+        # Try clicking Ok via CaptureBridge if up, else bottom-right Ok button
+        $clicked = $false
+        try {
+            $tree = Invoke-Bridge '/tree'
+            $okEl = Find-BridgeElement -Tree $tree -Exact 'Ok' -MinX $d.rect.x -MaxX ($d.rect.x + $d.rect.w) -MinY $d.rect.y -MaxY ($d.rect.y + $d.rect.h)
+            if ($null -ne $okEl) {
+                Show-WindowFront $d.element
+                Click-BridgeElement $okEl "Wizard Ok #$round"
+                $clicked = $true
+            }
+        }
+        catch {}
+
+        if (-not $clicked) {
+            $okX = $d.rect.x + $d.rect.w - 75
+            $okY = $d.rect.y + $d.rect.h - 40
+            Write-Note "Clicking fallback Ok on wizard #$round at ($okX, $okY)"
+            Show-WindowFront $d.element
+            Click-ScreenPoint $okX $okY
+        }
     }
 }
 
 function Start-SimHubReady([bool]$firstLaunch) {
+    if ($firstLaunch) {
+        Seed-SimHubPluginActivation
+    }
     $simHubExe = Join-Path $SimHubDir 'SimHubWPF.exe'
     $proc = Start-Process -FilePath $simHubExe -WorkingDirectory $SimHubDir -PassThru
     $null = $proc.Handle
@@ -814,23 +849,13 @@ function Start-SimHubReady([bool]$firstLaunch) {
     Move-WindowSafe $mainWin 100 50 1400 920
     Start-Sleep -Seconds 2
 
-    if ($firstLaunch) {
-        Complete-SimHubFirstStart $proc.Id $mainWin
-    }
-
-    if (-not (Wait-Bridge 25)) {
+    if (-not (Wait-Bridge 30)) {
         Save-CroppedPng 'simhub-diag-no-bridge.png' (Get-DwmRect ([IntPtr]$mainWin.Current.NativeWindowHandle) $mainWin) | Out-Null
-        if ($firstLaunch) {
-            Write-Note 'CaptureBridge did not respond after first-start dialogs; restarting SimHub once so enabled plugin loads...'
-            Stop-ProcessCleanly $proc 'SimHubWPF.exe (first-start restart)'
-            Get-Process -Name 'SimHubWPF' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-            Start-Sleep -Seconds 3
-            return (Start-SimHubReady $false)
-        }
         throw 'CaptureBridge did not respond on http://127.0.0.1:18889/ping'
     }
 
-    # Re-fetch mainWin in case it changed
+    Dismiss-SimHubStartupWizards $proc.Id $mainWin
+
     $mainWin = Get-SimHubMainWindow $proc.Id
     Move-WindowSafe $mainWin 100 50 1400 920
     Start-Sleep -Seconds 1
@@ -1063,13 +1088,6 @@ try {
     }
     Set-DarkMode
     Start-FakeRaceNetServer
-
-    try {
-        Capture-StandaloneAppRemaining
-    }
-    catch {
-        Add-Warning "Standalone app capture failed: $($_.Exception.Message)"
-    }
 
     try {
         Capture-SimHubAll
