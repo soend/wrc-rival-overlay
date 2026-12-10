@@ -34,7 +34,8 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $zip = Join-Path $env:RUNNER_TEMP 'simhub.zip'
           $unpacked = Join-Path $env:RUNNER_TEMP 'simhub-setup'
-          $simhubDir = 'C:\Program Files (x86)\SimHub'
+          $simhubDir = Join-Path $env:RUNNER_TEMP 'SimHub'
+          $installLog = Join-Path $env:RUNNER_TEMP 'simhub-install.log'
           $url = "https://github.com/SHWotever/SimHub/releases/download/$env:SIMHUB_VERSION/SimHub.$env:SIMHUB_VERSION.zip"
           Invoke-WebRequest $url -OutFile $zip
           Expand-Archive $zip -DestinationPath $unpacked
@@ -43,9 +44,11 @@ jobs:
 
           Write-Host "Installing SimHub $env:SIMHUB_VERSION silently into $simhubDir..."
           $process = Start-Process $setup.FullName -Wait -PassThru -ArgumentList @(
-            '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', '/NOICONS', "/DIR=$simhubDir")
+            '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', '/NOICONS',
+            "/DIR=$simhubDir", "/LOG=$installLog")
           if ($process.ExitCode -ne 0) { throw "SimHub setup exited with $($process.ExitCode)" }
           if (-not (Test-Path -LiteralPath (Join-Path $simhubDir 'SimHubWPF.exe') -PathType Leaf)) {
+            if (Test-Path -LiteralPath $installLog) { Get-Content $installLog -Tail 40 }
             throw "SimHubWPF.exe not found in $simhubDir after silent install"
           }
 
@@ -73,7 +76,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $simhubDir = 'C:\Program Files (x86)\SimHub'
+          $simhubDir = Join-Path $env:RUNNER_TEMP 'SimHub'
           $pluginOut = 'src/WrcRivalOverlay.Plugin/bin/Release/net48'
           foreach ($name in 'WrcRivalOverlay.Plugin', 'WrcRivalOverlay.Host', 'WrcRivalOverlay.Core', 'WrcRivalOverlay.Web') {
             foreach ($ext in '.dll', '.pdb') {
@@ -85,12 +88,13 @@ jobs:
           Copy-Item -LiteralPath 'src/WrcRivalOverlay.App/bin/Release/net48/WrcRivalOverlay.exe' -Destination $appStage -Force
 
       - name: Capture screenshots
-        timeout-minutes: 12
+        timeout-minutes: 15
         shell: pwsh
         run: |
           $outDir = Join-Path $env:RUNNER_TEMP 'wiki-screenshots'
           $appExe = Join-Path $env:RUNNER_TEMP 'standalone-app\WrcRivalOverlay.exe'
-          ./tools/ci/capture-wiki-screenshots.ps1 -AppExe $appExe -SimHubDir 'C:\Program Files (x86)\SimHub' -OutDir $outDir
+          $simhubDir = Join-Path $env:RUNNER_TEMP 'SimHub'
+          ./tools/ci/capture-wiki-screenshots.ps1 -AppExe $appExe -SimHubDir $simhubDir -OutDir $outDir
 
       - name: Upload screenshots, logs and UI Automation trees
         if: always()

@@ -3,10 +3,9 @@
 Captures wiki screenshots of the standalone WRC rival tower app and the SimHub plugin on a Windows runner.
 
 .DESCRIPTION
-Switches Windows to dark mode on a 1920x1080 desktop, starts a local fake RaceNet HTTP server when signed-in states
-are captured, drives both the standalone app and SimHub through UI Automation, crops screenshots to each window's
-visible DWM frame, and saves full UI Automation trees with exact bounding rectangles (.tree.txt and .meta.json)
-for post-processing and highlight boxes.
+Switches Windows to dark mode on a 1920x1080 desktop, runs a local fake RaceNet HTTP server for signed-in states,
+drives both the standalone app and SimHub through UI Automation, crops screenshots to each window's visible DWM
+frame, and saves UI Automation trees with exact bounding rectangles (.tree.txt and .meta.json) for highlighting.
 #>
 [CmdletBinding()]
 param(
@@ -58,6 +57,8 @@ public static class CaptureWin
     public const int DWMWA_EXTENDED_FRAME_BOUNDS = 9;
     public const uint MOUSEEVENTF_LEFTDOWN = 0x0002;
     public const uint MOUSEEVENTF_LEFTUP = 0x0004;
+    public const uint MOUSEEVENTF_RIGHTDOWN = 0x0008;
+    public const uint MOUSEEVENTF_RIGHTUP = 0x0010;
     public const uint MOUSEEVENTF_WHEEL = 0x0800;
 
     [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
@@ -182,7 +183,6 @@ function Move-WindowSafe($element, [int]$x, [int]$y, [int]$w, [int]$h) {
     try {
         $handle = [IntPtr]$element.Current.NativeWindowHandle
         if ($handle -eq [IntPtr]::Zero) { return }
-        # SW_RESTORE = 9 so maximized windows can be resized cleanly
         [CaptureWin]::ShowWindow($handle, 9) | Out-Null
         Start-Sleep -Milliseconds 250
         [CaptureWin]::MoveWindow($handle, $x, $y, $w, $h, $true) | Out-Null
@@ -194,8 +194,7 @@ function Move-WindowSafe($element, [int]$x, [int]$y, [int]$w, [int]$h) {
 }
 
 function Move-CursorAway {
-    # Park cursor in bottom-right corner so hover states/tooltips do not pollute screenshots.
-    [CaptureWin]::SetCursorPos(1915, 1075) | Out-Null
+    [CaptureWin]::SetCursorPos(1915, 5) | Out-Null
 }
 
 function Get-SafeRect($box) {
@@ -222,12 +221,15 @@ function Capture-Screen {
         [Parameter(Mandatory = $true)]$Window,
         $CropWindow = $null,
         [switch]$FullDesktop,
+        [switch]$KeepFocus,
         [int]$TreeSeconds = 25
     )
 
-    Show-WindowFront $Window
-    Move-CursorAway
-    Start-Sleep -Milliseconds 400
+    if (-not $KeepFocus) {
+        Show-WindowFront $Window
+        Move-CursorAway
+        Start-Sleep -Milliseconds 400
+    }
 
     $cropTarget = if ($null -ne $CropWindow) { $CropWindow } else { $Window }
     $cropHwnd = [IntPtr]$cropTarget.Current.NativeWindowHandle
@@ -238,7 +240,6 @@ function Capture-Screen {
     }
     if ($null -eq $savedRect) { $savedRect = $cropRect }
 
-    # Walk UI Automation tree, skipping Chromium/WebView2 internal Document subtrees for speed and clarity.
     $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
     $textLines = New-Object System.Collections.Generic.List[string]
     $elements = New-Object System.Collections.Generic.List[object]
@@ -284,7 +285,6 @@ function Capture-Screen {
                 rel = $rel
             })
 
-            # Do not descend into WebView2/Chromium DOM trees.
             if ($depth -ge 35 -or $ct -eq 'ControlType.Document' -or $elClass -eq 'Chrome_RenderWidgetHostHWND') {
                 continue
             }
@@ -339,7 +339,6 @@ function Get-ProcessWindows([int]$processId) {
     for ($i = 0; $i -lt $top.Count; $i++) {
         $w = $top.Item($i)
         $result.Add($w)
-        # Also collect owned modal windows directly under this window.
         try {
             $owned = $w.FindAll([System.Windows.Automation.TreeScope]::Children, $cond)
             for ($j = 0; $j -lt $owned.Count; $j++) {
@@ -368,15 +367,21 @@ function Find-WindowByName([int]$processId, [string]$name, [int]$seconds, $owner
     return $null
 }
 
-function Click-ElementCenter($element) {
+function Click-ElementCenter($element, [switch]$RightClick) {
     $box = Get-SafeRect $element.Current.BoundingRectangle
     if ($null -eq $box) { throw "Element '$($element.Current.Name)' has empty bounding rectangle" }
     $cx = [int]($box.x + $box.w / 2)
     $cy = [int]($box.y + $box.h / 2)
     [CaptureWin]::SetCursorPos($cx, $cy) | Out-Null
     Start-Sleep -Milliseconds 120
-    [CaptureWin]::mouse_event([CaptureWin]::MOUSEEVENTF_LEFTDOWN, 0, 0, 0, [UIntPtr]::Zero)
-    [CaptureWin]::mouse_event([CaptureWin]::MOUSEEVENTF_LEFTUP, 0, 0, 0, [UIntPtr]::Zero)
+    if ($RightClick) {
+        [CaptureWin]::mouse_event([CaptureWin]::MOUSEEVENTF_RIGHTDOWN, 0, 0, 0, [UIntPtr]::Zero)
+        [CaptureWin]::mouse_event([CaptureWin]::MOUSEEVENTF_RIGHTUP, 0, 0, 0, [UIntPtr]::Zero)
+    }
+    else {
+        [CaptureWin]::mouse_event([CaptureWin]::MOUSEEVENTF_LEFTDOWN, 0, 0, 0, [UIntPtr]::Zero)
+        [CaptureWin]::mouse_event([CaptureWin]::MOUSEEVENTF_LEFTUP, 0, 0, 0, [UIntPtr]::Zero)
+    }
     Start-Sleep -Milliseconds 250
 }
 
@@ -409,6 +414,34 @@ function Set-ToggleState($element, [bool]$desiredOn) {
         return
     }
     Click-ElementCenter $element
+}
+
+function Select-ComboItem($window, $combo, [string]$itemName) {
+    $ecp = $null
+    if ($combo.TryGetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$ecp)) {
+        $ecp.Expand()
+        Start-Sleep -Milliseconds 500
+    }
+    else {
+        Click-ElementCenter $combo
+        Start-Sleep -Milliseconds 500
+    }
+    $ae = [System.Windows.Automation.AutomationElement]
+    $item = Find-ByName $combo $itemName ([System.Windows.Automation.ControlType]::ListItem)
+    if ($null -eq $item) { $item = Find-ByName $window $itemName ([System.Windows.Automation.ControlType]::ListItem) }
+    if ($null -eq $item) { $item = Find-ByName $ae::RootElement $itemName ([System.Windows.Automation.ControlType]::ListItem) }
+    if ($null -eq $item) { $item = Find-ByNameContains $window $itemName ([System.Windows.Automation.ControlType]::ListItem) }
+    if ($null -ne $item) {
+        $how = Invoke-UiElement $item
+        Write-Note "Selected ComboBox item '$itemName' via $how"
+        Start-Sleep -Milliseconds 400
+    }
+    else {
+        Add-Warning "Could not find ComboBox item '$itemName'"
+    }
+    if ($null -ne $ecp) {
+        try { $ecp.Collapse() } catch {}
+    }
 }
 
 function Find-ByName($root, [string]$name, $controlType = $null) {
@@ -450,6 +483,33 @@ function Find-ByNameContains($root, [string]$substring, $controlType = $null) {
     return $null
 }
 
+function Find-LargestVerticalScroller($root) {
+    $ae = [System.Windows.Automation.AutomationElement]
+    $best = $null
+    $bestScore = 0
+    $scrollables = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, (New-PropertyCondition $ae::IsScrollPatternAvailableProperty $true))
+    for ($i = 0; $i -lt $scrollables.Count; $i++) {
+        $el = $scrollables.Item($i)
+        try {
+            $sp = $null
+            if ($el.TryGetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern, [ref]$sp)) {
+                if ($sp.Current.VerticallyScrollable) {
+                    $r = Get-SafeRect $el.Current.BoundingRectangle
+                    if ($null -ne $r) {
+                        $score = $r.w * $r.h
+                        if ($score -gt $bestScore) {
+                            $bestScore = $score
+                            $best = $el
+                        }
+                    }
+                }
+            }
+        }
+        catch {}
+    }
+    return $best
+}
+
 # Fake local RaceNet HTTP server in a background PowerShell runspace.
 $fakeRaceNetPort = 18888
 $fakeRaceNetUrl = "http://127.0.0.1:$fakeRaceNetPort/api/"
@@ -467,12 +527,7 @@ function Start-FakeRaceNetServer {
     $null = $ps.AddScript({
         param($listener, $logQueue)
         while ($listener.IsListening) {
-            try {
-                $ctx = $listener.GetContext()
-            }
-            catch {
-                break
-            }
+            try { $ctx = $listener.GetContext() } catch { break }
             try {
                 $req = $ctx.Request
                 $res = $ctx.Response
@@ -541,7 +596,6 @@ function Write-FakeSignIn {
     $markerPath = Join-Path $dataFolder 'capture-racenet-url.txt'
     Set-Content -LiteralPath $markerPath -Value $fakeRaceNetUrl -Encoding UTF8 -NoNewline
 
-    # Use Windows PowerShell 5.1 (.NET Framework 4.8) so DPAPI ProtectedData matches the .NET 4.8 app & plugin exactly.
     $escapedPath = $signInPath.Replace("'", "''")
     $script = @"
 Add-Type -AssemblyName System.Security
@@ -596,10 +650,93 @@ function Stop-ProcessCleanly($proc, [string]$name) {
     $proc.WaitForExit(10000) | Out-Null
 }
 
+function Capture-TrayMenu([int]$processId, $mainWindow) {
+    Write-Note 'Minimizing standalone app to tray to capture tray context menu...'
+    $ae = [System.Windows.Automation.AutomationElement]
+    $hwnd = [IntPtr]$mainWindow.Current.NativeWindowHandle
+    # SW_MINIMIZE = 6
+    [CaptureWin]::ShowWindow($hwnd, 6) | Out-Null
+    Start-Sleep -Seconds 3
+
+    $trayBtn = $null
+    $taskbar = $ae::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Children, (New-PropertyCondition $ae::ClassNameProperty 'Shell_TrayWnd'))
+    if ($null -ne $taskbar) {
+        $trayBtn = Find-ByNameContains $taskbar 'WRC rival tower' ([System.Windows.Automation.ControlType]::Button)
+        if ($null -eq $trayBtn) {
+            # Open notification overflow chevron
+            $chevron = Find-ByNameContains $taskbar 'Notification Chevron' ([System.Windows.Automation.ControlType]::Button)
+            if ($null -eq $chevron) { $chevron = Find-ByNameContains $taskbar 'Show hidden icons' ([System.Windows.Automation.ControlType]::Button) }
+            if ($null -eq $chevron) { $chevron = Find-ByAutomationId $taskbar '1502' }
+            if ($null -ne $chevron) {
+                Write-Note "Clicking taskbar chevron '$($chevron.Current.Name)'"
+                Click-ElementCenter $chevron
+                Start-Sleep -Seconds 1
+                foreach ($cls in 'NotifyIconOverflowWindow', 'TopLevelWindowForOverflowXamlIsland') {
+                    $overflow = $ae::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Children, (New-PropertyCondition $ae::ClassNameProperty $cls))
+                    if ($null -ne $overflow) {
+                        $trayBtn = Find-ByNameContains $overflow 'WRC rival tower' ([System.Windows.Automation.ControlType]::Button)
+                        if ($null -eq $trayBtn) { $trayBtn = Find-ByNameContains $overflow 'WRC rival tower' }
+                        if ($null -ne $trayBtn) { break }
+                    }
+                }
+            }
+        }
+    }
+
+    if ($null -eq $trayBtn) {
+        Save-DesktopPng 'app-tray-debug-desktop.png'
+        Add-Warning 'Could not find WRC rival tower tray icon in taskbar or overflow'
+        return
+    }
+
+    Write-Note "Found tray icon '$($trayBtn.Current.Name)'; right-clicking"
+    Click-ElementCenter $trayBtn -RightClick
+    Start-Sleep -Seconds 1
+    Save-DesktopPng 'app-tray-menu-desktop.png'
+
+    # Find the WPF ContextMenu popup belonging to the app process
+    $menuCond = New-AndCondition @(
+        (New-PropertyCondition $ae::ProcessIdProperty $processId),
+        (New-PropertyCondition $ae::ControlTypeProperty ([System.Windows.Automation.ControlType]::Menu)))
+    $menu = $ae::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Subtree, $menuCond)
+    if ($null -eq $menu) {
+        # Try any top-level popup window owned by processId
+        $pCond = New-PropertyCondition $ae::ProcessIdProperty $processId
+        $allTop = $ae::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, $pCond)
+        for ($i = 0; $i -lt $allTop.Count; $i++) {
+            $cand = $allTop.Item($i)
+            $r = Get-SafeRect $cand.Current.BoundingRectangle
+            if ($null -ne $r -and $r.w -ge 100 -and $r.w -le 500 -and $r.h -ge 60 -and $r.h -le 400) {
+                $menu = $cand
+                break
+            }
+        }
+    }
+
+    if ($null -ne $menu) {
+        Capture-Screen -Name 'app-tray-menu' -Window $menu -KeepFocus
+        # Click "Open" in the tray menu to restore main window
+        $openItem = Find-ByName $menu 'Open'
+        if ($null -ne $openItem) {
+            Invoke-UiElement $openItem | Out-Null
+            Start-Sleep -Seconds 1
+        }
+    }
+    else {
+        Add-Warning 'Right-clicked tray icon, but ContextMenu element was not found in UIA'
+        # Restore by left-clicking tray icon
+        Click-ElementCenter $trayBtn
+        Start-Sleep -Seconds 1
+    }
+}
+
 function Capture-StandaloneApp {
-    Write-Note '=== PHASE 1: Standalone app (signed out baseline) ==='
+    Write-Note '=== PHASE 1: Standalone app (signed out + empty config.json) ==='
     if (Test-Path -LiteralPath $dataFolder) { Remove-Item -LiteralPath $dataFolder -Recurse -Force }
-    Reset-WrcTelemetryFolder $false
+    Reset-WrcTelemetryFolder $true
+    # Suppress first-minimize tray balloon so it doesn't obscure the tray menu
+    New-Item -ItemType Directory -Force $dataFolder | Out-Null
+    Set-Content -LiteralPath (Join-Path $dataFolder 'app.json') -Value '{"TrayNoticeShown":true}' -Encoding UTF8
 
     $proc = Start-Process -FilePath $AppExe -WorkingDirectory (Split-Path -Parent $AppExe) -PassThru
     $null = $proc.Handle
@@ -609,32 +746,54 @@ function Capture-StandaloneApp {
             Save-DesktopPng 'app-error-no-window.png'
             throw 'Standalone app window did not appear within 30s'
         }
+        Move-WindowSafe $window 120 80 1080 720
         Start-Sleep -Seconds 5
-        Capture-Screen -Name 'app-01-dashboard-signed-out' -Window $window
+        Capture-Screen -Name 'app-01-dashboard-first-start' -Window $window
 
-        # Show test tower on Dashboard
-        $testToggle = Find-ByName $window 'Show test tower' ([System.Windows.Automation.ControlType]::CheckBox)
-        if ($null -eq $testToggle) { $testToggle = Find-ByName $window 'Show test tower' }
-        if ($null -ne $testToggle) {
-            Set-ToggleState $testToggle $true
-            Start-Sleep -Seconds 4
-            Capture-Screen -Name 'app-02-dashboard-test-tower' -Window $window
-            Set-ToggleState $testToggle $false
-            Start-Sleep -Seconds 1
-        }
-        else {
-            Add-Warning 'Could not find Show test tower toggle on Dashboard'
+        # Open Sign in to RaceNet window and capture it
+        $signInBtn = Find-ByName $window 'Sign in to RaceNet' ([System.Windows.Automation.ControlType]::Button)
+        if ($null -ne $signInBtn) {
+            Invoke-UiElement $signInBtn | Out-Null
+            Write-Note 'Clicked Sign in to RaceNet; waiting for Sign in window'
+            $signInWin = Find-WindowByName $proc.Id 'Sign in to RaceNet' 15 $window
+            if ($null -ne $signInWin) {
+                Start-Sleep -Seconds 7
+                Capture-Screen -Name 'app-01b-signin-window' -Window $signInWin
+                try {
+                    $signInWin.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
+                    Start-Sleep -Seconds 1
+                }
+                catch {}
+            }
+            else {
+                Add-Warning 'Sign in to RaceNet window did not appear'
+            }
         }
 
         # Appearance tab (default Split 2)
         $tabApp = Find-ByName $window 'Appearance' ([System.Windows.Automation.ControlType]::TabItem)
         if ($null -ne $tabApp) {
-            $how = Invoke-UiElement $tabApp
-            Write-Note "Selected Appearance via $how"
+            Invoke-UiElement $tabApp | Out-Null
             Start-Sleep -Seconds 4
             Capture-Screen -Name 'app-03-appearance' -Window $window
 
-            # Click Rally standings step button
+            # Scroll left column of Appearance down to Place and size + Colours
+            $scroller = Find-LargestVerticalScroller $window
+            if ($null -ne $scroller) {
+                $sp = $scroller.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
+                foreach ($pct in 48, 56) {
+                    $sp.SetScrollPercent([System.Windows.Automation.ScrollPattern]::NoScroll, [double]$pct)
+                    Start-Sleep -Milliseconds 800
+                    Capture-Screen -Name "app-03b-appearance-look-$pct" -Window $window
+                }
+                $sp.SetScrollPercent([System.Windows.Automation.ScrollPattern]::NoScroll, 0.0)
+                Start-Sleep -Milliseconds 500
+            }
+            else {
+                Add-Warning 'Could not find vertical ScrollViewer on Appearance tab'
+            }
+
+            # Rally standings preview step
             $standingsBtn = Find-ByName $window 'Rally standings' ([System.Windows.Automation.ControlType]::RadioButton)
             if ($null -ne $standingsBtn) {
                 Invoke-UiElement $standingsBtn | Out-Null
@@ -642,31 +801,39 @@ function Capture-StandaloneApp {
                 Capture-Screen -Name 'app-04-appearance-standings' -Window $window
             }
         }
-        else {
-            Add-Warning 'Could not find Appearance tab'
-        }
 
-        # More tab
+        # More tab (default 1080x720 AND taller 1080x960 so About is never cut off)
         $tabMore = Find-ByName $window 'More' ([System.Windows.Automation.ControlType]::TabItem)
         if ($null -ne $tabMore) {
-            $how = Invoke-UiElement $tabMore
-            Write-Note "Selected More via $how"
+            Invoke-UiElement $tabMore | Out-Null
             Start-Sleep -Seconds 2
-            Capture-Screen -Name 'app-05-more' -Window $window
+            Capture-Screen -Name 'app-05-more-720' -Window $window
+            Move-WindowSafe $window 120 40 1080 960
+            Start-Sleep -Seconds 1
+            Capture-Screen -Name 'app-05-more-tall' -Window $window
+            Move-WindowSafe $window 120 80 1080 720
+            Start-Sleep -Milliseconds 600
         }
 
-        # Switch back to Dashboard before triggering Exit question so the backdrop is Dashboard
+        # Return to Dashboard, minimize to tray, capture tray menu, then exit dialog
         $tabDash = Find-ByName $window 'Dashboard' ([System.Windows.Automation.ControlType]::TabItem)
         if ($null -ne $tabDash) { Invoke-UiElement $tabDash | Out-Null; Start-Sleep -Seconds 1 }
 
-        # Trigger exit question
-        $wp = $window.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern)
-        $wp.Close()
+        try {
+            Capture-TrayMenu $proc.Id $window
+        }
+        catch {
+            Add-Warning "Capture-TrayMenu failed: $($_.Exception.Message)"
+        }
+
+        Show-WindowFront $window
+        Start-Sleep -Milliseconds 500
+        $window.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
         $exitWin = Find-WindowByName $proc.Id 'Exit WRC rival tower?' 10 $window
         if ($null -ne $exitWin) {
             Start-Sleep -Milliseconds 600
-            Capture-Screen -Name 'app-06-exit-question' -Window $exitWin
-            Capture-Screen -Name 'app-06-exit-question-in-window' -Window $exitWin -CropWindow $window
+            Capture-Screen -Name 'app-06-exit-dialog' -Window $exitWin
+            Capture-Screen -Name 'app-06-exit-dialog-in-window' -Window $exitWin -CropWindow $window
             $exitBtn = Find-ByName $exitWin 'Exit' ([System.Windows.Automation.ControlType]::Button)
             if ($null -ne $exitBtn) {
                 Invoke-UiElement $exitBtn | Out-Null
@@ -674,16 +841,13 @@ function Capture-StandaloneApp {
                 Write-Note "Standalone app (Pass 1) exited with $($proc.ExitCode)"
             }
         }
-        else {
-            Add-Warning 'Exit question window did not appear'
-        }
     }
     finally {
         Stop-ProcessCleanly $proc 'WrcRivalOverlay.exe (Pass 1)'
         Wait-PortFree 8889 10 | Out-Null
     }
 
-    Write-Note '=== PHASE 2: Standalone app (signed in + telemetry + clubs) ==='
+    Write-Note '=== PHASE 2: Standalone app (signed in + telemetry + test tower + pinned club) ==='
     Write-FakeSignIn
     Reset-WrcTelemetryFolder $true
     $proc2 = Start-Process -FilePath $AppExe -WorkingDirectory (Split-Path -Parent $AppExe) -PassThru
@@ -691,8 +855,9 @@ function Capture-StandaloneApp {
     try {
         $window2 = Find-WindowByName $proc2.Id 'WRC rival tower' 30
         if ($null -eq $window2) { throw 'Standalone app (Pass 2) window did not appear' }
+        Move-WindowSafe $window2 120 80 1080 720
         Start-Sleep -Seconds 5
-        Capture-Screen -Name 'app-07-dashboard-signed-in-telemetry-off' -Window $window2
+        Capture-Screen -Name 'app-07-telemetry-switch-on' -Window $window2
 
         # Click "Switch telemetry on"
         $switchBtn = Find-ByName $window2 'Switch telemetry on' ([System.Windows.Automation.ControlType]::Button)
@@ -705,15 +870,32 @@ function Capture-StandaloneApp {
             Add-Warning 'Could not find Switch telemetry on button'
         }
 
-        # Click "Load my clubs"
+        # Turn ON Show test tower and wait for mid-stage split
+        $testToggle = Find-ByName $window2 'Show test tower' ([System.Windows.Automation.ControlType]::CheckBox)
+        if ($null -eq $testToggle) { $testToggle = Find-ByName $window2 'Show test tower' }
+        if ($null -ne $testToggle) {
+            Set-ToggleState $testToggle $true
+            Start-Sleep -Seconds 8
+            Capture-Screen -Name 'app-09-dashboard-address-test-tower' -Window $window2
+            Set-ToggleState $testToggle $false
+            Start-Sleep -Seconds 1
+        }
+        else {
+            Add-Warning 'Could not find Show test tower toggle in Pass 2'
+        }
+
+        # Click "Load my clubs" and select "Example Rally Club"
         $loadClubsBtn = Find-ByName $window2 'Load my clubs' ([System.Windows.Automation.ControlType]::Button)
         if ($null -ne $loadClubsBtn) {
             Invoke-UiElement $loadClubsBtn | Out-Null
             Start-Sleep -Seconds 3
-            Capture-Screen -Name 'app-09-dashboard-clubs-loaded' -Window $window2
-        }
-        else {
-            Add-Warning 'Could not find Load my clubs button'
+            $clubCombo = Find-ByName $window2 'Pinned club' ([System.Windows.Automation.ControlType]::ComboBox)
+            if ($null -eq $clubCombo) { $clubCombo = Find-ByAutomationId $window2 'PinnedClub' }
+            if ($null -ne $clubCombo) {
+                Select-ComboItem $window2 $clubCombo 'Example Rally Club'
+                Start-Sleep -Seconds 1
+            }
+            Capture-Screen -Name 'app-10-dashboard-club-selected' -Window $window2
         }
     }
     finally {
@@ -721,7 +903,6 @@ function Capture-StandaloneApp {
         Wait-PortFree 8889 10 | Out-Null
     }
 
-    # Copy app logs
     $appLogs = Join-Path $dataFolder 'logs'
     if (Test-Path -LiteralPath $appLogs) {
         Copy-Item -LiteralPath $appLogs -Destination (Join-Path $OutDir 'app-logs') -Recurse -Force
@@ -747,7 +928,7 @@ function Get-SimHubMainWindow([int]$processId) {
     return $best
 }
 
-function Dismiss-SimHubDialogs([int]$processId, [ref]$dialogIndex, [int]$maxSeconds = 75) {
+function Dismiss-SimHubDialogs([int]$processId, [ref]$dialogIndex, [int]$maxSeconds = 80) {
     $deadline = (Get-Date).AddSeconds($maxSeconds)
     $stableTicks = 0
     $mainWin = $null
@@ -766,7 +947,6 @@ function Dismiss-SimHubDialogs([int]$processId, [ref]$dialogIndex, [int]$maxSeco
             try {
                 $r = Get-SafeRect $w.Current.BoundingRectangle
                 if ($null -eq $r -or $r.w -lt 80 -or $r.h -lt 50) { continue }
-                # Ignore splash/loading windows that have no buttons at all.
                 $ae = [System.Windows.Automation.AutomationElement]
                 $anyBtn = $w.FindFirst([System.Windows.Automation.TreeScope]::Descendants, (New-PropertyCondition $ae::ControlTypeProperty ([System.Windows.Automation.ControlType]::Button)))
                 if ($null -eq $anyBtn) { continue }
@@ -785,7 +965,6 @@ function Dismiss-SimHubDialogs([int]$processId, [ref]$dialogIndex, [int]$maxSeco
                 Write-Note "SimHub dialog #$idx`: '$title'"
                 Capture-Screen -Name ('simhub-dialog-{0:00}' -f $idx) -Window $dlg -FullDesktop
 
-                # Inspect text inside dialog
                 $allText = ''
                 $ae = [System.Windows.Automation.AutomationElement]
                 $texts = $dlg.FindAll([System.Windows.Automation.TreeScope]::Descendants, (New-PropertyCondition $ae::ControlTypeProperty ([System.Windows.Automation.ControlType]::Text)))
@@ -795,7 +974,6 @@ function Dismiss-SimHubDialogs([int]$processId, [ref]$dialogIndex, [int]$maxSeco
                 $allText = "$title $allText"
                 Write-Note "SimHub dialog #$idx text: $($allText.Substring(0, [math]::Min(240, $allText.Length)))"
 
-                # Choose button based on dialog content
                 $preferButtons = if ($allText -match 'WRC rival tower|new plugin|plugin') {
                     @('Yes', 'Enable', 'OK', 'Accept', 'Continue')
                 }
@@ -821,48 +999,30 @@ function Dismiss-SimHubDialogs([int]$processId, [ref]$dialogIndex, [int]$maxSeco
                             $clicked = $true
                             break
                         }
-                        catch {
-                            Write-Note "Failed clicking '$bName': $($_.Exception.Message)"
-                        }
+                        catch {}
                     }
                 }
                 if (-not $clicked) {
-                    try {
-                        $wp = $dlg.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern)
-                        $wp.Close()
-                        Write-Note "Closed dialog #$idx via WindowPattern.Close()"
-                    }
-                    catch {
-                        Add-Warning "Could not dismiss dialog #$idx ('$title')"
-                    }
+                    try { $dlg.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close() } catch {}
                 }
                 Start-Sleep -Seconds 2
             }
         }
         elseif ($null -ne $mainWin) {
-            # Also check for in-window modal overlays (e.g. MahApps MetroDialog inside SimHub main window!)
+            # Check for in-window MahApps Yes/No modal dialog inside SimHub
             $inWinHandled = $false
-            foreach ($btnText in 'Yes', 'I Agree', 'Accept', 'Skip', 'Close', 'Later') {
-                $btn = Find-ByName $mainWin $btnText ([System.Windows.Automation.ControlType]::Button)
-                if ($null -ne $btn -and $btn.Current.IsEnabled -and -not $btn.Current.IsOffscreen) {
-                    # Only click if it looks like a dialog button (check if there's also a No/Cancel/Decline sibling or WRC rival tower text)
-                    $r = Get-SafeRect $btn.Current.BoundingRectangle
-                    if ($null -ne $r) {
-                        $noBtn = Find-ByName $mainWin 'No' ([System.Windows.Automation.ControlType]::Button)
-                        if ($btnText -eq 'Yes' -and $null -ne $noBtn -and -not $noBtn.Current.IsOffscreen) {
-                            $dialogIndex.Value++
-                            $idx = $dialogIndex.Value
-                            Write-Note "Detected in-window Yes/No dialog #$idx inside SimHub"
-                            Capture-Screen -Name ('simhub-inwin-dialog-{0:00}' -f $idx) -Window $mainWin
-                            Invoke-UiElement $btn | Out-Null
-                            Write-Note "Clicked in-window 'Yes' on #$idx"
-                            $inWinHandled = $true
-                            $stableTicks = 0
-                            Start-Sleep -Seconds 2
-                            break
-                        }
-                    }
-                }
+            $yesBtn = Find-ByName $mainWin 'Yes' ([System.Windows.Automation.ControlType]::Button)
+            $noBtn = Find-ByName $mainWin 'No' ([System.Windows.Automation.ControlType]::Button)
+            if ($null -ne $yesBtn -and $null -ne $noBtn -and $yesBtn.Current.IsEnabled -and -not $yesBtn.Current.IsOffscreen -and -not $noBtn.Current.IsOffscreen) {
+                $dialogIndex.Value++
+                $idx = $dialogIndex.Value
+                Write-Note "Detected in-window Yes/No dialog #$idx inside SimHub"
+                Capture-Screen -Name ('simhub-inwin-dialog-{0:00}' -f $idx) -Window $mainWin
+                Invoke-UiElement $yesBtn | Out-Null
+                Write-Note "Clicked in-window 'Yes' on #$idx"
+                $inWinHandled = $true
+                $stableTicks = 0
+                Start-Sleep -Seconds 2
             }
             if (-not $inWinHandled) {
                 $stableTicks++
@@ -894,13 +1054,10 @@ function Capture-SimHub {
     }
 
     $simHubExe = Join-Path $SimHubDir 'SimHubWPF.exe'
-    if (-not (Test-Path -LiteralPath $simHubExe -PathType Leaf)) {
-        throw "SimHubWPF.exe not found at $simHubExe"
-    }
-
     $proc = Start-Process -FilePath $simHubExe -WorkingDirectory $SimHubDir -PassThru
     $null = $proc.Handle
     $dialogIdx = 0
+    $standDownAppProc = $null
     try {
         Start-Sleep -Seconds 5
         $mainWin = Dismiss-SimHubDialogs $proc.Id ([ref]$dialogIdx) 90
@@ -909,167 +1066,209 @@ function Capture-SimHub {
             throw "SimHub main window did not appear for $Prefix"
         }
 
-        # Position cleanly at 1400x900 on our 1920x1080 desktop
-        Move-WindowSafe $mainWin 100 60 1400 900
+        Move-WindowSafe $mainWin 100 50 1400 920
         Start-Sleep -Seconds 2
-        # Check again for any late popup after main window is visible
         $mainWin = Dismiss-SimHubDialogs $proc.Id ([ref]$dialogIdx) 15
         if ($null -eq $mainWin) { $mainWin = Get-SimHubMainWindow $proc.Id }
 
-        Capture-Screen -Name "$Prefix-01-home" -Window $mainWin -FullDesktop
+        Capture-Screen -Name "$Prefix-01-home" -Window $mainWin
 
-        # Check if "WRC rival tower" is already in the left menu
-        $menuItem = Find-ByName $mainWin 'WRC rival tower'
-        if ($null -eq $menuItem) {
-            $menuItem = Find-ByNameContains $mainWin 'WRC rival tower'
+        # On signed-out pass, select EA WRC and open Game config
+        if (-not $SignedIn) {
+            $changeGame = Find-ByNameContains $mainWin 'Change active game'
+            if ($null -eq $changeGame) { $changeGame = Find-ByNameContains $mainWin 'Select game' }
+            if ($null -ne $changeGame) {
+                Write-Note "Clicking '$($changeGame.Current.Name)'"
+                Show-WindowFront $mainWin
+                try { Invoke-UiElement $changeGame | Out-Null } catch { Click-ElementCenter $changeGame }
+                Start-Sleep -Seconds 2
+                Capture-Screen -Name "$Prefix-02-game-picker" -Window $mainWin
+
+                $eaWrc = Find-ByNameContains $mainWin 'EA WRC'
+                if ($null -eq $eaWrc) { $eaWrc = Find-ByNameContains $mainWin 'EA Sports WRC' }
+                if ($null -ne $eaWrc) {
+                    Write-Note "Selecting game '$($eaWrc.Current.Name)'"
+                    try { Invoke-UiElement $eaWrc | Out-Null } catch { Click-ElementCenter $eaWrc }
+                    Start-Sleep -Seconds 5
+                    $mainWin = Dismiss-SimHubDialogs $proc.Id ([ref]$dialogIdx) 12
+                    if ($null -eq $mainWin) { $mainWin = Get-SimHubMainWindow $proc.Id }
+                    Capture-Screen -Name "$Prefix-03-home-eawrc" -Window $mainWin
+
+                    $gameCfg = Find-ByNameContains $mainWin 'Game config'
+                    if ($null -ne $gameCfg) {
+                        Write-Note "Clicking '$($gameCfg.Current.Name)'"
+                        Show-WindowFront $mainWin
+                        try { Invoke-UiElement $gameCfg | Out-Null } catch { Click-ElementCenter $gameCfg }
+                        Start-Sleep -Seconds 3
+                        Capture-Screen -Name "$Prefix-04-game-config-before" -Window $mainWin
+
+                        # If SimHub offers a Configure / Fix button for EA WRC telemetry, click it!
+                        $configuredText = Find-ByNameContains $mainWin 'Game is properly configured'
+                        if ($null -eq $configuredText) {
+                            foreach ($fixLabel in 'Configure now', 'Configure game', 'Configure', 'Fix') {
+                                $fixBtn = Find-ByNameContains $mainWin $fixLabel ([System.Windows.Automation.ControlType]::Button)
+                                if ($null -ne $fixBtn -and -not $fixBtn.Current.IsOffscreen) {
+                                    Write-Note "Clicking telemetry fix button '$($fixBtn.Current.Name)'"
+                                    try { Invoke-UiElement $fixBtn | Out-Null } catch { Click-ElementCenter $fixBtn }
+                                    Start-Sleep -Seconds 3
+                                    Capture-Screen -Name "$Prefix-04b-game-config-after" -Window $mainWin
+                                    break
+                                }
+                            }
+                        }
+
+                        # Close Game config view (look for Back/Close/Home)
+                        $backBtn = Find-ByName $mainWin 'Home'
+                        if ($null -ne $backBtn) {
+                            try { Invoke-UiElement $backBtn | Out-Null } catch { Click-ElementCenter $backBtn }
+                            Start-Sleep -Seconds 2
+                            Capture-Screen -Name "$Prefix-05-home-eawrc-configured" -Window $mainWin
+                        }
+                    }
+                }
+                else {
+                    Add-Warning 'Could not find EA WRC in SimHub game picker'
+                }
+            }
+            else {
+                Add-Warning 'Could not find Change active game on SimHub Home'
+            }
         }
 
-        # If not in left menu, try Settings -> Plugins to enable it
+        # Open "WRC rival tower" from the left menu
+        $menuItem = Find-ByName $mainWin 'WRC rival tower'
+        if ($null -eq $menuItem) { $menuItem = Find-ByNameContains $mainWin 'WRC rival tower' }
         if ($null -eq $menuItem) {
-            Write-Note 'WRC rival tower not yet in left menu; checking Settings -> Plugins'
+            Write-Note 'WRC rival tower not in left menu; checking Settings -> Plugins'
             $settingsMenu = Find-ByName $mainWin 'Settings'
             if ($null -ne $settingsMenu) {
                 Show-WindowFront $mainWin
-                Invoke-UiElement $settingsMenu | Out-Null
+                try { Invoke-UiElement $settingsMenu | Out-Null } catch { Click-ElementCenter $settingsMenu }
                 Start-Sleep -Seconds 2
-                Capture-Screen -Name "$Prefix-01b-settings" -Window $mainWin
-
                 $pluginsTab = Find-ByName $mainWin 'Plugins'
                 if ($null -ne $pluginsTab) {
-                    Invoke-UiElement $pluginsTab | Out-Null
+                    try { Invoke-UiElement $pluginsTab | Out-Null } catch { Click-ElementCenter $pluginsTab }
                     Start-Sleep -Seconds 2
-                    Capture-Screen -Name "$Prefix-01c-settings-plugins" -Window $mainWin
+                    Capture-Screen -Name "$Prefix-05b-settings-plugins" -Window $mainWin
                 }
             }
             $menuItem = Find-ByNameContains $mainWin 'WRC rival tower'
         }
 
         if ($null -ne $menuItem) {
-            Write-Note "Found 'WRC rival tower' element ($($menuItem.Current.ControlType.ProgrammaticName)); clicking it"
+            Write-Note "Opening 'WRC rival tower' plugin screen"
             Show-WindowFront $mainWin
-            try {
-                Invoke-UiElement $menuItem | Out-Null
-            }
-            catch {
-                Click-ElementCenter $menuItem
-            }
-            Start-Sleep -Seconds 4
-            Capture-Screen -Name "$Prefix-02-plugin-top" -Window $mainWin
+            try { Invoke-UiElement $menuItem | Out-Null } catch { Click-ElementCenter $menuItem }
+            Start-Sleep -Seconds 5
+            Capture-Screen -Name "$Prefix-06-plugin-top" -Window $mainWin
 
-            # Scroll through the plugin screen using ScrollPattern on the plugin ScrollViewer (largest vertical scrollable ScrollViewer)
-            $ae = [System.Windows.Automation.AutomationElement]
-            $pluginScroller = $null
-            $bestWidth = 0
-            $scrollables = $mainWin.FindAll([System.Windows.Automation.TreeScope]::Descendants, (New-PropertyCondition $ae::IsScrollPatternAvailableProperty $true))
-            for ($i = 0; $i -lt $scrollables.Count; $i++) {
-                $el = $scrollables.Item($i)
-                try {
-                    $sp = $null
-                    if ($el.TryGetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern, [ref]$sp)) {
-                        if ($sp.Current.VerticallyScrollable) {
-                            $r = Get-SafeRect $el.Current.BoundingRectangle
-                            if ($null -ne $r -and $r.w -gt $bestWidth) {
-                                $bestWidth = $r.w
-                                $pluginScroller = $el
-                            }
-                        }
-                    }
-                }
-                catch {}
-            }
+            $pluginScroller = Find-LargestVerticalScroller $mainWin
 
-            if ($null -ne $pluginScroller) {
-                $sp = $pluginScroller.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
-                Write-Note "Found plugin ScrollViewer (width=$bestWidth, VerticalViewSize=$($sp.Current.VerticalViewSize))"
-                if (-not $SignedIn) {
+            if (-not $SignedIn) {
+                if ($null -ne $pluginScroller) {
+                    $sp = $pluginScroller.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
+                    Write-Note "Plugin ScrollViewer VerticalViewSize=$($sp.Current.VerticalViewSize)"
+
+                    # Capture each section cleanly by stepping down
                     foreach ($step in @(
-                        @{ pct = 35; slug = 'scroll-1' },
-                        @{ pct = 70; slug = 'scroll-2' },
-                        @{ pct = 100; slug = 'scroll-3' }
+                        @{ pct = 28; slug = 'tower' },
+                        @{ pct = 58; slug = 'appearance' },
+                        @{ pct = 82; slug = 'appearance-bottom' },
+                        @{ pct = 100; slug = 'bottom' }
                     )) {
                         try {
                             $sp.SetScrollPercent([System.Windows.Automation.ScrollPattern]::NoScroll, [double]$step.pct)
                             Start-Sleep -Seconds 1
-                            Capture-Screen -Name "$Prefix-03-plugin-$($step.slug)" -Window $mainWin
+                            Capture-Screen -Name "$Prefix-07-plugin-$($step.slug)" -Window $mainWin
                         }
                         catch {
-                            Add-Warning "Scroll to $($step.pct)% failed: $($_.Exception.Message)"
+                            Add-Warning "Scroll $($step.pct)% failed: $($_.Exception.Message)"
                         }
                     }
-                    # Scroll back to top
-                    try { $sp.SetScrollPercent([System.Windows.Automation.ScrollPattern]::NoScroll, 0.0) } catch {}
+
+                    # Expand both Web server and Save RaceNet data under ADVANCED and capture
+                    foreach ($expName in 'Web server', 'Save RaceNet data') {
+                        $exp = Find-ByName $mainWin $expName
+                        if ($null -ne $exp) {
+                            $ecp = $null
+                            if ($exp.TryGetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern, [ref]$ecp)) {
+                                $ecp.Expand()
+                                Write-Note "Expanded '$expName' via ExpandCollapsePattern"
+                            }
+                            else {
+                                Click-ElementCenter $exp
+                                Write-Note "Clicked '$expName' to expand"
+                            }
+                            Start-Sleep -Milliseconds 600
+                        }
+                        else {
+                            Add-Warning "Could not find expander '$expName'"
+                        }
+                    }
+                    try { $sp.SetScrollPercent([System.Windows.Automation.ScrollPattern]::NoScroll, 100.0) } catch {}
+                    Start-Sleep -Seconds 1
+                    Capture-Screen -Name "$Prefix-08-plugin-advanced-expanded" -Window $mainWin
+
+                    # Scroll back to APPEARANCE and click Preview to capture Rival tower preview window
+                    try { $sp.SetScrollPercent([System.Windows.Automation.ScrollPattern]::NoScroll, 75.0) } catch {}
+                    Start-Sleep -Seconds 1
+                    $previewBtn = Find-ByName $mainWin 'Preview' ([System.Windows.Automation.ControlType]::Button)
+                    if ($null -ne $previewBtn) {
+                        Show-WindowFront $mainWin
+                        Invoke-UiElement $previewBtn | Out-Null
+                        Write-Note 'Clicked Preview; waiting for Rival tower preview window'
+                        $previewWin = Find-WindowByName $proc.Id 'Rival tower preview' 15 $mainWin
+                        if ($null -ne $previewWin) {
+                            # Wait ~9s so test tower advances to Split 2
+                            Start-Sleep -Seconds 9
+                            Capture-Screen -Name "$Prefix-09-preview-window" -Window $previewWin
+                            try { $previewWin.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close() } catch {}
+                            Start-Sleep -Seconds 1
+                        }
+                        else {
+                            Add-Warning 'Rival tower preview window did not appear'
+                        }
+                    }
+                    else {
+                        Add-Warning 'Preview button not found on plugin screen'
+                    }
                 }
             }
             else {
-                Add-Warning 'No vertically scrollable ScrollViewer found on plugin screen'
-            }
-
-            # If signed in, click "Load my clubs" and capture
-            if ($SignedIn) {
+                # Signed in pass: Load my clubs -> select Example Rally Club -> capture
                 $loadBtn = Find-ByName $mainWin 'Load my clubs' ([System.Windows.Automation.ControlType]::Button)
                 if ($null -eq $loadBtn) { $loadBtn = Find-ByName $mainWin 'Load my clubs' }
                 if ($null -ne $loadBtn) {
                     Show-WindowFront $mainWin
                     Invoke-UiElement $loadBtn | Out-Null
                     Start-Sleep -Seconds 3
-                    Capture-Screen -Name "$Prefix-04-plugin-clubs-loaded" -Window $mainWin
+                    $clubCombo = Find-ByAutomationId $mainWin 'PinnedClub'
+                    if ($null -ne $clubCombo) {
+                        Select-ComboItem $mainWin $clubCombo 'Example Rally Club'
+                        Start-Sleep -Seconds 1
+                    }
+                    Capture-Screen -Name "$Prefix-07-plugin-pinned-club" -Window $mainWin
                 }
-                else {
-                    Add-Warning 'Load my clubs button not found on plugin screen'
-                }
+
+                # Stand-down state: start standalone app while SimHub is open on the plugin screen
+                Write-Note 'Starting standalone app alongside SimHub to capture plugin stand-down banner...'
+                $standDownAppProc = Start-Process -FilePath $AppExe -WorkingDirectory (Split-Path -Parent $AppExe) -PassThru
+                $null = $standDownAppProc.Handle
+                Start-Sleep -Seconds 7
+                Show-WindowFront $mainWin
+                Start-Sleep -Seconds 1
+                Capture-Screen -Name "$Prefix-08-plugin-stand-down" -Window $mainWin
+                Stop-ProcessCleanly $standDownAppProc 'WrcRivalOverlay.exe (stand-down)'
+                $standDownAppProc = $null
             }
         }
         else {
             Add-Warning "Could not locate 'WRC rival tower' in SimHub UI for $Prefix"
         }
-
-        # On signed-out pass, also explore Home -> Change active game -> EA WRC -> Game config
-        if (-not $SignedIn) {
-            $homeItem = Find-ByName $mainWin 'Home'
-            if ($null -ne $homeItem) {
-                Show-WindowFront $mainWin
-                try { Invoke-UiElement $homeItem | Out-Null } catch { Click-ElementCenter $homeItem }
-                Start-Sleep -Seconds 2
-
-                $changeGame = Find-ByNameContains $mainWin 'Change active game'
-                if ($null -eq $changeGame) { $changeGame = Find-ByNameContains $mainWin 'Select game' }
-                if ($null -ne $changeGame) {
-                    Write-Note "Clicking '$($changeGame.Current.Name)'"
-                    try { Invoke-UiElement $changeGame | Out-Null } catch { Click-ElementCenter $changeGame }
-                    Start-Sleep -Seconds 2
-                    Capture-Screen -Name "$Prefix-05-game-picker" -Window $mainWin
-
-                    $eaWrc = Find-ByNameContains $mainWin 'EA WRC'
-                    if ($null -eq $eaWrc) { $eaWrc = Find-ByNameContains $mainWin 'WRC' }
-                    if ($null -ne $eaWrc) {
-                        Write-Note "Selecting game '$($eaWrc.Current.Name)'"
-                        try { Invoke-UiElement $eaWrc | Out-Null } catch { Click-ElementCenter $eaWrc }
-                        Start-Sleep -Seconds 4
-                        $mainWin = Dismiss-SimHubDialogs $proc.Id ([ref]$dialogIdx) 10
-                        if ($null -eq $mainWin) { $mainWin = Get-SimHubMainWindow $proc.Id }
-                        Capture-Screen -Name "$Prefix-06-home-eawrc" -Window $mainWin
-
-                        $gameCfg = Find-ByNameContains $mainWin 'Game config'
-                        if ($null -ne $gameCfg) {
-                            Write-Note "Clicking '$($gameCfg.Current.Name)'"
-                            try { Invoke-UiElement $gameCfg | Out-Null } catch { Click-ElementCenter $gameCfg }
-                            Start-Sleep -Seconds 2
-                            Capture-Screen -Name "$Prefix-07-game-config" -Window $mainWin
-                        }
-                    }
-                    else {
-                        Add-Warning 'Could not find EA WRC in game picker'
-                    }
-                }
-                else {
-                    Add-Warning 'Could not find Change active game button on SimHub Home'
-                }
-            }
-        }
     }
     finally {
+        Stop-ProcessCleanly $standDownAppProc 'WrcRivalOverlay.exe (stand-down cleanup)'
         Stop-ProcessCleanly $proc "SimHubWPF.exe ($Prefix)"
-        # SimHub may spawn child processes or leave lingering SimHubWPF
         Get-Process -Name 'SimHubWPF' -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
         Wait-PortFree 8889 10 | Out-Null
     }
@@ -1119,7 +1318,6 @@ catch {
 finally {
     Stop-FakeRaceNetServer
 
-    # Collect SimHub logs & directory info for debugging
     $simHubLog = Join-Path $SimHubDir 'Logs\SimHub.txt'
     if (Test-Path -LiteralPath $simHubLog) {
         Copy-Item -LiteralPath $simHubLog -Destination (Join-Path $OutDir 'SimHub.txt') -Force
