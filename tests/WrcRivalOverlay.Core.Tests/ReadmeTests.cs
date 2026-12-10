@@ -8,15 +8,11 @@ namespace WrcRivalOverlay.Core.Tests;
 /// </summary>
 public class ReadmeTests
 {
-    /// <summary>Quotes of text the plugin does not own, each with where it comes from.</summary>
-    private static readonly Dictionary<string, string> NotFromThePlugin = new()
-    {
-        ["Game is properly configured"] = "SimHub's game configuration screen",
-        ["Waiting for data"] = "SimHub's Home screen",
-        ["Source code"] = "GitHub's release page",
-        ["P8 or better"] = "an example of a bounded place",
-        ["Time Trial, Bergsøytjønn, wet"] = "an example of the Time Trial status line",
-    };
+    /// <summary>
+    /// Quotes of text the plugin does not own, each with where it comes from, such as
+    /// <c>["Waiting for data"] = "SimHub's Home screen"</c>. The README has none since its guides moved to the wiki.
+    /// </summary>
+    private static readonly Dictionary<string, string> NotFromThePlugin = new();
 
     [Fact]
     public void Every_quote_in_the_user_sections_is_text_the_plugin_shows()
