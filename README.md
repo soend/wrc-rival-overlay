@@ -183,13 +183,13 @@ All settings are on the plugin's screen in SimHub, and the plugin saves them. Mo
 
 | Setting | Default | Notes |
 | --- | --- | --- |
+| Pinned club | Any of my clubs | At the top of the screen, under "Driving a club rally?". Only needed if two or more of your clubs run a rally on the same stage and car class at once. See [Pinning a club](#pinning-a-club) below. |
+| Time Trial surface | Dry | At the top of the screen, under "Driving a Time Trial?", while Time Trial tower is on. Press Wet before a wet stage. See [Time Trial surface](#time-trial-surface) below. |
+| Time Trial rivals | Friends | At the top of the screen, under "Driving a Time Trial?", while Time Trial tower is on. Friends, or All players |
 | Tower on | On | To turn it on and off from your wheel or keyboard, press Click to configure under it, then press the button you want to use |
 | Rivals per side | 2 | 1 to 3 drivers above and below you |
 | Tower order | Rally time | Rally time, or Stage time to sort the rows by the stage gap. Time Trial and a rally's first stage look the same either way. |
-| Pinned club | Any of my clubs | Only needed if two or more of your clubs run a rally on the same stage and car class at once. See [Pinning a club](#pinning-a-club) below. |
 | Time Trial tower | On | |
-| Time Trial surface | Dry | Set it to Wet before a wet stage. See [Time Trial surface](#time-trial-surface) below. |
-| Time Trial rivals | Friends | Friends, or all players |
 | Result hold | 15 s | How long the final result stays up after the finish |
 | Always show | Off | Keeps the final result up until your next stage |
 | Rally standings | Off | Shows the rally standings between stages. See [Rally standings](#rally-standings) below. |
@@ -216,22 +216,22 @@ The plugin can also pick the wrong club. The status line on the plugin's screen 
 
 To pin a club:
 
-1. Open the plugin's screen in SimHub and find Pinned club under Tower.
+1. Open the plugin's screen in SimHub and find "Driving a club rally?" at the top of the screen, under Status.
 
-   <img src="docs/images/setup/plugin-pinned-club.png" alt="Pinned club and the Load my clubs button in the Tower section of the plugin's screen" width="400">
+   <img src="docs/images/setup/plugin-pinned-club.png" alt="The Driving a club rally? box at the top of the plugin's screen, with the club list and the Load my clubs button" width="400">
 
 2. Press Load my clubs to fetch your clubs from RaceNet. The list only shows "Any of my clubs" until you load them.
-3. Choose the club you are racing in from the Pinned club list.
+3. Choose the club you are racing in from the list.
 
 You can pin a club in the middle of a stage. The plugin searches again straight away, and the tower appears filled in for the splits you have already passed.
 
-While a club is pinned, the plugin searches only that club. When you race in another club later, set Pinned club back to "Any of my clubs" or choose the new club. Restarting SimHub also puts it back to "Any of my clubs".
+While a club is pinned, the plugin searches only that club. When you race in another club later, set the list back to "Any of my clubs" or choose the new club. Restarting SimHub also puts it back to "Any of my clubs".
 
 ### Time Trial surface
 
-Time Trial keeps separate leaderboards for dry and wet stages. EA Sports WRC does not tell SimHub whether the stage is dry or wet, so the plugin uses the leaderboard you pick in Time Trial surface. If it is set wrong, the tower compares you with times from the other surface.
+Time Trial keeps separate leaderboards for dry and wet stages. EA Sports WRC does not tell SimHub whether the stage is dry or wet, so the plugin uses the surface you pick under "Driving a Time Trial?". If it is set wrong, the tower compares you with times from the other surface.
 
-Before you drive a wet stage, open the plugin's screen in SimHub, find Time Trial surface under Tower, and set it to Wet. Set it back to Dry for dry stages.
+Before you drive a wet stage, open the plugin's screen in SimHub, find "Driving a Time Trial?" at the top of the screen under Status, and press Wet. Press Dry again for dry stages. That box only shows while Time Trial tower is ticked under Tower.
 
 The plugin only reads this setting as the stage starts. If you change it partway through, restart the stage. The status line on the plugin's screen shows the surface in use, for example "Time Trial, Bergsøytjønn, wet".
 
@@ -260,7 +260,7 @@ To uninstall, press Sign out first if you want the RaceNet token removed too. Th
 - If SimHub does not list the plugin, Windows may be blocking the files you downloaded. Close SimHub, right-click the zip, choose Properties, tick Unblock at the bottom of the General tab and press OK. Then open or extract the zip again and copy the eight files from it into the SimHub folder, replacing the old ones.
 - If the sign-in window fails to open, and you are on Windows 10, install WebView2 from [Microsoft](https://go.microsoft.com/fwlink/p/?LinkId=2124703) and try again. If it still fails, or you are on Windows 11, your SimHub may be newer than the plugin expects. Report your SimHub version on the [Issues page](https://github.com/soend/wrc-rival-overlay/issues).
 - If the browser source stays empty, turn on Show test tower first, because the tower hides outside a stage. If it still shows nothing, check that Tower on is ticked and that the browser source has the same address as the plugin's screen.
-- If the tower stays hidden during a club stage or a Time Trial run, first check that SimHub is receiving data from the game. If it is not, see [Set up EA Sports WRC in SimHub](#set-up-ea-sports-wrc-in-simhub). Otherwise check the status line on the plugin's screen, which says why. If it reads "No open club rally has a stage you have not driven on this route with this car class.", check Pinned club. A club you pinned for an earlier rally may still be set. See [Pinning a club](#pinning-a-club).
+- If the tower stays hidden during a club stage or a Time Trial run, first check that SimHub is receiving data from the game. If it is not, see [Set up EA Sports WRC in SimHub](#set-up-ea-sports-wrc-in-simhub). Otherwise check the status line on the plugin's screen, which says why. If it reads "No open club rally has a stage you have not driven on this route with this car class.", check the club list under "Driving a club rally?". A club you pinned for an earlier rally may still be set. See [Pinning a club](#pinning-a-club).
 - If the stream shows "More than one club fits this stage. Pin your club in WRC rival tower." in place of the tower, see [Pinning a club](#pinning-a-club).
 - If the sign-in is stuck, close SimHub, paste `%LOCALAPPDATA%` into File Explorer's address bar and open the `WrcRivalOverlay` folder there. Delete `signin.dat` and the `browser` folder in it. Leave the other files, because your settings are in them. Then start SimHub and sign in again.
 

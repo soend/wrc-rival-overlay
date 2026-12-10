@@ -24,6 +24,10 @@ namespace WrcRivalOverlay.Host
 
         public const string StageTime = "Stage time";
 
+        public const string ClubQuestion = "Driving a club rally?";
+
+        public const string ClubPrompt = "Pick your club.";
+
         public const string PinnedClub = "Pinned club";
 
         public const string PinnedClubHelp =
@@ -62,6 +66,10 @@ namespace WrcRivalOverlay.Host
         public const string TimeTrialTower = "Time Trial tower";
 
         public const string TimeTrialTowerHelp = "Shows the tower in Time Trial too, against the drivers nearest your own best time on the stage.";
+
+        public const string TimeTrialQuestion = "Driving a Time Trial?";
+
+        public const string TimeTrialPrompt = "Pick the surface and the rivals.";
 
         public const string TimeTrialSurface = "Time Trial surface";
 
