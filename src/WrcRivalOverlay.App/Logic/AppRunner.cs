@@ -114,7 +114,7 @@ namespace WrcRivalOverlay.App.Logic
             _updates = new UpdateChecker(parts.ReleaseVersion, parts.UpdateHttp ?? new HttpClient { Timeout = TimeSpan.FromSeconds(30) },
                 paths.UpdateNotifiedFile, _notifications.UpdateFound, _log);
             _updates.Found += _ => RaiseStatusChanged();
-            _preview = new TestTowerPreview(_clock, () => _charge.Settings, parts.Listen, _log);
+            _preview = new TestTowerPreview(() => _charge.Settings, parts.Listen, _log);
         }
 
         /// <summary>Raised on any thread when anything in <see cref="Status"/> may have changed.</summary>
@@ -199,6 +199,16 @@ namespace WrcRivalOverlay.App.Logic
 
         public void ResetAppearance() => _charge.ResetAppearance();
 
+        /// <summary>
+        /// Which step of the test tower the Appearance tab's picture shows: 0 to 4 for the stage, from before the
+        /// first split to the finish, or <see cref="TestTowerPreview.StandingsStep"/>.
+        /// </summary>
+        public void ShowPreviewStep(int step)
+        {
+            _preview.Show(step);
+            RaiseStatusChanged();
+        }
+
         /// <summary>"Load my clubs". Fails with a reason while the app does not serve the tower.</summary>
         public Task<RaceNetResult<IReadOnlyList<ClubMembership>>> LoadClubsAsync(CancellationToken cancellationToken = default)
         {
@@ -255,6 +265,7 @@ namespace WrcRivalOverlay.App.Logic
                 Update = _updates.Available,
                 BrowserSourceAddress = _charge.BrowserSourceAddress,
                 TestPreviewAddress = _preview.Address,
+                TestPreviewStep = _preview.Step,
                 CanSignIn = _charge.CanSignIn,
                 CanSignOut = _charge.CanSignOut,
                 Settings = settings,

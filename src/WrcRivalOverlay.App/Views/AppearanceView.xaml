@@ -295,13 +295,31 @@
         <!-- The live picture sits outside any scrolling: the browser draws over whatever would scroll over it. -->
         <!-- Docked from the bottom up, so the picture gets every pixel the lines and the button leave. -->
         <DockPanel Grid.Column="2">
-            <ui:Button x:Name="Reset" DockPanel.Dock="Bottom" Margin="0,10,0,0"
-                       Content="{x:Static host:SettingsTexts.ResetAppearance}" Click="Reset_Click" />
             <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Small}" Margin="2,2,0,0"
                        Text="A test tower that only this window shows. It never goes out on stream." />
             <!-- Whether the picture is at actual size, or at what percent of it. The picture's page says. -->
             <TextBlock x:Name="ScaleLine" DockPanel.Dock="Bottom" Margin="2,8,0,0" MinHeight="16" TextWrapping="Wrap"
                        AutomationProperties.AutomationId="PictureScale" />
+            <!-- What the picture shows, straight under it: one moment of the stage, or the rally standings. It stays
+                 on the choice. The buttons wrap onto a second line in a window too narrow for them. -->
+            <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+                <ui:Button x:Name="Reset" DockPanel.Dock="Right" Margin="10,0,0,0" VerticalAlignment="Top"
+                           Content="{x:Static host:SettingsTexts.ResetAppearance}" Click="Reset_Click" />
+                <WrapPanel x:Name="Steps">
+                    <RadioButton Style="{StaticResource DefaultToggleButtonStyle}" GroupName="PreviewStep" Tag="0"
+                                 Content="Before split 1" Margin="0,0,4,4" Click="Step_Click" />
+                    <RadioButton Style="{StaticResource DefaultToggleButtonStyle}" GroupName="PreviewStep" Tag="1"
+                                 Content="Split 1" Margin="0,0,4,4" Click="Step_Click" />
+                    <RadioButton Style="{StaticResource DefaultToggleButtonStyle}" GroupName="PreviewStep" Tag="2"
+                                 Content="Split 2" Margin="0,0,4,4" Click="Step_Click" />
+                    <RadioButton Style="{StaticResource DefaultToggleButtonStyle}" GroupName="PreviewStep" Tag="3"
+                                 Content="Split 3" Margin="0,0,4,4" Click="Step_Click" />
+                    <RadioButton Style="{StaticResource DefaultToggleButtonStyle}" GroupName="PreviewStep" Tag="4"
+                                 Content="Finish" Margin="0,0,14,4" Click="Step_Click" />
+                    <RadioButton Style="{StaticResource DefaultToggleButtonStyle}" GroupName="PreviewStep" Tag="5"
+                                 Content="Rally standings" Margin="0,0,4,4" Click="Step_Click" />
+                </WrapPanel>
+            </DockPanel>
             <views:TowerPicture x:Name="Picture" ShowsSettings="True" />
         </DockPanel>
     </Grid>

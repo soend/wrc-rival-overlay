@@ -1,8 +1,6 @@
-using System.Collections.Concurrent;
 using Newtonsoft.Json.Linq;
 using WrcRivalOverlay.App.Logic;
 using WrcRivalOverlay.Core.Overlay;
-using WrcRivalOverlay.Core.Time;
 using WrcRivalOverlay.Host;
 using WrcRivalOverlay.Web;
 
@@ -10,7 +8,6 @@ namespace WrcRivalOverlay.Core.Tests.App;
 
 public sealed class TestTowerPreviewTests : IDisposable
 {
-    private readonly StepClock _clock = new();
     private readonly HttpClient _http = new();
     private readonly PluginSettings _settings = new();
     private TestTowerPreview? _preview;
@@ -23,7 +20,7 @@ public sealed class TestTowerPreviewTests : IDisposable
 
     private TestTowerPreview Preview(Func<int, IOverlayListener>? listen = null)
     {
-        _preview = new TestTowerPreview(_clock, () => _settings.Clone(), listen ?? (port => new HttpListenerOverlayListener(port)), _ => { });
+        _preview = new TestTowerPreview(() => _settings.Clone(), listen ?? (port => new HttpListenerOverlayListener(port)), _ => { });
         return _preview;
     }
 
@@ -48,21 +45,59 @@ public sealed class TestTowerPreviewTests : IDisposable
     }
 
     [Fact]
-    public async Task It_always_shows_the_tower_and_skips_the_test_towers_hidden_pauses()
+    public void It_opens_on_the_second_split_and_stays_there()
     {
         var preview = Preview();
         preview.Start();
-        var phases = new List<OverlayPhase>();
 
-        for (var step = 0; step < 16; step++)
-        {
-            await _clock.ReleaseNext();
-            phases.Add(preview.State!.Phase);
-        }
+        Assert.Equal(TestTowerPreview.FullTowerStep, preview.Step);
+        Assert.Equal(OverlayPhase.Running, preview.State!.Phase);
+        Assert.Equal(2, preview.State.Stage!.SplitsDone);
+        Assert.Equal(5, preview.State.Rows!.Count);
+    }
 
-        Assert.DoesNotContain(OverlayPhase.Hidden, phases);
-        Assert.Contains(OverlayPhase.Finished, phases);
-        Assert.Contains(OverlayPhase.BeforeFirstSplit, phases);
+    [Theory]
+    [InlineData(0, OverlayPhase.BeforeFirstSplit, 0)]
+    [InlineData(1, OverlayPhase.Running, 1)]
+    [InlineData(3, OverlayPhase.Running, 3)]
+    [InlineData(4, OverlayPhase.Finished, 4)]
+    public void The_Driver_chooses_which_moment_of_the_stage_shows(int step, OverlayPhase phase, int splitsDone)
+    {
+        var preview = Preview();
+        preview.Start();
+
+        preview.Show(step);
+
+        Assert.Equal(step, preview.Step);
+        Assert.Equal(phase, preview.State!.Phase);
+        Assert.Equal(splitsDone, preview.State.Stage!.SplitsDone);
+    }
+
+    [Fact]
+    public void The_rally_standings_show_even_with_Rally_standings_off()
+    {
+        _settings.StandingsOn = false;
+        _settings.StandingsRows = 7;
+        var preview = Preview();
+        preview.Start();
+
+        preview.Show(TestTowerPreview.StandingsStep);
+
+        Assert.Equal(OverlayPhase.Standings, preview.State!.Phase);
+        Assert.Equal(8, preview.State.Standings!.Rows.Count);
+    }
+
+    [Theory]
+    [InlineData(-3, 0)]
+    [InlineData(99, TestTowerPreview.StandingsStep)]
+    public void A_step_out_of_range_is_held_to_the_nearest(int asked, int shown)
+    {
+        var preview = Preview();
+        preview.Start();
+
+        preview.Show(asked);
+
+        Assert.Equal(shown, preview.Step);
     }
 
     [Fact]
@@ -81,120 +116,131 @@ public sealed class TestTowerPreviewTests : IDisposable
     {
         var preview = Preview();
         preview.Start();
-        var phase = preview.State!.Phase;
+        preview.Show(4);
 
         _settings.SizePercent = 150;
         _settings.AheadColor = "#00ff00";
         preview.Refresh();
 
-        Assert.Equal(phase, preview.State!.Phase);
-        Assert.Equal(1.5, preview.State.Appearance!.Scale);
+        Assert.Equal(4, preview.Step);
+        Assert.Equal(1.5, preview.State!.Appearance!.Scale);
         Assert.Equal("#00ff00", preview.State.Appearance.AheadColor);
     }
 
     [Fact]
-    public void Rivals_per_side_shows_at_once_on_a_split_with_every_rival()
+    public void Rivals_per_side_and_tower_order_show_at_once_on_the_step_showing()
     {
         var preview = Preview();
         preview.Start();
-        Assert.Equal(OverlayPhase.BeforeFirstSplit, preview.State!.Phase);
+        preview.Show(1);
 
         _settings.RivalsPerSide = 3;
+        _settings.TowerOrder = Gaps.TowerOrder.StageTime;
         preview.Refresh();
 
-        // Before the first split one rival has not joined, so the preview goes to the split that has them all.
-        Assert.Equal(OverlayPhase.Running, preview.State!.Phase);
-        Assert.Equal(2, preview.State.Stage!.SplitsDone);
-        Assert.Equal(7, preview.State.Rows!.Count);
+        Assert.Equal(1, preview.Step);
+        Assert.Equal(OverlayOrder.Stage, preview.State!.Order);
+        // Tamm joins at the second split, so six of the seven rows are up.
+        Assert.Equal(6, preview.State.Rows!.Count);
 
         _settings.RivalsPerSide = 1;
         preview.Refresh();
 
-        Assert.Equal(2, preview.State!.Stage!.SplitsDone);
-        Assert.Equal(3, preview.State.Rows!.Count);
+        Assert.Equal(3, preview.State!.Rows!.Count);
     }
 
     [Fact]
-    public void Tower_order_shows_at_once_on_a_split_where_the_orders_differ()
+    public void Tower_order_before_the_first_split_goes_to_a_split_where_the_orders_differ()
     {
         var preview = Preview();
         preview.Start();
+        preview.Show(0);
 
         _settings.TowerOrder = Gaps.TowerOrder.StageTime;
         preview.Refresh();
 
         var state = preview.State!;
-        Assert.Equal(2, state.Stage!.SplitsDone);
+        Assert.Equal(TestTowerPreview.FullTowerStep, preview.Step);
         Assert.Equal(OverlayOrder.Stage, state.Order);
         Assert.NotEqual(state.Rows!.Select(r => r.Position).OrderBy(p => p), state.Rows!.Select(r => r.Position));
     }
 
     [Fact]
-    public async Task A_change_on_a_split_stays_on_that_split()
+    public void Rivals_per_side_before_the_first_split_stays_there()
     {
         var preview = Preview();
         preview.Start();
-        await _clock.ReleaseNext();
-        Assert.Equal(1, preview.State!.Stage!.SplitsDone);
+        preview.Show(0);
 
-        _settings.RivalsPerSide = 3;
-        _settings.TowerOrder = Gaps.TowerOrder.StageTime;
+        _settings.RivalsPerSide = 1;
         preview.Refresh();
 
-        Assert.Equal(1, preview.State!.Stage!.SplitsDone);
-        Assert.Equal(OverlayOrder.Stage, preview.State.Order);
-        // Tamm joins at the second split, so six of the seven rows are up.
-        Assert.Equal(6, preview.State.Rows!.Count);
+        Assert.Equal(0, preview.Step);
+        Assert.Equal(3, preview.State!.Rows!.Count);
     }
 
     [Fact]
-    public async Task Standings_rows_shows_the_standings_at_once_and_the_preview_goes_on_from_there()
+    public void Standings_rows_shows_the_standings_at_once_whether_Rally_standings_is_on_or_off()
     {
-        _settings.StandingsOn = true;
         var preview = Preview();
         preview.Start();
 
         _settings.StandingsRows = 5;
         preview.Refresh();
 
-        Assert.Equal(OverlayPhase.Standings, preview.State!.Phase);
-        Assert.Equal(6, preview.State.Standings!.Rows.Count);
-
-        await _clock.ReleaseNext();
-        Assert.Equal(OverlayPhase.BeforeFirstSplit, preview.State!.Phase);
-        await _clock.ReleaseNext();
-        Assert.Equal(1, preview.State!.Stage!.SplitsDone);
+        Assert.Equal(TestTowerPreview.StandingsStep, preview.Step);
+        Assert.Equal(6, preview.State!.Standings!.Rows.Count);
     }
 
     [Fact]
-    public void Switching_Rally_standings_on_shows_the_standings_and_off_goes_back_to_the_tower()
+    public void Switching_Rally_standings_on_shows_the_standings_and_off_goes_back_to_the_stage()
     {
         var preview = Preview();
         preview.Start();
+        preview.Show(4);
 
         _settings.StandingsOn = true;
         preview.Refresh();
-        Assert.Equal(OverlayPhase.Standings, preview.State!.Phase);
+        Assert.Equal(TestTowerPreview.StandingsStep, preview.Step);
 
         _settings.StandingsOn = false;
         preview.Refresh();
-        Assert.Equal(OverlayPhase.BeforeFirstSplit, preview.State!.Phase);
+        Assert.Equal(4, preview.Step);
+        Assert.Equal(OverlayPhase.Finished, preview.State!.Phase);
     }
 
     [Fact]
-    public void Standings_rows_changes_nothing_on_screen_while_the_standings_are_off()
+    public void A_rival_setting_changed_while_the_standings_show_goes_back_to_the_stage()
     {
         var preview = Preview();
         preview.Start();
+        preview.Show(3);
+        preview.Show(TestTowerPreview.StandingsStep);
 
-        _settings.StandingsRows = 5;
+        _settings.RivalsPerSide = 3;
         preview.Refresh();
 
-        Assert.Equal(OverlayPhase.BeforeFirstSplit, preview.State!.Phase);
+        Assert.Equal(3, preview.Step);
+        Assert.Equal(7, preview.State!.Rows!.Count);
     }
 
     [Fact]
-    public void After_dispose_the_port_is_closed_and_nothing_runs()
+    public void A_look_setting_changed_while_the_standings_show_stays_on_the_standings()
+    {
+        var preview = Preview();
+        preview.Start();
+        preview.Show(TestTowerPreview.StandingsStep);
+
+        _settings.SizePercent = 80;
+        _settings.ResultHoldSeconds = 30;
+        preview.Refresh();
+
+        Assert.Equal(TestTowerPreview.StandingsStep, preview.Step);
+        Assert.Equal(0.8, preview.State!.Appearance!.Scale);
+    }
+
+    [Fact]
+    public void After_dispose_the_port_is_closed()
     {
         var listeners = new List<HttpListenerOverlayListener>();
         var preview = Preview(port =>
@@ -208,57 +254,6 @@ public sealed class TestTowerPreviewTests : IDisposable
 
         preview.Dispose();
 
-        Assert.True(_clock.AllCancelled);
         Assert.ThrowsAny<Exception>(() => _http.GetStringAsync(address + "state").GetAwaiter().GetResult());
-    }
-
-    /// <summary>A clock whose waits end one at a time when the test says so.</summary>
-    private sealed class StepClock : IClock
-    {
-        private readonly ConcurrentQueue<TaskCompletionSource> _waits = new();
-        private readonly List<CancellationToken> _tokens = new();
-
-        public DateTimeOffset UtcNow => new(2026, 12, 8, 18, 0, 0, TimeSpan.Zero);
-
-        public bool AllCancelled
-        {
-            get
-            {
-                lock (_tokens)
-                    return _tokens.All(t => t.IsCancellationRequested);
-            }
-        }
-
-        public Task Delay(TimeSpan duration, CancellationToken cancellationToken)
-        {
-            var wait = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            cancellationToken.Register(() => wait.TrySetCanceled(cancellationToken));
-            lock (_tokens)
-                _tokens.Add(cancellationToken);
-            _waits.Enqueue(wait);
-            return wait.Task;
-        }
-
-        /// <summary>
-        /// Ends the wait under way and returns once the next one has begun. A wait the preview itself ended, to go
-        /// to another step, is passed over.
-        /// </summary>
-        public async Task ReleaseNext()
-        {
-            var until = DateTime.UtcNow.AddSeconds(10);
-            TaskCompletionSource? wait;
-            while (!_waits.TryDequeue(out wait) || !wait.TrySetResult())
-            {
-                if (DateTime.UtcNow > until)
-                    throw new TimeoutException("Nothing waited.");
-                await Task.Delay(5);
-            }
-            while (_waits.IsEmpty)
-            {
-                if (DateTime.UtcNow > until)
-                    throw new TimeoutException("Nothing waited after the release.");
-                await Task.Delay(5);
-            }
-        }
     }
 }

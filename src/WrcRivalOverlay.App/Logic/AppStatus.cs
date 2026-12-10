@@ -123,6 +123,9 @@ namespace WrcRivalOverlay.App.Logic
 
         public string? TestPreviewAddress { get; set; }
 
+        /// <summary>The step of the test tower the local test preview shows.</summary>
+        public int TestPreviewStep { get; set; } = TestTowerPreview.FullTowerStep;
+
         public bool CanSignIn { get; set; }
 
         public bool CanSignOut { get; set; }
@@ -155,6 +158,7 @@ namespace WrcRivalOverlay.App.Logic
             Update = state.Update;
             BrowserSourceAddress = state.BrowserSourceAddress;
             TestPreviewAddress = state.TestPreviewAddress;
+            TestPreviewStep = state.TestPreviewStep;
             TelemetryPort = state.TelemetryPort;
             CanRemoveTelemetry = state.Telemetry == GameTelemetryState.InPlace || state.Telemetry == GameTelemetryState.PortTaken;
             TestTowerShowing = state.TestTowerShowing;
@@ -186,6 +190,9 @@ namespace WrcRivalOverlay.App.Logic
 
         /// <summary>The Appearance tab's local test preview, never on the stream's address. Null until it serves.</summary>
         public string? TestPreviewAddress { get; }
+
+        /// <summary>The step of the test tower the Appearance tab's picture shows, 0 to <see cref="TestTowerPreview.StandingsStep"/>.</summary>
+        public int TestPreviewStep { get; }
 
         /// <summary>The port the app's telemetry entries name, or null when there are none.</summary>
         public int? TelemetryPort { get; }

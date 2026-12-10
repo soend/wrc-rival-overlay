@@ -1,54 +1,56 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 using WrcRivalOverlay.Core.Overlay;
-using WrcRivalOverlay.Core.Time;
 using WrcRivalOverlay.Host;
 using WrcRivalOverlay.Web;
 
 namespace WrcRivalOverlay.App.Logic
 {
     /// <summary>
-    /// The Appearance tab's local test preview: the test tower with the current appearance, served by a second
-    /// <see cref="OverlayServer"/> on a loopback port of its own. The stream's browser source address never carries
-    /// it, so editing the look never puts a test tower on stream. It skips the test tower's hidden pauses and ignores
-    /// Tower on, so the picture always has a tower to show.
+    /// The Appearance tab's local test preview: one step of the test tower with the current settings, served by a
+    /// second <see cref="OverlayServer"/> on a loopback port of its own. The stream's browser source address never
+    /// carries it, so editing the look never puts a test tower on stream. It ignores Tower on, so the picture always
+    /// has a tower to show.
     /// <para>
-    /// A settings change shows at once on the state showing. When that state cannot show the change, the preview goes
-    /// to one that can: to the rally standings for the standings settings, and to a split with every rival on it for
-    /// Rivals per side and Tower order.
+    /// The step is the Driver's choice and stays up until they choose another: before the first split, one of the
+    /// splits, the finish, or the rally standings. The standings show whether or not Rally standings is on, so the
+    /// Driver can look at the board before switching it on.
+    /// </para>
+    /// <para>
+    /// A settings change shows at once. When the step that is up cannot show the change, the preview goes to one
+    /// that can: to the rally standings for the standings settings, and back to the stage for Rivals per side and
+    /// Tower order.
     /// </para>
     /// </summary>
     public sealed class TestTowerPreview : IDisposable
     {
-        private readonly IClock _clock;
+        /// <summary>The step that shows the rally standings. The steps before it are the stage's, from 0, before the first split, to the finish.</summary>
+        public const int StandingsStep = 5;
+
+        /// <summary>
+        /// The step shown first, the second split. It has every rival on it and stage gaps that differ from the
+        /// overall ones, so Rivals per side and Tower order both show there.
+        /// </summary>
+        public const int FullTowerStep = 2;
+
         private readonly Func<PluginSettings> _settings;
         private readonly Func<int, IOverlayListener> _listen;
         private readonly Action<string> _log;
         private readonly object _lock = new object();
-        private readonly CancellationTokenSource _stop = new CancellationTokenSource();
         private OverlayServer? _server;
         private OverlayState? _state;
         private bool _disposed;
+        private int _step = FullTowerStep;
 
-        // Which of the shown steps is up, and the wait that ends it. A change that sends the preview to another
-        // step sets _moved and ends the wait, and the loop then shows _index again instead of the step after it.
-        private int _index;
-        private bool _moved;
-        private CancellationTokenSource? _wait;
+        // The stage step last up, to go back to from the standings.
+        private int _stageStep = FullTowerStep;
         private PluginSettings? _shownFor;
-
-        // The second split has every rival on it and stage gaps that differ from the overall ones, so both
-        // Rivals per side and Tower order show there.
-        private const int FullTowerStep = 2;
 
         /// <param name="settings">Read again for every state, so changes show at once.</param>
         /// <param name="listen">Opens the listener. Asked for port 0, any free port.</param>
-        public TestTowerPreview(IClock clock, Func<PluginSettings> settings, Func<int, IOverlayListener> listen, Action<string> log)
+        public TestTowerPreview(Func<PluginSettings> settings, Func<int, IOverlayListener> listen, Action<string> log)
         {
-            _clock = clock;
             _settings = settings;
             _listen = listen;
             _log = log;
@@ -56,6 +58,16 @@ namespace WrcRivalOverlay.App.Logic
 
         /// <summary>The page's address, or null before it serves or when it could not.</summary>
         public string? Address { get; private set; }
+
+        /// <summary>The step that is up: 0 to 4 for the stage, or <see cref="StandingsStep"/>.</summary>
+        public int Step
+        {
+            get
+            {
+                lock (_lock)
+                    return _step;
+            }
+        }
 
         /// <summary>For tests: the state served now.</summary>
         internal OverlayState? State
@@ -67,7 +79,7 @@ namespace WrcRivalOverlay.App.Logic
             }
         }
 
-        /// <summary>Opens a free port and starts the test tower. A failure is logged and leaves <see cref="Address"/> null.</summary>
+        /// <summary>Opens a free port and shows the first step. A failure is logged and leaves <see cref="Address"/> null.</summary>
         public void Start()
         {
             OverlayServer server;
@@ -90,63 +102,51 @@ namespace WrcRivalOverlay.App.Logic
                 _server = server;
                 Address = OverlayHost.AddressFor(server.Port);
             }
+            // Read outside the lock: the settings come from TowerCharge, which has a lock of its own.
             var settings = Settings();
             lock (_lock)
             {
                 _shownFor = settings;
-                PublishLocked(Shown(settings)[0].State);
+                PublishLocked(settings);
             }
-            _ = RunAsync(_stop.Token).ContinueWith(t =>
+        }
+
+        /// <summary>Puts another step up, the Driver's choice. A step out of range is held to the nearest.</summary>
+        public void Show(int step)
+        {
+            var settings = Settings();
+            lock (_lock)
             {
-                if (t.IsFaulted)
-                    _log("The local test preview stopped: " + t.Exception?.GetBaseException().Message);
-            }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+                GoToLocked(Math.Max(0, Math.Min(StandingsStep, step)));
+                PublishLocked(settings);
+            }
         }
 
         /// <summary>
-        /// Shows the current settings on the step showing now, or on a step that can show what changed. Call it after
+        /// Shows the current settings on the step that is up, or on a step that can show what changed. Call it after
         /// a settings change.
         /// </summary>
         public void Refresh()
         {
-            // Read before taking the lock: the settings come from TowerCharge, which has a lock of its own.
             var settings = Settings();
-            var steps = Shown(settings);
-            CancellationTokenSource? ended = null;
             lock (_lock)
             {
                 var before = _shownFor;
-                if (_state == null || _server == null || before == null)
+                if (before == null)
                     return;
                 _shownFor = settings;
 
-                var standings = steps.Count - 1;
-                var hasStandings = steps[standings].State.Phase == OverlayPhase.Standings;
-                var showsTower = _index >= 1 && _index <= Splits;
-                var index = _index;
-                if (hasStandings && (!before.StandingsOn || before.StandingsRows != settings.StandingsRows))
-                    index = standings;
-                else if (!showsTower && (before.RivalsPerSide != settings.RivalsPerSide || before.TowerOrder != settings.TowerOrder))
-                    index = FullTowerStep;
-                else if (index >= steps.Count)
-                    index = 0; // The standings were up and are now switched off.
-
-                if (index != _index)
-                {
-                    _index = index;
-                    _moved = true;
-                    ended = _wait;
-                }
-                PublishLocked(steps[index].State);
-            }
-            // Outside the lock: the loop may go on from here on this thread, and it reads the settings.
-            try
-            {
-                ended?.Cancel();
-            }
-            catch (ObjectDisposedException)
-            {
-                // The wait ended by itself in the meantime, and the loop saw _moved.
+                var onStandings = _step == StandingsStep;
+                var rivalsChanged = before.RivalsPerSide != settings.RivalsPerSide;
+                var orderChanged = before.TowerOrder != settings.TowerOrder;
+                if (before.StandingsRows != settings.StandingsRows || (settings.StandingsOn && !before.StandingsOn))
+                    GoToLocked(StandingsStep);
+                else if (onStandings && (rivalsChanged || orderChanged || (before.StandingsOn && !settings.StandingsOn)))
+                    GoToLocked(_stageStep);
+                // Before the first split nobody has a stage gap, so both orders look the same there.
+                if (orderChanged && _step == 0)
+                    GoToLocked(FullTowerStep);
+                PublishLocked(settings);
             }
         }
 
@@ -160,64 +160,34 @@ namespace WrcRivalOverlay.App.Logic
                 _server?.Dispose();
                 _server = null;
             }
-            _stop.Cancel();
         }
 
-        /// <summary>Shows the steps one after another, each for its time, and starts again after the last.</summary>
-        private async Task RunAsync(CancellationToken stop)
+        private void GoToLocked(int step)
         {
-            while (true)
-            {
-                stop.ThrowIfCancellationRequested();
-                var steps = Shown(Settings());
-                TestTowerStep step;
-                CancellationTokenSource wait;
-                lock (_lock)
-                {
-                    if (_index >= steps.Count)
-                        _index = 0;
-                    _moved = false;
-                    step = steps[_index];
-                    wait = _wait = CancellationTokenSource.CreateLinkedTokenSource(stop);
-                    PublishLocked(step.State);
-                }
-                try
-                {
-                    await _clock.Delay(step.Duration, wait.Token).ConfigureAwait(false);
-                }
-                catch (OperationCanceledException) when (!stop.IsCancellationRequested)
-                {
-                    // Refresh moved the preview to another step. It shows from the top of the loop.
-                }
-                lock (_lock)
-                {
-                    _wait = null;
-                    if (!_moved)
-                        _index++;
-                }
-                wait.Dispose();
-            }
+            _step = step;
+            if (step != StandingsStep)
+                _stageStep = step;
         }
 
-        private const int Splits = 4;
-
-        /// <summary>The test tower's steps without the hidden ones: before the first split, the splits, the finish, and the standings when they are on.</summary>
-        private static List<TestTowerStep> Shown(PluginSettings settings) =>
-            TestTower.Sequence(settings.ToAppearance(), TimeSpan.FromSeconds(settings.ResultHoldSeconds), StandingsRows(settings),
-                    settings.RivalsPerSide, settings.TowerOrder)
-                .Where(step => step.State.Phase != OverlayPhase.Hidden)
-                .ToList();
-
-        private void PublishLocked(OverlayState state)
+        private void PublishLocked(PluginSettings settings)
         {
             if (_server == null)
                 return;
-            _state = state;
-            _server.Publish(state);
+            _state = Steps(settings)[_step];
+            _server.Publish(_state);
         }
 
-        private PluginSettings Settings() => _settings().Normalized();
+        /// <summary>
+        /// The test tower's steps without the hidden ones: before the first split, the splits, the finish, then the
+        /// standings, which are here whether or not Rally standings is on.
+        /// </summary>
+        private static List<OverlayState> Steps(PluginSettings settings) =>
+            TestTower.Sequence(settings.ToAppearance(), TimeSpan.FromSeconds(settings.ResultHoldSeconds), settings.StandingsRows,
+                    settings.RivalsPerSide, settings.TowerOrder)
+                .Select(step => step.State)
+                .Where(state => state.Phase != OverlayPhase.Hidden)
+                .ToList();
 
-        private static int? StandingsRows(PluginSettings settings) => settings.StandingsOn ? settings.StandingsRows : (int?)null;
+        private PluginSettings Settings() => _settings().Normalized();
     }
 }

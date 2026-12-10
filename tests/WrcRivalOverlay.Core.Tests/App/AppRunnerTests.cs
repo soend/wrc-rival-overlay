@@ -243,6 +243,30 @@ public sealed class AppRunnerTests : IAsyncLifetime, IDisposable
         Assert.Contains(0, _web.Asked);
     }
 
+    [Fact]
+    public async Task The_local_test_preview_shows_the_step_the_Driver_chooses_and_the_status_says_which()
+    {
+        var runner = await Started();
+        Assert.Equal(TestTowerPreview.FullTowerStep, runner.Status.TestPreviewStep);
+        var changes = 0;
+        runner.StatusChanged += () => changes++;
+
+        runner.ShowPreviewStep(TestTowerPreview.StandingsStep);
+
+        Assert.Equal(TestTowerPreview.StandingsStep, runner.Status.TestPreviewStep);
+        Assert.True(changes > 0);
+    }
+
+    [Fact]
+    public async Task A_new_Standings_rows_puts_the_local_test_preview_on_the_standings()
+    {
+        var runner = await Started();
+
+        runner.ChangeSettings(s => s.StandingsRows = 5);
+
+        await Eventually(() => runner.Status.TestPreviewStep == TestTowerPreview.StandingsStep);
+    }
+
     // ---- The web port
 
     [Fact]

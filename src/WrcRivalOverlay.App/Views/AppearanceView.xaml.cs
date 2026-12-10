@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Linq;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -15,7 +16,8 @@ namespace WrcRivalOverlay.App.Views
     /// <summary>
     /// The Appearance tab: what the tower shows and how it looks. First how many rivals and in which order, and what
     /// shows after the finish. Then where the tower sits and how big, its colours, and its text sizes. An actual-size
-    /// picture of the local test preview follows the look, the result hold and the standings. Each change goes to the
+    /// picture of the local test preview follows every change, and the buttons under it choose which moment of the
+    /// stage it shows, or the rally standings. Each change goes to the
     /// runner at once, as the plugin's sliders do, so the picture and the browser source follow a slider as it moves.
     /// Log lines start with <c>Appearance tab: </c>.
     /// </summary>
@@ -49,6 +51,8 @@ namespace WrcRivalOverlay.App.Views
             StandingsRows.ItemsSource = Enumerable.Range(TowerSettings.MinStandingsRows,
                 TowerSettings.MaxStandingsRows - TowerSettings.MinStandingsRows + 1).ToList();
             Corner.ItemsSource = Corners.Select(c => c.Name).ToList();
+            foreach (var step in Steps.Children.OfType<RadioButton>())
+                AutomationProperties.SetName(step, "Picture shows " + step.Content);
             foreach (var box in TextBoxes())
             {
                 box.TextChanged += (s, e) => Typed((TextBox)s);
@@ -106,8 +110,15 @@ namespace WrcRivalOverlay.App.Views
             {
                 _showing = false;
             }
+            foreach (var step in Steps.Children.OfType<RadioButton>())
+                step.IsChecked = StepOf(step) == status.TestPreviewStep;
             Picture.ShowAddress(status.TestPreviewAddress);
         }
+
+        // Each button's Tag is its step, as XAML wrote it.
+        private static int StepOf(RadioButton step) => int.Parse((string)step.Tag, CultureInfo.InvariantCulture);
+
+        private void Step_Click(object sender, RoutedEventArgs e) => _context?.Runner.ShowPreviewStep(StepOf((RadioButton)sender));
 
         private static void ShowText(TextBox box, string text, bool evenWhileTyping)
         {

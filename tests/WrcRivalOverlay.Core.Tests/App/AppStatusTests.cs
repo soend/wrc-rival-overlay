@@ -546,6 +546,7 @@ public sealed class AppStatusTests
         state.Update = release;
         state.BrowserSourceAddress = "http://127.0.0.1:8889/";
         state.TestPreviewAddress = "http://127.0.0.1:51000/";
+        state.TestPreviewStep = 4;
         state.CanSignIn = false;
         state.CanSignOut = true;
 
@@ -554,6 +555,7 @@ public sealed class AppStatusTests
         Assert.Same(release, status.Update);
         Assert.Equal("http://127.0.0.1:8889/", status.BrowserSourceAddress);
         Assert.Equal("http://127.0.0.1:51000/", status.TestPreviewAddress);
+        Assert.Equal(4, status.TestPreviewStep);
         Assert.Equal(20888, status.TelemetryPort);
         Assert.False(status.CanSignIn);
         Assert.True(status.CanSignOut);
