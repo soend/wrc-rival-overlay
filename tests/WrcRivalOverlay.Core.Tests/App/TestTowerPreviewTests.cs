@@ -93,6 +93,107 @@ public sealed class TestTowerPreviewTests : IDisposable
     }
 
     [Fact]
+    public void Rivals_per_side_shows_at_once_on_a_split_with_every_rival()
+    {
+        var preview = Preview();
+        preview.Start();
+        Assert.Equal(OverlayPhase.BeforeFirstSplit, preview.State!.Phase);
+
+        _settings.RivalsPerSide = 3;
+        preview.Refresh();
+
+        // Before the first split one rival has not joined, so the preview goes to the split that has them all.
+        Assert.Equal(OverlayPhase.Running, preview.State!.Phase);
+        Assert.Equal(2, preview.State.Stage!.SplitsDone);
+        Assert.Equal(7, preview.State.Rows!.Count);
+
+        _settings.RivalsPerSide = 1;
+        preview.Refresh();
+
+        Assert.Equal(2, preview.State!.Stage!.SplitsDone);
+        Assert.Equal(3, preview.State.Rows!.Count);
+    }
+
+    [Fact]
+    public void Tower_order_shows_at_once_on_a_split_where_the_orders_differ()
+    {
+        var preview = Preview();
+        preview.Start();
+
+        _settings.TowerOrder = Gaps.TowerOrder.StageTime;
+        preview.Refresh();
+
+        var state = preview.State!;
+        Assert.Equal(2, state.Stage!.SplitsDone);
+        Assert.Equal(OverlayOrder.Stage, state.Order);
+        Assert.NotEqual(state.Rows!.Select(r => r.Position).OrderBy(p => p), state.Rows!.Select(r => r.Position));
+    }
+
+    [Fact]
+    public async Task A_change_on_a_split_stays_on_that_split()
+    {
+        var preview = Preview();
+        preview.Start();
+        await _clock.ReleaseNext();
+        Assert.Equal(1, preview.State!.Stage!.SplitsDone);
+
+        _settings.RivalsPerSide = 3;
+        _settings.TowerOrder = Gaps.TowerOrder.StageTime;
+        preview.Refresh();
+
+        Assert.Equal(1, preview.State!.Stage!.SplitsDone);
+        Assert.Equal(OverlayOrder.Stage, preview.State.Order);
+        // Tamm joins at the second split, so six of the seven rows are up.
+        Assert.Equal(6, preview.State.Rows!.Count);
+    }
+
+    [Fact]
+    public async Task Standings_rows_shows_the_standings_at_once_and_the_preview_goes_on_from_there()
+    {
+        _settings.StandingsOn = true;
+        var preview = Preview();
+        preview.Start();
+
+        _settings.StandingsRows = 5;
+        preview.Refresh();
+
+        Assert.Equal(OverlayPhase.Standings, preview.State!.Phase);
+        Assert.Equal(6, preview.State.Standings!.Rows.Count);
+
+        await _clock.ReleaseNext();
+        Assert.Equal(OverlayPhase.BeforeFirstSplit, preview.State!.Phase);
+        await _clock.ReleaseNext();
+        Assert.Equal(1, preview.State!.Stage!.SplitsDone);
+    }
+
+    [Fact]
+    public void Switching_Rally_standings_on_shows_the_standings_and_off_goes_back_to_the_tower()
+    {
+        var preview = Preview();
+        preview.Start();
+
+        _settings.StandingsOn = true;
+        preview.Refresh();
+        Assert.Equal(OverlayPhase.Standings, preview.State!.Phase);
+
+        _settings.StandingsOn = false;
+        preview.Refresh();
+        Assert.Equal(OverlayPhase.BeforeFirstSplit, preview.State!.Phase);
+    }
+
+    [Fact]
+    public void Standings_rows_changes_nothing_on_screen_while_the_standings_are_off()
+    {
+        var preview = Preview();
+        preview.Start();
+
+        _settings.StandingsRows = 5;
+        preview.Refresh();
+
+        Assert.Equal(OverlayPhase.BeforeFirstSplit, preview.State!.Phase);
+    }
+
+    [Fact]
     public void After_dispose_the_port_is_closed_and_nothing_runs()
     {
         var listeners = new List<HttpListenerOverlayListener>();
@@ -138,18 +239,20 @@ public sealed class TestTowerPreviewTests : IDisposable
             return wait.Task;
         }
 
-        /// <summary>Ends the wait under way and returns once the next one has begun.</summary>
+        /// <summary>
+        /// Ends the wait under way and returns once the next one has begun. A wait the preview itself ended, to go
+        /// to another step, is passed over.
+        /// </summary>
         public async Task ReleaseNext()
         {
             var until = DateTime.UtcNow.AddSeconds(10);
             TaskCompletionSource? wait;
-            while (!_waits.TryDequeue(out wait))
+            while (!_waits.TryDequeue(out wait) || !wait.TrySetResult())
             {
                 if (DateTime.UtcNow > until)
                     throw new TimeoutException("Nothing waited.");
                 await Task.Delay(5);
             }
-            wait.TrySetResult();
             while (_waits.IsEmpty)
             {
                 if (DateTime.UtcNow > until)

@@ -171,6 +171,8 @@ The page is transparent apart from the tower, and the tower only shows during a 
 
    To try out a look, press Preview under Appearance. It opens a window with the test tower at half size, which picks up your changes when it moves on to its next split or starts the stage again. While that window is open, the test tower also shows on the browser source.
 
+   The test tower follows Rivals per side and Tower order too, so you can see how tall the tower gets with 1, 2 or 3 rivals on each side.
+
 5. Untick Show test tower when you are done. If you forget, it turns itself off when a real stage starts.
 
 If the test tower does not show up, check that Tower on is ticked. When it is off, the test tower stays hidden too. Then check that the browser source URL matches the address on the plugin's screen. If OBS or Streamlabs started before SimHub, the source shows an error page until SimHub is running, then recovers by itself within about 15 seconds. If it does not, open the browser source's settings and press Refresh cache of current page.

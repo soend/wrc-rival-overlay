@@ -328,7 +328,7 @@ The screen also has:
 
 The status line states one of: the matched club, rally and stage with the rivals chosen; that the game is not in a club stage or a Time Trial; the Time Trial stage and surface, and "all players" against everyone, with the rivals chosen; that no friend has a time there; that nobody has a time there; that sign-in is needed; that no open rally uses this route; that the match is ambiguous and a club should be pinned; that no driver has finished this stage yet; or the last RaceNet error.
 
-The test tower feeds the page a canned sequence through the same state object: before the first split, each split in turn, the finish, then a pause and repeat.
+The test tower feeds the page a canned sequence through the same state object: before the first split, each split in turn, the finish, then a pause and repeat. Three made-up rivals are ahead of the Driver going in and three are behind. The rows are the nearest `rivals per side` of them on each side, sorted by Tower order as on a club rally stage after the first. The test tower reads both settings at every step, so a change shows from the next step on.
 
 ## Replay host
 

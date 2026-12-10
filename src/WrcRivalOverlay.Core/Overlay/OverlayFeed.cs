@@ -112,7 +112,7 @@ namespace WrcRivalOverlay.Core.Overlay
             {
                 var settings = _settings();
                 return settings.StandingsOn ? settings.ClampedStandingsRows : (int?)null;
-            });
+            }, () => _settings().ClampedRivalsPerSide, () => _settings().TowerOrder);
             void Publish(OverlayState state)
             {
                 lock (_lock)

@@ -18,7 +18,8 @@
     </UserControl.Resources>
 
     <!-- Two cards straight under the status row, one for each thing the driver can be doing. Each opens with the
-         question and holds what the game does not tell the app about it. The columns match the Dashboard's own. -->
+         question and holds what the game does not tell the app about it. The columns match the Dashboard's own.
+         With the Time Trial tower switched off its card is hidden and the club card takes the whole width. -->
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="1.15*" />
@@ -26,7 +27,7 @@
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <Border Grid.Column="0" Style="{StaticResource Card}" Padding="14,8,14,9">
+        <Border x:Name="ClubCard" Grid.Column="0" Style="{StaticResource Card}" Padding="14,8,14,9">
             <StackPanel>
                 <TextBlock Style="{StaticResource Question}">
                     <Run FontWeight="SemiBold" Text="Driving a club rally?" /><Run Text=" Pick your club." />
@@ -49,7 +50,7 @@
             </StackPanel>
         </Border>
 
-        <Border Grid.Column="2" Style="{StaticResource Card}" Padding="14,8,14,9">
+        <Border x:Name="TimeTrialCard" Grid.Column="2" Style="{StaticResource Card}" Padding="14,8,14,9">
             <StackPanel>
                 <TextBlock Style="{StaticResource Question}">
                     <Run FontWeight="SemiBold" Text="Driving a Time Trial?" /><Run Text=" Pick the surface and the rivals." />

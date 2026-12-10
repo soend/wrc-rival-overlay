@@ -21,7 +21,7 @@
                     <Border Style="{StaticResource Divider}" />
                     <!-- The Time Trial surface and the Time Trial rivals are on the Dashboard, in BoardChoices. -->
                     <TextBlock Margin="14,10" Style="{StaticResource Small}">
-                        <Run Text="{x:Static host:SettingsTexts.TimeTrialNote}" /><Run Text=" Choose the surface and the rivals on the Dashboard." />
+                        <Run Text="{x:Static host:SettingsTexts.TimeTrialNote}" /><Run Text=" Choose the surface and the rivals on the Dashboard, which asks for them only while Time Trial tower is on." />
                     </TextBlock>
                 </StackPanel>
             </Border>

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using WrcRivalOverlay.Core.Gaps;
 using WrcRivalOverlay.Core.Time;
 
 namespace WrcRivalOverlay.Core.Overlay
@@ -39,6 +40,8 @@ namespace WrcRivalOverlay.Core.Overlay
         private readonly Func<OverlayAppearance> _appearance;
         private readonly Func<TimeSpan> _resultHold;
         private readonly Func<int?> _standingsRows;
+        private readonly Func<int> _rivalsPerSide;
+        private readonly Func<TowerOrder> _order;
 
         /// <param name="appearance">Read again for every state, so appearance changes show while the tower runs.</param>
         /// <param name="resultHold">Read again on every pass.</param>
@@ -46,12 +49,17 @@ namespace WrcRivalOverlay.Core.Overlay
         /// How many rows the standings board lists, or null while the board is off. Read again for every state, like
         /// <paramref name="appearance"/>. Off when not given.
         /// </param>
-        public TestTower(IClock clock, Func<OverlayAppearance> appearance, Func<TimeSpan> resultHold, Func<int?>? standingsRows = null)
+        /// <param name="rivalsPerSide">Rivals per side, read again for every state. 2 when not given.</param>
+        /// <param name="order">Tower order, read again for every state. Rally time when not given.</param>
+        public TestTower(IClock clock, Func<OverlayAppearance> appearance, Func<TimeSpan> resultHold, Func<int?>? standingsRows = null,
+            Func<int>? rivalsPerSide = null, Func<TowerOrder>? order = null)
         {
             _clock = clock;
             _appearance = appearance;
             _resultHold = resultHold;
             _standingsRows = standingsRows ?? (() => null);
+            _rivalsPerSide = rivalsPerSide ?? (() => DefaultRivalsPerSide);
+            _order = order ?? (() => TowerOrder.RallyTime);
         }
 
         /// <summary>
@@ -68,7 +76,7 @@ namespace WrcRivalOverlay.Core.Overlay
                 for (var i = 0; ; i++)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    var steps = Sequence(_appearance(), hold, _standingsRows());
+                    var steps = Sequence(_appearance(), hold, _standingsRows(), _rivalsPerSide(), _order());
                     if (i >= steps.Count)
                         break;
                     publish(steps[i].State);
@@ -77,66 +85,106 @@ namespace WrcRivalOverlay.Core.Overlay
             }
         }
 
+        private const int DefaultRivalsPerSide = 2;
+        private const int Splits = 4;
+        private const int DriverPlace = 4;
+
+        /// <summary>A made-up rival: the place and the overall gap going in, and the stage gap at each state.</summary>
+        private sealed class TestRival
+        {
+            public TestRival(string name, int place, long goingInMs, int joinsAt, params long?[] stageGapsMs)
+            {
+                Name = name;
+                Place = place;
+                GoingInMs = goingInMs;
+                JoinsAt = joinsAt;
+                StageGapsMs = stageGapsMs;
+            }
+
+            public string Name { get; }
+
+            public int Place { get; }
+
+            /// <summary>Positive while the rival is ahead of the Driver, as on the tower.</summary>
+            public long GoingInMs { get; }
+
+            /// <summary>The first state the rival shows on, for the one whose splits arrive late.</summary>
+            public int JoinsAt { get; }
+
+            /// <summary>One per state, from before the first split to the finish. Null draws blank.</summary>
+            public IReadOnlyList<long?> StageGapsMs { get; }
+        }
+
+        // Three ahead of the Driver going in and three behind, so Rivals per side has drivers to show at 1, 2 and 3.
+        // Kask's splits do not match the stage's count, so the stage gap is blank until the finish.
+        // Tamm's splits arrive late and he joins at split 2.
+        private static readonly TestRival[] Rivals =
+        {
+            new TestRival("L. Saar", 1, 14_800, 0, null, -350, -820, -1_240, -1_610),
+            new TestRival("M. Kask", 2, 6_200, 0, null, null, null, null, -760),
+            new TestRival("K. Rebane", 3, 1_850, 0, null, -1_130, -2_240, -310, 480),
+            new TestRival("Jüri Õun", 5, -950, 0, null, 420, 410, 1_320, 880),
+            new TestRival("A. Tamm", 6, -4_300, 2, null, null, 900, 1_900, 2_150),
+            new TestRival("T. Sepp", 7, -9_600, 0, null, 310, 560, 1_150, 1_480),
+        };
+
+        // The Driver's time at each state, and the place in the rally the position line gives there.
+        private static readonly long?[] DriverTimesMs = { null, 62_418, 125_913, 191_204, 256_587 };
+        private static readonly int[] DriverPositions = { 4, 4, 3, 5, 4 };
+
         /// <summary>
         /// Hidden, before the first split, three splits, the finish held for <paramref name="resultHold"/>,
         /// then hidden again. Along the way rows swap when an overall gap changes sign, one rival's stage
         /// gap stays blank until the finish, one rival joins late, and the position line holds, goes up and
         /// goes down. With <paramref name="standingsRows"/>, the rally standings follow the finish before the tower hides.
+        /// <para>
+        /// The rows follow <paramref name="rivalsPerSide"/> and <paramref name="order"/> as a real stage's do: the
+        /// nearest drivers going in on each side, sorted by overall gap, or by stage gap with each driver keeping
+        /// their own place.
+        /// </para>
         /// </summary>
-        public static IReadOnlyList<TestTowerStep> Sequence(OverlayAppearance appearance, TimeSpan resultHold, int? standingsRows = null)
+        public static IReadOnlyList<TestTowerStep> Sequence(OverlayAppearance appearance, TimeSpan resultHold, int? standingsRows = null,
+            int rivalsPerSide = DefaultRivalsPerSide, TowerOrder order = TowerOrder.RallyTime)
         {
-            const int splits = 4;
-            OverlayState Shown(OverlayPhase phase, int done, OverlayRow[] rows, int position) =>
-                new OverlayState(phase, OverlaySource.Test, new OverlayStage(StageLabel, splits, done), rows,
-                    new OverlayPositionLine(position, goingIn: 4), splitSeq: done, appearance);
+            var perSide = Math.Max(1, Math.Min(3, rivalsPerSide));
+            var picked = Rivals.Where(r => Math.Abs(r.Place - DriverPlace) <= perSide).ToList();
+            var byStage = order == TowerOrder.StageTime;
 
-            // Going in: Kask P2 +6.200, Rebane P3 +1.850, the Driver P4, Jüri Õun P5 -0.950, Tamm P6 -4.300.
-            // Kask's splits do not match the stage's count, so the stage gap is blank until the finish.
-            // Tamm's splits arrive late and he joins at split 2.
-            return new[]
-            {
-                new TestTowerStep(OverlayState.Hidden(OverlaySource.Test), HiddenPause),
-                new TestTowerStep(Shown(OverlayPhase.BeforeFirstSplit, 0, new[]
-                {
-                    OverlayRow.Rival(2, "M. Kask", null, 6_200),
-                    OverlayRow.Rival(3, "K. Rebane", null, 1_850),
-                    OverlayRow.Driver(4, DriverName, null),
-                    OverlayRow.Rival(5, "Jüri Õun", null, -950),
-                }, position: 4), SplitInterval),
-                new TestTowerStep(Shown(OverlayPhase.Running, 1, new[]
-                {
-                    OverlayRow.Rival(2, "M. Kask", null, 6_200),
-                    OverlayRow.Rival(3, "K. Rebane", -1_130, 720),
-                    OverlayRow.Driver(4, DriverName, 62_418),
-                    OverlayRow.Rival(5, "Jüri Õun", 420, -530),
-                }, position: 4), SplitInterval),
-                new TestTowerStep(Shown(OverlayPhase.Running, 2, new[]
-                {
-                    OverlayRow.Rival(2, "M. Kask", null, 6_200),
-                    OverlayRow.Driver(3, DriverName, 125_913),
-                    OverlayRow.Rival(4, "K. Rebane", -2_240, -390),
-                    OverlayRow.Rival(5, "Jüri Õun", 410, -540),
-                    OverlayRow.Rival(6, "A. Tamm", 900, -3_400),
-                }, position: 3), SplitInterval),
-                new TestTowerStep(Shown(OverlayPhase.Running, 3, new[]
-                {
-                    OverlayRow.Rival(2, "M. Kask", null, 6_200),
-                    OverlayRow.Rival(3, "K. Rebane", -310, 1_540),
-                    OverlayRow.Rival(4, "Jüri Õun", 1_320, 370),
-                    OverlayRow.Driver(5, DriverName, 191_204),
-                    OverlayRow.Rival(6, "A. Tamm", 1_900, -2_400),
-                }, position: 5), SplitInterval),
-                new TestTowerStep(Shown(OverlayPhase.Finished, 4, new[]
-                {
-                    OverlayRow.Rival(2, "M. Kask", -760, 5_440),
-                    OverlayRow.Rival(3, "K. Rebane", 480, 2_330),
-                    OverlayRow.Driver(4, DriverName, 256_587),
-                    OverlayRow.Rival(5, "Jüri Õun", 880, -70),
-                    OverlayRow.Rival(6, "A. Tamm", 2_150, -2_150),
-                }, position: 4), resultHold),
-            }.Concat(standingsRows is int rows ? new[] { new TestTowerStep(Standings(appearance, rows), StandingsPause) } : Array.Empty<TestTowerStep>())
-            .Concat(new[] { new TestTowerStep(OverlayState.Hidden(OverlaySource.Test), HiddenPause) })
-            .ToList();
+            TestTowerStep Shown(int done) =>
+                new TestTowerStep(
+                    new OverlayState(
+                        done == 0 ? OverlayPhase.BeforeFirstSplit : done == Splits ? OverlayPhase.Finished : OverlayPhase.Running,
+                        OverlaySource.Test, new OverlayStage(StageLabel, Splits, done), Rows(picked, done, byStage),
+                        new OverlayPositionLine(DriverPositions[done], goingIn: DriverPlace), splitSeq: done, appearance,
+                        order: byStage ? OverlayOrder.Stage : OverlayOrder.Rally),
+                    done == Splits ? resultHold : SplitInterval);
+
+            return new[] { new TestTowerStep(OverlayState.Hidden(OverlaySource.Test), HiddenPause) }
+                .Concat(Enumerable.Range(0, Splits + 1).Select(Shown))
+                .Concat(standingsRows is int rows ? new[] { new TestTowerStep(Standings(appearance, rows), StandingsPause) } : Array.Empty<TestTowerStep>())
+                .Concat(new[] { new TestTowerStep(OverlayState.Hidden(OverlaySource.Test), HiddenPause) })
+                .ToList();
+        }
+
+        /// <summary>
+        /// The rows at one state, ordered and placed as <see cref="Field.Rows"/> does it on a stage after the first.
+        /// A positive gap means the rival is ahead, a blank stage gap counts as level, and level rows keep the order
+        /// going in.
+        /// </summary>
+        private static OverlayRow[] Rows(IEnumerable<TestRival> picked, int done, bool byStage)
+        {
+            var ordered = picked.Where(r => r.JoinsAt <= done)
+                .Select(r => (Rival: (TestRival?)r, r.Place, StageGapMs: r.StageGapsMs[done]))
+                .Concat(new[] { (Rival: (TestRival?)null, Place: DriverPlace, StageGapMs: (long?)null) })
+                .OrderByDescending(r => r.Rival == null ? 0 : byStage ? r.StageGapMs ?? 0 : r.Rival.GoingInMs + (r.StageGapMs ?? 0))
+                .ThenBy(r => r.Place)
+                .ToList();
+            // By stage gap each row keeps its driver's own place. By overall gap the places follow the rows.
+            var places = byStage ? ordered.Select(r => r.Place).ToList() : ordered.Select(r => r.Place).OrderBy(p => p).ToList();
+            return ordered.Select((r, i) => r.Rival == null
+                    ? OverlayRow.Driver(places[i], DriverName, DriverTimesMs[done])
+                    : OverlayRow.Rival(places[i], r.Rival.Name, r.StageGapMs, r.Rival.GoingInMs + (r.StageGapMs ?? 0)))
+                .ToArray();
         }
 
         // Made up, like the stage's names. One more than the board can list, for the driver between it and the Driver.

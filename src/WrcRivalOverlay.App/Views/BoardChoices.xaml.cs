@@ -63,6 +63,9 @@ namespace WrcRivalOverlay.App.Views
                 var everyone = s.TimeTrialBoard == TimeTrialBoard.Everyone;
                 Friends.IsChecked = !everyone;
                 AllPlayers.IsChecked = everyone;
+                // With the Time Trial tower off the tower never reads a Time Trial board, so the question is moot.
+                TimeTrialCard.Visibility = s.TimeTrialOn ? Visibility.Visible : Visibility.Collapsed;
+                Grid.SetColumnSpan(ClubCard, s.TimeTrialOn ? 1 : 3);
             }
             finally
             {
