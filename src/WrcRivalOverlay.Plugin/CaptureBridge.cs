@@ -169,7 +169,7 @@ namespace WrcRivalOverlay.Plugin
 
         private static void WalkVisual(DependencyObject node, int depth, JArray output)
         {
-            if (depth > 40 || output.Count >= 4000)
+            if (depth > 120 || output.Count >= 12000)
                 return;
 
             if (node is FrameworkElement fe)
@@ -183,10 +183,7 @@ namespace WrcRivalOverlay.Plugin
                 var autoId = AutomationProperties.GetAutomationId(fe) ?? "";
                 var typeName = fe.GetType().Name;
 
-                bool interesting = !string.IsNullOrEmpty(text)
-                    || !string.IsNullOrEmpty(name)
-                    || !string.IsNullOrEmpty(autoId)
-                    || fe is Button
+                bool isControl = fe is Button
                     || fe is ToggleButton
                     || fe is ComboBox
                     || fe is TextBox
@@ -196,7 +193,13 @@ namespace WrcRivalOverlay.Plugin
                     || fe is ScrollViewer
                     || fe is ListBoxItem
                     || fe is MenuItem
-                    || fe is Window;
+                    || fe is Window
+                    || typeName.StartsWith("SH", StringComparison.Ordinal);
+
+                bool interesting = !string.IsNullOrEmpty(text)
+                    || isControl
+                    || (!string.IsNullOrEmpty(name) && !name.StartsWith("PART_", StringComparison.Ordinal)
+                        && typeName != "Grid" && typeName != "Rectangle" && typeName != "Path" && typeName != "ContentPresenter");
 
                 if (interesting && rect != null)
                 {

@@ -497,7 +497,7 @@ function Reset-WrcTelemetryFolder([bool]$createEmptyConfig) {
         Remove-Item -LiteralPath $wrcTelemetryFolder -Recurse -Force
     }
     if ($createEmptyConfig) {
-        New-Item -ItemType Directory -Force $wrcTelemetryFolder | Out-Null
+        New-Item -ItemType Directory -Force (Join-Path $wrcTelemetryFolder 'udp') | Out-Null
         $cfg = "{`r`n  `"schema`": 2,`r`n  `"udp`": {`r`n    `"packets`": []`r`n  }`r`n}`r`n"
         [System.IO.File]::WriteAllText((Join-Path $wrcTelemetryFolder 'config.json'), $cfg, (New-Object System.Text.UTF8Encoding $false))
         Write-Note "Created empty WRC telemetry config at $wrcTelemetryFolder"
@@ -919,12 +919,21 @@ function Capture-SimHubAll {
             Start-Sleep -Seconds 3
             $tree = Capture-SimHubScreen -Name 'simhub-04-game-config-before' -MainWindow $mainWin
 
-            # Check if a separate child dialog window opened for Game config, or if it's in-window
+            # Switch to Telemetry tab if present
+            $telTab = Find-BridgeElement -Tree $tree -Exact 'Telemetry' -MinX 250
+            if ($null -ne $telTab) {
+                Click-BridgeElement $telTab 'Telemetry tab'
+                Start-Sleep -Seconds 1
+                $tree = Invoke-Bridge '/tree'
+            }
+
+            # Check if Game is properly configured, otherwise click Configure / Fix button
             $alreadyConfigured = Find-BridgeElement -Tree $tree -Contains 'Game is properly configured'
             if ($null -eq $alreadyConfigured) {
                 $fixBtn = Find-BridgeElement -Tree $tree -Contains 'Configure now'
                 if ($null -eq $fixBtn) { $fixBtn = Find-BridgeElement -Tree $tree -Contains 'Configure game' }
                 if ($null -eq $fixBtn) { $fixBtn = Find-BridgeElement -Tree $tree -Contains 'Configure' -MinX 300 }
+                if ($null -eq $fixBtn) { $fixBtn = Find-BridgeElement -Tree $tree -Contains 'Fix' -MinX 300 }
                 if ($null -ne $fixBtn) {
                     Click-BridgeElement $fixBtn 'Configure game'
                     Start-Sleep -Seconds 3
